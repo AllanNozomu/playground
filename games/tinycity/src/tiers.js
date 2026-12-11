@@ -52,9 +52,9 @@ export const SPECIALS = [
   // The town hall grows with the city: a city hall, then a palace by the central park.
   { kind: 'townhall',    at: 12000,  w: 2, h: 2, place: 'park', ground: 'plaza', replaces: 'townhall' },
   { kind: 'townhall',    at: 100000, w: 3, h: 3, place: 'park', ground: 'plaza', replaces: 'townhall' },
-  { kind: 'firestation', at: 750,    w: 1, h: 1, place: 'mid' },
+  { kind: 'firestation', at: 750,    w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'school',      at: 1000,   w: 1, h: 1, place: 'mid' },
-  { kind: 'police',      at: 1300,   w: 1, h: 1, place: 'mid' },
+  { kind: 'police',      at: 1300,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'centralpark', at: 800,    w: 7, h: 7, reserved: true },
   { kind: 'park',        at: 1400,   w: 2, h: 2, place: 'mid', ground: 'park' },
   { kind: 'clinic',      at: 2200,   w: 1, h: 1, place: 'mid' },
@@ -67,9 +67,9 @@ export const SPECIALS = [
   { kind: 'mall',        at: 7000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true }, // may span an unbuilt road line
   { kind: 'park',        at: 8000,   w: 2, h: 2, place: 'mid', ground: 'park' },
   { kind: 'port',        at: 9000,   w: 2, h: 2, place: 'mid', water: true, ground: 'plaza' },
-  { kind: 'firestation', at: 12000,  w: 1, h: 1, place: 'mid' },
+  { kind: 'firestation', at: 12000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'hospital',    at: 13000,  w: 2, h: 2, place: 'mid' },
-  { kind: 'police',      at: 16000,  w: 1, h: 1, place: 'mid' },
+  { kind: 'police',      at: 16000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'bigpark',     at: 20000,  w: 3, h: 3, place: 'mid', ground: 'park', trees: 'corners' },
   { kind: 'airport',     at: 24000,  w: 7, h: 3, place: 'edge', big: true, rotatable: true },
   { kind: 'stadium',     at: 28000,  w: 3, h: 3, place: 'edge' },
@@ -82,8 +82,8 @@ export const SPECIALS = [
   { kind: 'skyspire',     at: 400000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'university',  at: 70000,  w: 3, h: 3, place: 'mid', ground: 'lawn' },
   { kind: 'mall',        at: 90000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true }, // mega mall
-  { kind: 'firestation', at: 120000, w: 1, h: 1, place: 'mid' },
-  { kind: 'police',      at: 150000, w: 1, h: 1, place: 'mid' },
+  { kind: 'firestation', at: 120000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'police',      at: 150000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'hospital',    at: 250000, w: 2, h: 2, place: 'mid' },
   // Added later. Kept at the end so the landmarks above keep their placement.
   { kind: 'windmill',      at: 60,     w: 1, h: 1, place: 'edge' },

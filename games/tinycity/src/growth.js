@@ -255,10 +255,10 @@ function crowding(st, x, y) {
   return n;
 }
 
-function facing(st, x, y, w = 1, h = 1) {
+function facing(st, x, y, w = 1, h = 1, sides = [0, 1, 2, 3]) {
   // Face the best adjacent road (highest level), checking each side of the footprint.
-  let rot = 0, bestLv = -1;
-  for (let r = 0; r < 4; r++) {
+  let rot = sides[0], bestLv = -1;
+  for (const r of sides) {
     const [dx, dy] = DIRS[r];
     let lv = 0;
     for (let k = 0; k < (dx ? h : w); k++) {
@@ -499,7 +499,7 @@ function placeSpecial(st, spec, n) {
       }
       if (!ok) continue;
       // Look around the footprint: it needs a road, and a port needs the river.
-      let nearRoad = false;
+      let nearRoad = false, nearLong = false;
       const wet = [0, 0, 0, 0];
       for (let r = 0; r < 4; r++) {
         const [ddx, ddy] = DIRS[r];
@@ -508,11 +508,12 @@ function placeSpecial(st, spec, n) {
           const sy = ddy > 0 ? y + h : ddy < 0 ? y - 1 : y + k;
           if (!inside(sx, sy)) continue;
           const t = idx(sx, sy);
-          if (st.road[t] && !st.water[t]) nearRoad = true;
+          if (st.road[t] && !st.water[t]) { nearRoad = true; if (r % 2 === (w >= h ? 0 : 1)) nearLong = true; }
           if (st.water[t] && !st.road[t]) wet[r]++;
         }
       }
       if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
+      if (spec.faceRoad && !nearLong) continue;            // its front (a long side) must be on the street
       const wetSide = wet.indexOf(Math.max(...wet));
       if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
       const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
@@ -526,7 +527,9 @@ function placeSpecial(st, spec, n) {
       score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
       if (score > bestScore) {
         bestScore = score;
-        const rot = spec.water ? wetSide : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
+        const rot = spec.water ? wetSide
+          : spec.faceRoad ? facing(st, x, y, w, h, w >= h ? [0, 2] : [1, 3]) // front on a long side, towards the street
+          : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
         best = { x, y, w, h, rot };
       }
     }

@@ -761,24 +761,83 @@ function tvtower(B) {
 
 // ------------------------------------------------------------- civic & industry
 
-function firestation(B) {
-  B.box('wall', 0.8, 0.5, 0.6, 0, 0, -0.08, '#b9473a', { cell: 0.2, floorH: 0.25 });
-  B.box('plain', 0.84, 0.05, 0.64, 0, 0.5, -0.08, '#7c3028');
-  for (const x of [-0.2, 0.2]) B.box('plain', 0.3, 0.24, 0.02, x, 0, 0.23, '#eae4da');
-  B.box('wall', 0.18, 0.9, 0.18, 0.3, 0, -0.26, '#b9473a', { cell: 0.18, floorH: 0.3 });
-  B.box('plain', 0.22, 0.05, 0.22, 0.3, 0.9, -0.26, '#7c3028');
-  B.box('plain', 0.16, 0.12, 0.34, -0.2, 0, 0.38, '#d9302a');                  // fire engine
-  B.box('plain', 0.12, 0.02, 0.26, -0.2, 0.12, 0.36, '#d7d7d7');
+
+
+// Seven-segment digits on a wall facing +z: `y` is their bottom, `z` the wall face.
+const SEGMENTS = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+function digits(B, str, x, y, z, hgt, color) {
+  const w = hgt * 0.55, t = hgt * 0.17, gap = hgt * 0.3, half = hgt / 2;
+  const total = str.length * w + (str.length - 1) * gap;
+  [...str].forEach((ch, i) => {
+    const cx = x - total / 2 + w / 2 + i * (w + gap);
+    for (const s of SEGMENTS[+ch]) {
+      const across = s === 'a' || s === 'd' || s === 'g';
+      const sx = across ? cx : cx + (s === 'b' || s === 'c' ? 1 : -1) * (w - t) / 2;
+      const sy = s === 'a' ? y + hgt - t : s === 'd' ? y : s === 'g' ? y + half - t / 2
+        : (s === 'b' || s === 'f' ? y + half : y);
+      B.box('plain', across ? w : t, across ? t : half, 0.012, sx, sy, z + 0.006, color);
+    }
+  });
 }
 
-function police(B) {
-  B.box('wall', 0.78, 0.6, 0.56, 0, 0, -0.1, '#e3e8ee', { cell: 0.2 });
-  B.box('plain', 0.79, 0.08, 0.57, 0, 0.3, -0.1, '#2f5fa8');
-  B.box('plain', 0.82, 0.05, 0.6, 0, 0.6, -0.1, '#7d8792');
-  B.box('plain', 0.3, 0.04, 0.14, 0, 0.28, 0.24, '#2f5fa8');                   // entrance canopy
-  B.box('plain', 0.06, 0.06, 0.06, 0.25, 0.65, -0.1, '#3f7df0');
-  B.box('plain', 0.14, 0.08, 0.26, -0.24, 0, 0.36, '#f4f4f4');                  // patrol car
-  B.box('plain', 0.14, 0.03, 0.26, -0.24, 0.05, 0.36, '#2f5fa8');
+// Fire station on 2x1 tiles: three engine bays, an office wing, a hose tower, "193".
+function firestation(B, b) {
+  const red = '#b9473a', dark = '#7c3028', fz = 0.27;
+  B.box('plain', 1.9, 0.012, 0.36, -0.15, 0, 0.32, '#c9c4ba');                    // apron
+  B.box('wall', 1.3, 0.62, 0.7, -0.3, 0, -0.08, red, { cell: 0.2, floorH: 0.31 });
+  B.box('plain', 1.34, 0.05, 0.74, -0.3, 0.62, -0.08, dark);
+  for (const x of [-0.72, -0.3, 0.12]) {                                         // roller doors
+    B.box('plain', 0.34, 0.34, 0.012, x, 0, fz + 0.006, '#eae4da');
+    for (let k = 1; k < 5; k++) B.box('plain', 0.34, 0.006, 0.014, x, k * 0.068, fz + 0.007, '#c9c1b4');
+  }
+  B.box('plain', 1.22, 0.16, 0.012, -0.3, 0.4, fz + 0.006, '#f4efe6');            // number board
+  digits(B, '193', -0.3, 0.42, fz + 0.012, 0.12, '#c0281f');
+  B.box('wall', 0.5, 0.48, 0.6, 0.66, 0, -0.13, '#d9d2c4', { cell: 0.18, floorH: 0.24 }); // office wing
+  B.box('plain', 0.54, 0.04, 0.64, 0.66, 0.48, -0.13, dark);
+  B.box('plain', 0.12, 0.2, 0.012, 0.66, 0, 0.175, '#5a3e2b');                    // office door
+  B.box('wall', 0.22, 1.15, 0.22, 0.78, 0, -0.33, red, { cell: 0.2, floorH: 0.29 }); // hose tower
+  B.box('plain', 0.26, 0.05, 0.26, 0.78, 1.15, -0.33, dark);
+  B.pyramid(0.17, 0.14, 0.78, 1.2, -0.33, dark);
+  B.box('plain', 0.06, 0.05, 0.06, -0.3, 0.67, -0.08, '#ff3b30');                 // roof beacon
+  const engine = (x, ladder) => {                                                // an engine pulled out on the apron
+    B.box('plain', 0.18, 0.13, 0.3, x, 0.012, 0.33, '#d9302a');
+    B.box('plain', 0.17, 0.06, 0.08, x, 0.142, 0.43, '#2b3440');                  // cab windows
+    B.box('plain', 0.14, 0.02, 0.2, x, 0.142, 0.27, ladder ? '#d7d7d7' : '#b52a22');
+    B.box('plain', 0.04, 0.025, 0.04, x, 0.2, 0.43, '#3f7df0');
+    for (const dz of [0.22, 0.42]) for (const s of [-1, 1]) B.box('plain', 0.02, 0.05, 0.06, x + s * 0.095, 0, dz, '#222');
+  };
+  engine(-0.72, true);
+  engine(0.12, false);
+}
+
+// Police station on 2x1 tiles: a two-storey block with a blue band, an entrance
+// canopy under "190", a radio mast, a flag and two patrol cars.
+function police(B, b) {
+  const blue = '#2f5fa8', fz = 0.2;
+  B.box('wall', 1.3, 0.62, 0.62, -0.3, 0, -0.11, '#e3e8ee', { cell: 0.2 });
+  B.box('plain', 1.31, 0.08, 0.63, -0.3, 0.3, -0.11, blue);
+  B.box('plain', 1.34, 0.05, 0.66, -0.3, 0.62, -0.11, '#7d8792');
+  B.box('plain', 0.52, 0.17, 0.012, -0.3, 0.4, fz + 0.006, blue);                // number sign
+  digits(B, '190', -0.3, 0.42, fz + 0.012, 0.12, '#ffffff');
+  B.box('plain', 0.36, 0.04, 0.18, -0.3, 0.27, fz + 0.09, blue);                  // entrance canopy
+  for (const s of [-1, 1]) B.box('plain', 0.02, 0.27, 0.02, -0.3 + s * 0.16, 0, fz + 0.16, '#9aa3ab');
+  B.box('glass', 0.22, 0.24, 0.012, -0.3, 0, fz + 0.006, '#bcd6ea', { cell: 0.11, floorH: 0.24 }); // glass doors
+  for (const s of [-1, 1]) B.box('plain', 0.05, 0.05, 0.05, -0.3 + s * 0.22, 0.22, fz + 0.03, '#3f7df0'); // blue lamps
+  B.box('plain', 0.03, 0.55, 0.03, -0.8, 0.67, -0.25, '#9aa3ab');                 // radio mast
+  for (const y of [0.85, 1.0, 1.12]) B.box('plain', 0.12, 0.01, 0.01, -0.8, y, -0.25, '#9aa3ab');
+  B.box('plain', 0.012, 0.55, 0.012, 0.15, 0, 0.36, '#888');                       // flagpole
+  B.box('plain', 0.12, 0.08, 0.01, 0.21, 0.45, 0.36, '#3a78c2');
+  // Car park with two patrol cars.
+  B.box('plain', 0.62, 0.012, 0.84, 0.64, 0, 0, '#5a5f66');
+  for (const x of [0.48, 0.8]) B.box('plain', 0.012, 0.004, 0.36, x - 0.16, 0.012, -0.15, '#f2f2ee');
+  for (const x of [0.48, 0.8]) {
+    B.box('plain', 0.15, 0.07, 0.28, x, 0.012, -0.15, '#f4f4f4');
+    B.box('plain', 0.152, 0.03, 0.28, x, 0.04, -0.15, blue);                       // stripe
+    B.box('plain', 0.13, 0.05, 0.14, x, 0.082, -0.16, '#2b3440');
+    B.box('plain', 0.05, 0.02, 0.03, x - 0.03, 0.132, -0.16, '#ff3b30');            // light bar
+    B.box('plain', 0.05, 0.02, 0.03, x + 0.03, 0.132, -0.16, '#3f7df0');
+  }
+  B.box('plain', 0.62, 0.06, 0.02, 0.64, 0, 0.42, '#9aa3ab');                       // low wall to the street
 }
 
 function clinic(B) {
