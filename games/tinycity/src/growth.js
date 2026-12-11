@@ -487,9 +487,9 @@ function placeSpecial(st, spec, n) {
           if (st.water[t] && !st.road[t]) wet[r]++;
         }
       }
-      if (!nearRoad) continue;
+      if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
       const wetSide = wet.indexOf(Math.max(...wet));
-      if (spec.water && wet[wetSide] < 2) continue;
+      if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
       const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
       const d = distC(cx, cy);
       let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
@@ -514,7 +514,9 @@ function placeSpecial(st, spec, n) {
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
       const t = idx(x + dx, y + dy);
       st.ground[t] = g === 'plaza' ? G_PLAZA : G_PARK;
-      if (g === 'park') st.trees[t] = (dx + dy + n) % 3 === 0 ? 0 : 1 + (hash01(t, n) < 0.4);
+      if (g !== 'park') continue;
+      if (spec.trees === 'corners') st.trees[t] = dx !== 1 && dy !== 1 ? 1 : 0; // one tree per corner keeps the features clear
+      else st.trees[t] = (dx + dy + n) % 3 === 0 ? 0 : 1 + (hash01(t, n) < 0.4);
     }
   }
   return true;

@@ -298,14 +298,6 @@ function park(B, b) {
   B.box('plain', s * 0.9, 0.012, 0.12, 0, 0, 0, '#e4d6b0');
   B.box('plain', 0.12, 0.012, s * 0.9, 0, 0, 0, '#e4d6b0');
   B.cyl(s * 0.16, s * 0.16, 0.02, s * 0.2, 0, -s * 0.2, '#4f9fd0', 14);
-  if (b.kind === 'bigpark') {
-    B.cyl(0.3, 0.3, 0.03, 0, 0, 0, '#d9cbb0', 10);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      B.cyl(0.015, 0.015, 0.26, Math.cos(a) * 0.24, 0.03, Math.sin(a) * 0.24, '#f5f2ea', 6);
-    }
-    B.pyramid(0.34, 0.16, 0, 0.29, 0, '#a14c3a', 6);
-  }
 }
 
 function factory(B, b) {
@@ -684,6 +676,338 @@ function skyspire(B) {
   B.cyl(0.015, 0.04, 1.4, 0, top + 3.2, 0, '#d9673f', 6);
 }
 
+// ------------------------------------------------------------- later landmarks
+
+const BRIGHT = ['#e2574c', '#f2c43d', '#3aa776', '#3a78c2', '#f08a3c', '#9b6fd1'];
+
+// A grand 3x3 park: ring path, fountain, pond with an island, gazebo, flower beds.
+function bigpark(B, b) {
+  const v = b.v, path = '#e4d6b0';
+  B.box('plain', 3, 0.012, 0.22, 0, 0, 0, path);                                // paths to each side
+  B.box('plain', 0.22, 0.012, 3, 0, 0, 0, path);
+  B.cyl(0.95, 0.95, 0.014, 0, 0, 0, path, 32);                                  // ring path
+  B.cyl(0.8, 0.8, 0.018, 0, 0, 0, '#7cc35a', 32);                               // lawn inside
+  B.box('plain', 1.6, 0.022, 0.16, 0, 0, 0, path);
+  B.box('plain', 0.16, 0.022, 1.6, 0, 0, 0, path);
+  // Fountain in the middle.
+  B.cyl(0.3, 0.3, 0.026, 0, 0, 0, '#d8cfbe', 20);
+  B.cyl(0.24, 0.26, 0.07, 0, 0, 0, '#bdb5a6', 20);
+  B.cyl(0.21, 0.21, 0.02, 0, 0.055, 0, '#5aa6d6', 20);
+  B.cyl(0.04, 0.05, 0.16, 0, 0.07, 0, '#cfc8ba', 8);
+  B.cyl(0.11, 0.04, 0.04, 0, 0.23, 0, '#cfc8ba', 12);
+  B.cyl(0.09, 0.09, 0.012, 0, 0.262, 0, '#7cc0e8', 12);
+  B.cyl(0.012, 0.022, 0.14, 0, 0.27, 0, '#cfeeff', 6);
+  // Pond with an island and a footbridge (back right).
+  const px = 0.48, pz = -0.48;
+  B.cyl(0.27, 0.28, 0.03, px, 0, pz, '#c9b98f', 18);
+  B.cyl(0.24, 0.24, 0.036, px, 0, pz, '#4f9fd0', 18);
+  B.cyl(0.07, 0.08, 0.05, px + 0.06, 0, pz - 0.06, '#6fae4a', 8);
+  B.pyramid(0.04, 0.12, px + 0.06, 0.05, pz - 0.06, '#2f6b3a', 6);
+  B.box('plain', 0.3, 0.025, 0.07, px - 0.17, 0.04, pz + 0.04, '#9b7b5a');
+  for (const dz of [-0.035, 0.035]) B.box('plain', 0.3, 0.012, 0.01, px - 0.17, 0.09, pz + 0.04 + dz, '#7a5a40');
+  // Gazebo (front left).
+  const gx = -0.48, gz = 0.48;
+  B.cyl(0.2, 0.22, 0.05, gx, 0, gz, '#d8cfbe', 6);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    B.cyl(0.014, 0.014, 0.24, gx + Math.cos(a) * 0.16, 0.05, gz + Math.sin(a) * 0.16, '#f6f2ea', 6);
+  }
+  B.pyramid(0.26, 0.09, gx, 0.29, gz, '#3f7a5a', 6);
+  B.pyramid(0.13, 0.08, gx, 0.37, gz, '#3f7a5a', 6);
+  B.sphere(0.02, gx, 0.46, gz, '#d8b74a');
+  // Flower beds (the other two quadrants).
+  const blooms = ['#e2574c', '#f2c43d', '#9b6fd1', '#f08ab8', '#ffffff'];
+  for (const [fx, fz] of [[0.48, 0.48], [-0.48, -0.48]]) {
+    B.cyl(0.23, 0.24, 0.03, fx, 0, fz, '#7a5634', 16);
+    let k = 0;
+    for (let dz = -0.16; dz <= 0.161; dz += 0.08) for (let dx = -0.16; dx <= 0.161; dx += 0.08) {
+      if (dx * dx + dz * dz > 0.042) continue;
+      B.box('plain', 0.05, 0.04, 0.05, fx + dx, 0.03, fz + dz, pick(blooms, v + k++ * 7, 3));
+    }
+  }
+  // Benches along the paths, lamps on the ring, gate pillars at the street.
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    B.box('plain', 0.18, 0.05, 0.05, s * 0.62, 0.02, t * 0.16, '#7a5a40');
+    B.box('plain', 0.05, 0.05, 0.18, t * 0.16, 0.02, s * 0.62, '#7a5a40');
+    const lx = s * 0.88 * Math.SQRT1_2, lz = t * 0.88 * Math.SQRT1_2;
+    B.cyl(0.01, 0.013, 0.28, lx, 0.014, lz, '#3d4248', 6);
+    B.sphere(0.03, lx, 0.3, lz, '#fff1b8');
+  }
+  for (let r = 0; r < 4; r++) {
+    const a = (r * Math.PI) / 2, ca = Math.cos(a), sa = Math.sin(a);
+    for (const side of [-0.17, 0.17]) {
+      const x = ca * 1.44 - sa * side, z = sa * 1.44 + ca * side;
+      B.box('plain', 0.07, 0.18, 0.07, x, 0, z, '#cfc8ba');
+      B.sphere(0.035, x, 0.21, z, '#cfc8ba');
+    }
+  }
+}
+
+function windmill(B, b) {
+  B.cyl(0.27, 0.29, 0.06, 0, 0, 0, '#a89f90', 8);                               // footing
+  B.cyl(0.16, 0.25, 0.75, 0, 0.06, 0, pick(['#f1ead8', '#e8dcc4', '#d9c8a8'], b.v), 8);
+  B.box('plain', 0.1, 0.16, 0.02, 0, 0.06, 0.24, '#6b4a33');                     // door
+  B.box('plain', 0.06, 0.07, 0.02, 0, 0.42, 0.2, '#4d6275');                     // window
+  B.pyramid(0.21, 0.22, 0, 0.81, 0, '#7a4b36', 8);                               // cap
+  const hy = 0.86, hz = 0.22;
+  B.sphere(0.045, 0, hy, hz, '#5a3c2a');
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a), L = 0.56;
+    B.beam(0, hy, hz, c * L, hy + s * L, hz, 0.016, '#6b4a33');                 // spar
+    B.beam(c * 0.12, hy + s * 0.12, hz - 0.012, c * L * 0.96, hy + s * L * 0.96, hz - 0.012, 0.05, '#efe9dc'); // sail
+  }
+}
+
+function cemetery(B, b) {
+  const v = b.v, wall = '#b9b2a6';
+  B.box('plain', 1.9, 0.08, 0.05, 0, 0, -0.93, wall);
+  B.box('plain', 0.05, 0.08, 1.9, -0.93, 0, 0, wall);
+  B.box('plain', 0.05, 0.08, 1.9, 0.93, 0, 0, wall);
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.75, 0.08, 0.05, s * 0.57, 0, 0.93, wall);
+    B.box('plain', 0.07, 0.2, 0.07, s * 0.17, 0, 0.93, '#a59d90');                // gate posts
+  }
+  B.box('plain', 0.22, 0.014, 1.86, 0, 0, 0, '#d9cdb0');                         // path
+  let i = 0;
+  for (let z = -0.72; z <= 0.62; z += 0.26) {
+    for (const x of [-0.75, -0.53, -0.31, 0.31, 0.53, 0.75]) {
+      const h = (v >>> (i % 26)) & 7;
+      if (h === 0) { i++; continue; }                                             // an empty plot
+      const grey = pick(['#9ea3a8', '#b5b1aa', '#8a8f94', '#c4c0b8'], v, i % 27);
+      if (h === 1) {
+        B.box('plain', 0.025, 0.17, 0.025, x, 0, z, '#d8d4cc');                  // cross
+        B.box('plain', 0.09, 0.025, 0.025, x, 0.11, z, '#d8d4cc');
+      } else {
+        B.box('plain', 0.1, 0.08 + (h % 3) * 0.02, 0.03, x, 0, z, grey);           // headstone
+      }
+      B.box('plain', 0.1, 0.012, 0.14, x, 0, z + 0.09, '#6f9a4a');                // grave
+      i++;
+    }
+  }
+  for (const x of [-0.8, 0.8]) {
+    B.cyl(0.015, 0.02, 0.06, x, 0, -0.8, '#5a3c2a', 5);
+    B.pyramid(0.09, 0.5, x, 0.05, -0.8, '#2f5a3a', 6);                           // cypress
+  }
+}
+
+function playground(B, b) {
+  const v = b.v;
+  B.box('plain', 0.86, 0.008, 0.42, 0, 0, -0.22, '#d79a6c');                      // soft floor under slide and swings
+  B.box('plain', 0.3, 0.04, 0.3, 0.22, 0, 0.22, '#8a6a48');                       // sandbox
+  B.box('plain', 0.26, 0.046, 0.26, 0.22, 0, 0.22, '#ecd9a0');
+  // Slide tower.
+  const tx = -0.26, tz = -0.24, c = pick(BRIGHT, v);
+  for (const dx of [-0.06, 0.06]) for (const dz of [-0.06, 0.06]) B.box('plain', 0.02, 0.26, 0.02, tx + dx, 0, tz + dz, '#dcdcdc');
+  B.box('plain', 0.15, 0.02, 0.15, tx, 0.24, tz, c);
+  B.pyramid(0.11, 0.09, tx, 0.38, tz, pick(BRIGHT, v, 3));
+  B.beam(tx + 0.07, 0.25, tz, tx + 0.36, 0.02, tz, 0.035, pick(BRIGHT, v, 6));    // slide
+  B.beam(tx - 0.07, 0, tz + 0.14, tx - 0.07, 0.24, tz + 0.06, 0.01, '#dcdcdc');   // ladder
+  // Swings.
+  for (const x of [0.1, 0.42]) B.beam(x, 0, -0.4, x, 0.32, -0.4, 0.012, '#4a6a8a');
+  B.beam(0.1, 0.32, -0.4, 0.42, 0.32, -0.4, 0.012, '#4a6a8a');
+  for (const x of [0.2, 0.32]) {
+    B.beam(x, 0.32, -0.4, x, 0.1, -0.4, 0.004, '#cfcfcf');
+    B.box('plain', 0.06, 0.012, 0.04, x, 0.09, -0.4, '#2f2f2f');
+  }
+  // Seesaw.
+  B.box('plain', 0.04, 0.06, 0.04, -0.25, 0, 0.26, '#555b62');
+  B.beam(-0.42, 0.03, 0.26, -0.08, 0.09, 0.26, 0.016, pick(BRIGHT, v, 9));
+}
+
+function watertower(B, b) {
+  const leg = '#8c8f94';
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const at = (k, y) => { const t = y / 0.72; return [corners[k][0] * (0.25 - 0.08 * t), corners[k][1] * (0.25 - 0.08 * t)]; };
+  for (let k = 0; k < 4; k++) {
+    const [x0, z0] = at(k, 0), [x1, z1] = at(k, 0.72);
+    B.beam(x0, 0, z0, x1, 0.72, z1, 0.022, leg);
+    const [ax, az] = at(k, 0.32), [bx, bz] = at((k + 1) % 4, 0.32);
+    B.beam(ax, 0.32, az, bx, 0.32, bz, 0.01, leg);                              // brace ring
+    const [cx, cz] = at((k + 1) % 4, 0.62);
+    B.beam(x0, 0.02, z0, cx, 0.62, cz, 0.007, leg);                            // diagonal
+  }
+  B.cyl(0.03, 0.03, 0.72, 0, 0, 0, '#6f7378', 6);                              // riser pipe
+  const tank = pick(['#7fa7c9', '#c9d4dc', '#e1d5b8', '#b9cfa8'], b.v);
+  B.cyl(0.27, 0.25, 0.32, 0, 0.72, 0, tank, 16);
+  B.cyl(0.275, 0.275, 0.03, 0, 0.86, 0, '#5d6b78', 16);
+  B.pyramid(0.29, 0.14, 0, 1.04, 0, tank, 16);
+  B.sphere(0.025, 0, 1.19, 0, '#5d6b78');
+}
+
+function library(B, b) {
+  const stone = '#e8e0cc';
+  B.box('plain', 0.84, 0.05, 0.66, 0, 0, -0.03, '#cfc6b4');                     // plinth
+  B.box('wall', 0.74, 0.46, 0.44, 0, 0.05, -0.1, stone, { cell: 0.18, floorH: 0.46 });
+  for (let i = 0; i < 3; i++) B.box('plain', 0.54, 0.05 - i * 0.015, 0.06, 0, 0, 0.33 + i * 0.05, '#d8d0be'); // steps
+  for (let i = 0; i < 4; i++) B.cyl(0.022, 0.026, 0.36, -0.21 + i * 0.14, 0.05, 0.2, '#faf6ee', 8);
+  B.box('plain', 0.58, 0.05, 0.17, 0, 0.41, 0.2, '#e6dcc6');                     // entablature
+  B.gable(0.17, 0.12, 0.6, 0, 0.46, 0.2, stone, Math.PI / 2);                     // pediment
+  B.gable(0.8, 0.16, 0.5, 0, 0.51, -0.1, '#6d7a80');                              // roof
+  B.box('plain', 0.2, 0.04, 0.01, 0, 0.44, 0.29, '#3a5a78');                      // name plate
+}
+
+function market(B, b) {
+  const v = b.v;
+  for (const x of [-0.85, -0.425, 0, 0.425, 0.85]) for (const z of [-0.33, 0.33]) {
+    B.box('plain', 0.05, 0.42, 0.05, x, 0, z, '#6b4a33');                        // posts
+  }
+  B.box('plain', 1.78, 0.04, 0.05, 0, 0.4, -0.33, '#6b4a33');
+  B.box('plain', 1.78, 0.04, 0.05, 0, 0.4, 0.33, '#6b4a33');
+  B.gable(1.92, 0.3, 0.88, 0, 0.42, 0, pick(['#a8452f', '#4f6b8a', '#5d7a4a'], v));
+  B.gable(0.5, 0.1, 0.3, 0, 0.7, 0, '#e8e0cc');                                  // ridge lantern
+  let k = 0;
+  for (let x = -0.7; x <= 0.71; x += 0.28) {
+    const z = k % 2 ? 0.14 : -0.14, c = pick(BRIGHT, v + k * 5, 2);
+    B.box('plain', 0.18, 0.12, 0.12, x, 0, z, '#c9a77a');                         // counter
+    B.box('plain', 0.03, 0.06, 0.03, x - 0.05, 0.12, z, '#d8433a');               // produce
+    B.box('plain', 0.03, 0.05, 0.03, x + 0.04, 0.12, z, '#e9a23b');
+    B.box('plain', 0.22, 0.02, 0.17, x, 0.24, z, c);                              // awning
+    k++;
+  }
+}
+
+function lighthouse(B, b) {
+  const x0 = -0.06, z0 = -0.06;
+  B.box('plain', 0.66, 0.08, 0.66, 0, 0, 0, '#9a948a');                         // rock base
+  for (let i = 0; i < 5; i++) {
+    const rb = 0.17 - i * 0.013;
+    B.cyl(rb - 0.013, rb, 0.2, x0, 0.08 + i * 0.2, z0, i % 2 ? '#f4f1ea' : '#d9433a', 12);
+  }
+  B.cyl(0.17, 0.17, 0.03, x0, 1.08, z0, '#3a3f45', 12);                         // gallery
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    B.cyl(0.006, 0.006, 0.07, x0 + Math.cos(a) * 0.16, 1.11, z0 + Math.sin(a) * 0.16, '#3a3f45', 4);
+  }
+  B.cyl(0.085, 0.085, 0.14, x0, 1.11, z0, '#ffe08a', 10);                       // lantern
+  B.pyramid(0.12, 0.12, x0, 1.25, z0, '#d9433a', 10);
+  B.sphere(0.022, x0, 1.39, z0, '#3a3f45');
+  B.box('wall', 0.2, 0.17, 0.18, 0.2, 0.08, 0.22, '#f4f1ea', { cell: 0.2, floorH: 0.17 }); // keeper's house
+  B.gable(0.24, 0.09, 0.22, 0.2, 0.25, 0.22, '#5a4a45');
+}
+
+function parkinglot(B, b) {
+  const v = b.v;
+  B.box('plain', 1.88, 0.012, 1.88, 0, 0, 0, '#5a5f66');
+  const cars = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#9aa0a6', '#f2c43d', '#3aa776', '#7a4b9a'];
+  let i = 0;
+  for (const z of [-0.6, 0.6]) {
+    for (let k = 0; k <= 7; k++) B.box('plain', 0.012, 0.004, 0.44, -0.77 + k * 0.22, 0.012, z, '#f2f2ee'); // bay lines
+    for (let k = 0; k < 7; k++, i++) {
+      if (((v >>> (i % 28)) & 3) === 0) continue;                                 // free bay
+      const x = -0.66 + k * 0.22, c = pick(cars, v, (i * 3) % 27);
+      B.box('plain', 0.14, 0.06, 0.3, x, 0.012, z, c);
+      B.box('plain', 0.12, 0.05, 0.15, x, 0.072, z + (z > 0 ? 0.02 : -0.02), '#2b3440');
+    }
+  }
+  for (let k = 0; k < 6; k++) B.box('plain', 0.14, 0.004, 0.02, -0.6 + k * 0.24, 0.012, 0, '#f2f2ee'); // aisle dashes
+  B.box('plain', 0.14, 0.14, 0.14, 0.82, 0.012, 0.84, '#e8e0cc');               // ticket booth
+  B.box('plain', 0.18, 0.02, 0.18, 0.82, 0.152, 0.84, '#2f5d8a');
+  for (const x of [-0.85, 0.85]) {
+    B.cyl(0.012, 0.015, 0.4, x, 0.012, -0.05, '#3d4248', 6);
+    B.box('plain', 0.12, 0.02, 0.05, x + (x > 0 ? -0.05 : 0.05), 0.4, -0.05, '#f6f2e0');
+  }
+}
+
+function museum(B, b) {
+  const stone = '#ece4d2';
+  B.box('plain', 1.72, 0.08, 1.4, 0, 0, -0.1, '#cfc6b4');                       // podium
+  for (let i = 0; i < 3; i++) B.box('plain', 1.0, 0.06 - i * 0.02, 0.1, 0, 0, 0.65 + i * 0.1, '#d8d0be'); // steps
+  B.box('wall', 1.5, 0.55, 0.95, 0, 0.08, -0.25, stone, { cell: 0.25, floorH: 0.55 });
+  for (let i = 0; i < 6; i++) B.cyl(0.03, 0.035, 0.5, -0.5 + i * 0.2, 0.08, 0.42, '#faf6ee', 8);
+  B.box('plain', 1.22, 0.07, 0.24, 0, 0.58, 0.38, '#e6dcc6');                    // entablature
+  B.gable(0.24, 0.18, 1.24, 0, 0.65, 0.38, stone, Math.PI / 2);                   // pediment
+  B.box('plain', 1.54, 0.04, 1.0, 0, 0.63, -0.25, '#b8ae98');                     // flat roof
+  B.cyl(0.3, 0.3, 0.18, 0, 0.67, -0.28, stone, 16);                              // drum
+  B.add('plain', new THREE.SphereGeometry(0.31, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    pick(['#5f8f87', '#8a9aa6', '#b88a4a'], b.v), 0, 0.85, -0.28);               // dome
+  B.box('plain', 0.02, 0.12, 0.02, 0, 1.15, -0.28, '#d8b74a');
+  for (const x of [-0.6, 0.6]) B.box('plain', 0.12, 0.3, 0.01, x, 0.18, 0.23, pick(BRIGHT, b.v, 4)); // banners
+}
+
+function theatre(B, b) {
+  B.box('plain', 1.84, 0.12, 1.64, 0, 0, 0, '#d8d2c6');                         // podium
+  for (let i = 0; i < 3; i++) B.box('plain', 1.2, 0.1 - i * 0.035, 0.1, 0, 0, 0.87 + i * 0.05, '#c9c2b4');
+  B.box('glass', 1.1, 0.3, 0.4, 0, 0.12, 0.5, '#d6ecf5', { cell: 0.2, floorH: 0.3 }); // foyer
+  // Three white shell roofs stepping down towards the front, glazed on their open side.
+  for (const [r, z] of [[0.56, -0.4], [0.46, -0.02], [0.36, 0.3]]) {
+    const shell = new THREE.SphereGeometry(r, 16, 8, Math.PI, Math.PI, 0, Math.PI / 2).scale(1, 1.6, 1);
+    B.add('plain', shell, '#f4f2ec', 0, 0.12, z);
+    const face = new THREE.CircleGeometry(r * 0.98, 16, 0, Math.PI).scale(1, 1.6, 1);
+    B.add('plain', face, '#9fc3d8', 0, 0.12, z);
+  }
+}
+
+function ferriswheel(B, b) {
+  const hy = 1.0, R = 0.8, rim = pick(['#e2574c', '#3a78c2', '#f2c43d'], b.v);
+  B.box('plain', 1.0, 0.05, 0.56, 0, 0, 0, '#9a948a');                         // base
+  for (const z of [-0.17, 0.17]) {
+    B.beam(-0.46, 0.05, z, 0, hy, z * 0.6, 0.025, '#e8e8e8');                  // A-frame legs
+    B.beam(0.46, 0.05, z, 0, hy, z * 0.6, 0.025, '#e8e8e8');
+  }
+  B.beam(0, hy, -0.17, 0, hy, 0.17, 0.035, '#9aa0a6');                         // axle
+  const n = 16;
+  for (const z of [-0.08, 0.08]) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2;
+      B.beam(Math.cos(a) * R, hy + Math.sin(a) * R, z, Math.cos(a2) * R, hy + Math.sin(a2) * R, z, 0.014, rim);
+      if (i % 2 === 0) B.beam(0, hy, z, Math.cos(a) * R, hy + Math.sin(a) * R, z, 0.007, '#dcdcdc');
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, x = Math.cos(a) * R, y = hy + Math.sin(a) * R;
+    B.beam(x, y, -0.08, x, y, 0.08, 0.006, '#dcdcdc');
+    B.box('plain', 0.09, 0.09, 0.12, x, y - 0.13, 0, pick(BRIGHT, i * 7 + b.v, 1)); // cabin
+  }
+  B.box('plain', 0.18, 0.16, 0.14, 0.6, 0.05, 0.75, '#f6f1e6');                 // ticket booth
+  B.box('plain', 0.22, 0.03, 0.18, 0.6, 0.21, 0.75, rim);
+}
+
+function amusementpark(B, b) {
+  const v = b.v;
+  // Carousel (front left).
+  const cx = -0.8, cz = 0.75;
+  B.cyl(0.4, 0.42, 0.06, cx, 0, cz, '#d8cfbe', 16);
+  B.cyl(0.04, 0.04, 0.36, cx, 0.06, cz, '#d8b74a', 8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, x = cx + Math.cos(a) * 0.3, z = cz + Math.sin(a) * 0.3;
+    B.cyl(0.008, 0.008, 0.3, x, 0.06, z, '#d8b74a', 4);
+    B.box('plain', 0.08, 0.06, 0.03, x, 0.12, z, pick(BRIGHT, v + i, 2), { rot: -a });
+  }
+  B.pyramid(0.46, 0.16, cx, 0.36, cz, '#e2574c', 16);
+  B.pyramid(0.24, 0.12, cx, 0.46, cz, '#f6f1e6', 16);
+  B.box('plain', 0.01, 0.1, 0.01, cx, 0.58, cz, '#6b4a33');
+  B.box('plain', 0.06, 0.04, 0.005, cx + 0.03, 0.64, cz, '#3a78c2');
+  // Roller coaster around the back half, with a vertical loop.
+  const track = pick(['#e2574c', '#3a78c2', '#3aa776'], v), post = '#dcdcdc';
+  const pts = [];
+  for (let i = 0; i < 28; i++) {
+    const t = (i / 28) * Math.PI * 2;
+    pts.push([Math.cos(t) * 1.15, 0.32 + 0.24 * Math.sin(3 * t) + 0.12 * Math.cos(t), -0.62 + Math.sin(t) * 0.62]);
+  }
+  pts.forEach(([x, y, z], i) => {
+    const [x2, y2, z2] = pts[(i + 1) % pts.length];
+    B.beam(x, y, z, x2, y2, z2, 0.022, track);
+    if (i % 2 === 0) B.beam(x, 0, z, x, y, z, 0.01, post);
+  });
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2, a2 = ((i + 1) / 14) * Math.PI * 2;
+    B.beam(0.35 + Math.sin(a) * 0.28, 0.4 - Math.cos(a) * 0.28, -0.05, 0.35 + Math.sin(a2) * 0.28, 0.4 - Math.cos(a2) * 0.28, -0.05, 0.02, track);
+  }
+  B.beam(0.2, 0, -0.05, 0.35, 0.12, -0.05, 0.012, post);
+  B.beam(0.5, 0, -0.05, 0.35, 0.12, -0.05, 0.012, post);
+  B.box('plain', 0.1, 0.05, 0.18, 1.15, 0.33, -0.62, pick(BRIGHT, v, 5));        // coaster car
+  // Striped tent stalls (front right).
+  for (let i = 0; i < 3; i++) {
+    const x = 0.35 + i * 0.4, z = 0.85;
+    B.box('plain', 0.24, 0.14, 0.24, x, 0, z, '#f6f1e6');
+    B.pyramid(0.2, 0.16, x, 0.14, z, pick(BRIGHT, v + i * 3, 4));
+    B.box('plain', 0.24, 0.02, 0.06, x, 0.1, z + 0.14, pick(BRIGHT, v + i * 3 + 1, 4));
+  }
+  // Entrance arch.
+  for (const x of [-0.25, 0.25]) B.box('plain', 0.06, 0.4, 0.06, x, 0, 1.42, '#f6f1e6');
+  B.box('plain', 0.62, 0.1, 0.06, 0, 0.4, 1.42, pick(BRIGHT, v, 7));
+}
+
 // Floors decide the building type: cottage -> block -> apartment -> tower.
 export function modelKey(b) {
   if (b.kind === 'big') return `big|${b.w}|${b.floors}|${b.v % 64}|${b.comm ? 1 : 0}`;
@@ -706,9 +1030,11 @@ export function getModel(b) {
     if (f <= 2) house(B, vb); else if (f <= 5) block(B, vb); else if (f <= 14) apartment(B, vb); else tower(B, vb);
   } else {
     ({
-      farm, well, church, store, plaza, townhall, school, park, bigpark: park, factory, station, hospital,
+      farm, well, church, store, plaza, townhall, school, park, bigpark, factory, station, hospital,
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
+      windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
+      ferriswheel, amusementpark,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
