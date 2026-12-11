@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poly Heroes</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="overlay"></div>
+  <div id="left-panel">
+    <section id="stats-panel" class="panel"></section>
+    <section id="map-panel" class="panel">
+      <span id="seed-label"></span>
+      <button id="run-toggle" type="button" class="on" title="Toggle running (R)">Run: On</button>
+      <button id="new-map" type="button">New map</button>
+    </section>
+    <section id="hud" class="panel">
+      <h2>Controls</h2>
+      <ul>
+        <li><b>Left click</b> – walk</li>
+        <li><b>Right click</b> creature – attack</li>
+        <li><b>Left drag</b> – rotate camera</li>
+        <li><b>Wheel</b> – zoom · <b>Q / E</b> – rotate</li>
+        <li><b>Click item</b> – equip / unequip</li>
+        <li><b>Drag item</b> – move between slots</li>
+        <li><b>1 / 2</b> – swap weapon set</li>
+        <li><b>R</b> – toggle run / walk</li>
+      </ul>
+    </section>
+  </div>
+  <div id="coords"></div>
+  <aside id="side-panel"></aside>
+  <div id="toast"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
