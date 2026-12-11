@@ -61,7 +61,7 @@ export const SPECIALS = [
   { kind: 'station',     at: 3000,   rail: true },
   { kind: 'station',     at: 30000,  rail: true },
   { kind: 'station',     at: 150000, rail: true },
-  { kind: 'mall',        at: 7000,   w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'mall',        at: 7000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true }, // may span an unbuilt road line
   { kind: 'park',        at: 8000,   w: 2, h: 2, place: 'mid', ground: 'park' },
   { kind: 'port',        at: 9000,   w: 2, h: 2, place: 'mid', water: true, ground: 'plaza' },
   { kind: 'firestation', at: 12000,  w: 1, h: 1, place: 'mid' },
@@ -78,7 +78,7 @@ export const SPECIALS = [
   { kind: 'latticetower', at: 160000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'skyspire',     at: 400000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'university',  at: 70000,  w: 3, h: 3, place: 'mid', ground: 'lawn' },
-  { kind: 'mall',        at: 90000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'mall',        at: 90000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true }, // mega mall
   { kind: 'firestation', at: 120000, w: 1, h: 1, place: 'mid' },
   { kind: 'police',      at: 150000, w: 1, h: 1, place: 'mid' },
   { kind: 'hospital',    at: 250000, w: 2, h: 2, place: 'mid' },

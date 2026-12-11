@@ -543,18 +543,74 @@ function clinic(B) {
 
 const CAR_COLS = ['#e2574c', '#3d8fd1', '#f0f0f0', '#2d2d2d', '#f0a430', '#7a8ea0', '#4caf7a'];
 
+// Shopping mall: a 3x3 block, or at 7x3 a mega mall with a parking garage.
 function mall(B, b) {
-  B.box('glass', 1.6, FLOOR_H, 0.9, 0, 0, -0.5, '#cfe6f2', { cell: 0.3 });
-  B.box('wall', 1.6, FLOOR_H * 1.4, 0.9, 0, FLOOR_H, -0.5, '#e9e2d6', { cell: 0.4, floorH: FLOOR_H * 1.4 });
-  B.box('plain', 1.64, 0.06, 0.94, 0, FLOOR_H * 2.4, -0.5, '#9a958d');
-  B.box('plain', 0.8, 0.14, 0.02, 0, FLOOR_H * 1.7, -0.04, pick(AWNINGS, b.v));  // sign
-  B.box('glass', 0.4, 0.3, 0.4, -0.5, FLOOR_H * 2.4, -0.5, '#bfe0f0', { cell: 0.2, floorH: 0.3 }); // skylight
-  for (let i = 0; i < 10; i++) {                                                // car park
-    const row = i < 5 ? 0.25 : 0.65, col = -0.7 + (i % 5) * 0.35;
-    if (((b.v >>> i) & 3) === 0) continue;
-    B.box('plain', 0.12, 0.07, 0.2, col, 0, row, CAR_COLS[(b.v >>> (i * 2)) % CAR_COLS.length]);
+  const v = b.v, mega = Math.max(b.w, b.h) >= 7;
+  const W = mega ? 4.6 : 2.8;                  // main building width (along x)
+  const x0 = mega ? -1.0 : 0;                  // the mega mall leaves room for the garage on the right
+  const zb = -1.45, zf = 0.3, D = zf - zb, zc = (zb + zf) / 2;
+  const floors = mega ? 3 : 2, H = FLOOR_H * 1.3;
+  // Ground floor of shop windows, upper floors of panels, flat roof.
+  B.box('glass', W, H, D, x0, 0, zc, '#cfe6f2', { cell: 0.3, floorH: H });
+  B.box('wall', W, H * (floors - 1), D, x0, H, zc, '#ece6da', { cell: 0.45, floorH: H });
+  const top = H * floors;
+  B.box('plain', W + 0.04, 0.06, D + 0.04, x0, top, zc, '#9a958d');
+  // Anchor stores: taller blocks at each end (and the middle of a mega mall), each with its own colour band.
+  const anchors = mega ? [-W / 2 + 0.45, 0, W / 2 - 0.45] : [-W / 2 + 0.4, W / 2 - 0.4];
+  anchors.forEach((ax, i) => {
+    const c = pick(AWNINGS, v, i * 3);
+    B.box('wall', 0.8, top + H * 0.6, D + 0.1, x0 + ax, 0, zc, '#e2dccd', { cell: 0.45, floorH: H });
+    B.box('plain', 0.82, 0.12, D + 0.12, x0 + ax, top + H * 0.6 - 0.14, zc, c);
+    B.box('plain', 0.5, 0.12, 0.02, x0 + ax, top - 0.1, zf + 0.07, c);          // store sign
+  });
+  // Glass barrel roof over the atrium, running along the building.
+  const barrel = new THREE.CylinderGeometry(0.32, 0.32, W - (mega ? 2.0 : 1.7), 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2);
+  B.add('glass', barrel, '#bfe0f0', x0, top + 0.06, zc);
+  // Entrance: glass portal, canopy and the mall's name sign.
+  B.box('glass', 0.7, H * 1.6, 0.16, x0, 0, zf + 0.06, '#d6ecf5', { cell: 0.2, floorH: H });
+  B.box('plain', 1.0, 0.04, 0.4, x0, H * 1.6, zf + 0.16, '#8a8f94');
+  B.box('plain', 0.9, 0.18, 0.03, x0, H * 1.65 + 0.06, zf + 0.12, pick(AWNINGS, v, 7));
+  // Surface car park in front, with lamps and a pylon sign.
+  const pw = mega ? 6.8 : 2.8, px = 0;
+  B.box('plain', pw, 0.012, 1.05, px, 0, 0.93, '#5a5f66');
+  const bays = Math.floor(pw / 0.25);
+  for (let row = 0; row < 2; row++) {
+    const z = row ? 1.25 : 0.62;
+    for (let k = 0; k < bays; k++) {
+      const x = px - pw / 2 + 0.14 + k * 0.25;
+      B.box('plain', 0.012, 0.004, 0.32, x - 0.125, 0.012, z, '#f2f2ee');
+      if (((v >>> ((k + row * 7) % 29)) & 3) === 0) continue;                    // free bay
+      B.box('plain', 0.13, 0.06, 0.26, x, 0.012, z, CAR_COLS[(v >>> ((k * 3 + row) % 27)) % CAR_COLS.length]);
+      B.box('plain', 0.11, 0.045, 0.13, x, 0.072, z, '#2b3440');
+    }
   }
-  for (let k = 0; k < 6; k++) B.box('plain', 0.02, 0.005, 0.24, -0.875 + k * 0.35, 0, 0.45, '#ffffff');
+  for (let k = 0; k <= (mega ? 6 : 2); k++) {
+    const x = px - pw / 2 + 0.2 + k * ((pw - 0.4) / (mega ? 6 : 2));
+    B.cyl(0.012, 0.016, 0.4, x, 0.012, 0.94, '#3d4248', 6);
+    B.box('plain', 0.14, 0.02, 0.05, x, 0.41, 0.94, '#f6f2e0');
+  }
+  const sx = px + pw / 2 - 0.2;
+  B.box('plain', 0.06, 0.9, 0.06, sx, 0, 1.38, '#5d6b78');
+  B.box('plain', 0.34, 0.24, 0.06, sx, 0.9, 1.38, pick(AWNINGS, v, 7));
+  if (!mega) return;
+  // Mega mall: a four-deck parking garage on the right.
+  const gx = 2.75, gw = 1.3;
+  for (let lv = 0; lv < 4; lv++) {
+    const y = lv * 0.26;
+    B.box('plain', gw, 0.05, D, gx, y, zc, '#b8b4ac');                          // deck
+    if (lv) B.box('plain', gw, 0.07, 0.03, gx, y + 0.05, zf - 0.01, '#d9d5cc'); // parapet
+    for (let k = 0; k < 5; k++) {
+      if (((v >>> ((k + lv * 5) % 30)) & 1) === 0) continue;
+      const x = gx - gw / 2 + 0.17 + k * 0.24;
+      B.box('plain', 0.13, 0.06, 0.26, x, y + 0.05, zc + 0.35, CAR_COLS[(v >>> ((k + lv * 3) % 27)) % CAR_COLS.length]);
+    }
+    if (lv < 3) for (const [cx, cz] of [[-gw / 2 + 0.05, zb + 0.05], [gw / 2 - 0.05, zb + 0.05], [-gw / 2 + 0.05, zf - 0.05], [gw / 2 - 0.05, zf - 0.05]]) {
+      B.box('plain', 0.05, 0.21, 0.05, gx + cx, y + 0.05, cz, '#9a958d');      // columns
+    }
+  }
+  B.box('plain', gw + 0.04, 0.08, D + 0.04, gx, 1.04, zc, '#8a8f94');           // roof deck edge
+  B.box('plain', 0.5, 0.14, 0.02, gx, 0.86, zf + 0.02, '#2f5d8a');               // "P" sign
+  B.box('plain', 0.12, 0.1, 0.01, gx, 0.88, zf + 0.035, '#f2f2ee');
 }
 
 function port(B, b) {
