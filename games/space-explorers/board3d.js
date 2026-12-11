@@ -243,17 +243,42 @@
     return g;
   }
 
-  // ---------- explorer piece: faceted arrowhead ----------
+  // ---------- explorer piece: a little astronaut in a team-coloured suit, with a heading arrow ----------
   function pieceMesh(hex) {
     const g = new T.Group();
+    const suit = mat(hex, { roughness: 0.6, emissive: hex, emissiveIntensity: 0.12 });
+    const white = mat(0xf2f4fa, { roughness: 0.5 });
+    const visor = mat(0x10203f, { roughness: 0.15, metalness: 0.4, emissive: 0x2a5aa0, emissiveIntensity: 0.35 });
+    const part = (geo, m, x, y, z) => { const o = mesh(geo, m); o.position.set(x, y, z); return o; };
+
+    // The astronaut stands upright facing the camera; 'inner' only bobs.
+    const body = new T.Group(); body.name = 'inner';
+    body.add(part(new T.CapsuleGeometry(0.2, 0.22, 3, 8), suit, 0, -0.02, 0));                         // torso
+    body.add(part(new T.BoxGeometry(0.3, 0.32, 0.14), white, 0, 0.02, -0.2));                          // backpack
+    body.add(part(new T.SphereGeometry(0.24, 12, 8), white, 0, 0.4, 0));                                // helmet
+    const glass = part(new T.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), visor, 0, 0.41, 0.1);
+    glass.rotation.x = Math.PI / 2; glass.scale.set(1, 0.65, 0.8); body.add(glass);                    // visor
+    [-1, 1].forEach((side) => {
+      const arm = part(new T.CapsuleGeometry(0.07, 0.18, 2, 6), suit, side * 0.25, 0.0, 0.02);
+      arm.rotation.z = side * 0.45; body.add(arm);
+      body.add(part(new T.SphereGeometry(0.075, 8, 6), white, side * 0.31, -0.13, 0.03));                // glove
+      body.add(part(new T.CapsuleGeometry(0.08, 0.14, 2, 6), suit, side * 0.1, -0.34, 0));                // leg
+      body.add(part(new T.BoxGeometry(0.14, 0.08, 0.2), white, side * 0.1, -0.47, 0.03));                // boot
+    });
+    body.rotation.x = -0.25;   // lean back a touch, like the ship, so the visor faces the viewer
+    g.add(body);
+
+    // Heading arrow: circles the astronaut, clear of the helmet and boots, and points along the way they are travelling.
     const s = new T.Shape();
-    s.moveTo(0.55, 0); s.lineTo(-0.38, 0.32); s.lineTo(-0.18, 0); s.lineTo(-0.38, -0.32); s.closePath();
-    const geo = new T.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 1 });
-    geo.translate(0, 0, -0.07);
-    const inner = new T.Group(); inner.name = 'inner';
-    inner.add(mesh(geo, mat(hex, { roughness: 0.45, emissive: hex, emissiveIntensity: 0.15 })));
-    inner.add(new T.LineSegments(new T.EdgesGeometry(geo, 30), new T.LineBasicMaterial({ color: outline(hex) })));
-    g.add(inner);
+    s.moveTo(0.26, 0); s.lineTo(-0.12, 0.17); s.lineTo(-0.04, 0); s.lineTo(-0.12, -0.17); s.closePath();
+    const geo = new T.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false });
+    const arrow = new T.Group(); arrow.name = 'arrow';
+    const head = mesh(geo, mat(hex, { emissive: hex, emissiveIntensity: 0.3 }));
+    const edges = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: outline(hex) }));
+    [head, edges].forEach((o) => { o.position.set(0.8, 0, 0); arrow.add(o); });
+    arrow.position.set(0, 0, 0.05);
+    g.add(arrow);
+
     g.scale.setScalar(1.35);
     return g;
   }
@@ -681,13 +706,15 @@
         const normal = new T.Vector3(-tan.y, tan.x, 0).normalize();
         pc.target.copy(at).addScaledVector(normal, 1.55).add(new T.Vector3(0, 0, 0.8));
         pc.angle = Math.atan2(tan.y, tan.x) + (p.dir === 'back' ? Math.PI : 0);
+        pc.group.getObjectByName('arrow').visible = true;
       } else {
         // aboard: lined up beside the ship
         const count = g.players.length, side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
         pc.target.set(side * (3.0 + row * 1.3), SHIP.y - 0.6 + row * 0.15 - (count > 4 ? 0.2 : 0), SHIP.z + 0.8);
         pc.angle = Math.PI / 2;
+        pc.group.getObjectByName('arrow').visible = false;   // not travelling while aboard
       }
-      if (pc.fresh) { pc.group.position.copy(pc.target); pc.group.rotation.z = pc.angle; pc.fresh = false; }
+      if (pc.fresh) { pc.group.position.copy(pc.target); pc.group.getObjectByName('arrow').rotation.z = pc.angle; pc.fresh = false; }
     });
     for (let i = g.players.length; i < pieces.length; i++) if (pieces[i]) scene.remove(pieces[i].group);
     pieces.length = g.players.length;
@@ -730,9 +757,12 @@
       const d = pc.group.position.distanceTo(pc.target);
       pc.group.position.lerp(pc.target, 1 - Math.exp(-dt * 3.5));
       pc.group.position.z = pc.target.z + Math.min(d, 2) * 0.6;
-      let da = pc.angle - pc.group.rotation.z; da = Math.atan2(Math.sin(da), Math.cos(da));
-      pc.group.rotation.z += da * (1 - Math.exp(-dt * 8));
-      pc.group.getObjectByName('inner').rotation.x = Math.sin(t * 1.6 + pc.angle) * 0.35;
+      const arrow = pc.group.getObjectByName('arrow');
+      let da = pc.angle - arrow.rotation.z; da = Math.atan2(Math.sin(da), Math.cos(da));
+      arrow.rotation.z += da * (1 - Math.exp(-dt * 8));
+      const body = pc.group.getObjectByName('inner');   // gentle zero-g float
+      body.position.y = Math.sin(t * 1.6 + pc.angle) * 0.05;
+      body.rotation.z = Math.sin(t * 1.1 + pc.angle) * 0.08;
     });
 
     hexes.forEach((h, i) => {
