@@ -1269,9 +1269,10 @@ function runway(B, z, len, w, num) {
 function terminal(B, x, z, w, d, roof, piers, v) {
   B.box('glass', w, 0.42, d, x, 0, z, '#bfdcef', { cell: 0.22, floorH: 0.21 });
   B.box('plain', w + 0.12, 0.05, d + 0.14, x, 0.42, z, roof);
-  for (let k = 0; k < 4; k++) {                                                   // wave roof: half-buried tubes across
-    const rx = x - w * 0.375 + k * w * 0.25;
-    B.beam(rx, 0.44, z - d / 2 - 0.06, rx, 0.44, z + d / 2 + 0.06, w * 0.1, roof, 10);
+  const nt = Math.max(4, Math.round(w / 0.6));                                   // wave roof: half-buried tubes across
+  for (let k = 0; k < nt; k++) {
+    const rx = x - w / 2 + (k + 0.5) * w / nt;
+    B.beam(rx, 0.44, z - d / 2 - 0.06, rx, 0.44, z + d / 2 + 0.06, Math.min(w / nt * 0.4, 0.26), roof, 10);
   }
   for (const px of piers) {                                                       // piers out to the apron
     B.box('glass', 0.22, 0.24, 0.9, px, 0.06, z - d / 2 - 0.45, '#cfe2ef', { cell: 0.18, floorH: 0.12 });
@@ -1345,60 +1346,78 @@ function placed(B, ox, oz, rot, fn) {
   try { fn(); } finally { B.add = add; }
 }
 
-// Stage 3 (7x11): the international airport. A long main runway runs the length
-// of the site, a shorter cross runway perpendicular to it at the back; the
-// terminals face an apron between them. In front (towards town): an elevated
-// access loop, a rail link station, an airport hotel, car parks and cargo.
+// Windsock: a striped cone on a pole, blowing with the wind.
+function windsock(B, x, z, a = 0.6) {
+  B.cyl(0.012, 0.015, 0.4, x, 0, z, '#9aa3ab', 5);
+  for (let k = 0; k < 4; k++) {
+    const r0 = 0.045 - k * 0.008, d = 0.06 + k * 0.06;
+    B.beam(x + Math.cos(a) * (d - 0.06), 0.38 - k * 0.012, z + Math.sin(a) * (d - 0.06), x + Math.cos(a) * d, 0.38 - (k + 1) * 0.012, z + Math.sin(a) * d, r0, k % 2 ? '#f4f4f4' : '#f07a28', 8);
+  }
+}
+// Radar: a lattice mast with a turning antenna bar and a radome beside it.
+function radar(B, x, z) {
+  B.cyl(0.18, 0.22, 0.1, x, 0, z, '#cfcbc3', 10);
+  for (const dx of [-0.07, 0.07]) for (const dz of [-0.07, 0.07]) B.box('plain', 0.02, 0.55, 0.02, x + dx, 0.1, z + dz, '#d8d8d8');
+  for (let k = 1; k < 5; k++) B.box('plain', 0.16, 0.015, 0.16, x, 0.1 + k * 0.12, z, '#c9c6bf');
+  B.box('plain', 0.5, 0.12, 0.03, x, 0.68, z, '#e8e8e8', { rot: 0.7 });
+  B.box('plain', 0.04, 0.04, 0.04, x, 0.65, z, '#5d6b78');
+  B.cyl(0.16, 0.16, 0.12, x + 0.45, 0, z + 0.1, '#e8e6e1', 12);
+  B.sphere(0.16, x + 0.45, 0.12, z + 0.1, '#f4f4f4');
+}
+
+// Stage 3 (7x11): the international airport. Two crossing runways: a long main
+// runway down the length of the site and a shorter one across it near the back.
+// A long terminal with four piers along the long side, the apron in front of it.
+// Inside the field: helipads, radar, fire station, windsocks, ILS aerials.
+// Landside at the front, joined to the street: an access road down the side to
+// the terminal, a car park building, surface parking, a hotel, a rail link and
+// a cargo shed.
 function airportMega(B, b) {
   const v = b.v;
   B.box('plain', 7, 0.008, 11, 0, 0, 0, '#86b05e');
-  placed(B, -2.85, -2.2, Math.PI / 2, () => runway(B, 0, 6.4, 0.72, 0));        // main runway
-  placed(B, 1.2, -4.85, 0, () => runway(B, 0, 4.2, 0.56, 1));                   // cross runway
-  B.box('plain', 0.22, 0.012, 5.1, -2.15, 0, -1.95, '#666a71');                 // taxiways
-  B.box('plain', 5.3, 0.012, 0.22, 0.55, 0, -4.2, '#666a71');
-  for (const z of [-4.3, -2.2, -0.1]) B.box('plain', 0.5, 0.012, 0.2, -2.45, 0, z, '#666a71');
-  B.box('plain', 5.1, 0.012, 2.0, 0.75, 0, -2.8, '#a9adb3');                    // apron
-  for (let i = 0; i < 8; i++) B.box('plain', 0.012, 0.004, 0.7, -1.4 + i * 0.6, 0.012, -2.6, '#f2d24a');
-  terminal(B, -0.4, -1.15, 2.2, 0.7, '#e4e6e8', [-1.0, 0.2], v);
-  terminal(B, 2.2, -1.15, 2.0, 0.7, '#d6dde3', [1.6, 2.8], v + 1);
-  B.box('glass', 0.6, 0.3, 0.45, 0.9, 0, -1.1, '#bfdcef', { cell: 0.2, floorH: 0.15 });
-  B.box('plain', 0.64, 0.04, 0.49, 0.9, 0.3, -1.1, '#e4e6e8');
-  ctrlTower(B, -2.0, 1.7, 2.1);
-  for (let k = 0; k < 3; k++) { B.cyl(0.15, 0.15, 0.22, -1.7 + k * 0.38, 0, -5.1, '#e8e6e1', 12); B.cyl(0.15, 0.15, 0.015, -1.7 + k * 0.38, 0.22, -5.1, '#c94a3a', 12); }
-  for (const x of [-1.0, 0.2, 1.6, 2.8]) plane(B, x, -2.65, 0, 0.95);
-  plane(B, -2.85, -3.6, 0, 1.2);                                                  // taking off on the main runway
-  plane(B, 2.4, -4.85, Math.PI / 2, 0.95);                                        // landing on the cross runway
-  plane(B, -2.15, -0.9, 0, 0.9);                                                  // taxiing
-  // Elevated access loop in front of the terminals.
-  for (const z of [-0.45, 4.9]) {
-    B.box('plain', 5.2, 0.04, 0.32, 0.65, 0.3, z, '#5d6168');
-    for (let k = 0; k < 7; k++) B.box('plain', 0.08, 0.3, 0.08, -1.7 + k * 0.78, 0, z, '#a9a59c');
-    for (let i = 0; i < 16; i++) B.box('plain', 0.16, 0.004, 0.014, -1.6 + i * 0.3, 0.341, z, '#f2f2ee');
-  }
-  for (const x of [-1.95, 3.25]) {
-    B.box('plain', 0.32, 0.04, 5.35, x, 0.3, 2.22, '#5d6168');
-    for (let k = 0; k < 7; k++) B.box('plain', 0.08, 0.3, 0.08, x, 0, -0.1 + k * 0.78, '#a9a59c');
-  }
-  // Rail link station.
-  B.box('glass', 1.6, 0.35, 0.6, 0.6, 0, 1.0, '#bcd6ea', { cell: 0.2, floorH: 0.18 });
-  B.beam(-0.2, 0.35, 1.0, 1.4, 0.35, 1.0, 0.3, '#d6dde3', 10);
-  for (let k = 0; k < 3; k++) B.box('plain', 0.5, 0.15, 0.18, 0.05 + k * 0.55, 0.02, 1.5, k ? '#e8ecef' : '#c22f2f');
-  // Airport hotel tower.
-  B.box('glass', 0.7, 2.2, 0.6, 2.45, 0, 1.3, '#9fc4dc', { cell: 0.2, floorH: 0.22 });
-  B.box('plain', 0.74, 0.08, 0.64, 2.45, 2.2, 1.3, '#6f7378');
-  B.box('plain', 0.5, 0.1, 0.012, 2.45, 2.0, 1.605, pick(['#d9302a', '#2f6db5', '#f2c43d'], v));
-  // Multi-storey car parks.
-  carPark(B, -0.4, 3.2, 2.2, 0.8, v, 4);
-  carPark(B, 2.1, 3.3, 1.8, 0.7, v + 3, 3);
-  carPark(B, 0.6, 4.25, 4.0, 0.5, v + 9);
-  // Cargo terminal with trucks beyond the main runway's end.
-  B.box('plain', 1.0, 0.4, 1.3, -2.85, 0, 3.4, '#8f9aa4');
-  B.gable(1.04, 0.14, 1.34, -2.85, 0.4, 3.4, '#5f6a74');
-  for (let k = 0; k < 3; k++) truck(B, -2.85, 4.4 + k * 0.3, Math.PI / 2, pick(IND_TRUCKS, v + k, 1));
-  B.box('plain', 0.5, 0.012, 0.6, 0.65, 0, 5.25, '#6c7077');                     // access road in
-  helipad(B, -1.2, 2.3, 0.6, v + 1);                                                 // helipads
-  helipad(B, 0.0, 2.3, 0.6, v + 2);
-  helipad(B, 2.45, 1.3, 0.5, v + 3, 2.28);                                          // on the hotel roof
+  placed(B, -2.3, -1.15, Math.PI / 2, () => runway(B, 0, 8.3, 0.72, 0));       // main runway, z -5.3 .. 3.0
+  placed(B, -1.2, -3.8, 0, () => runway(B, 0, 4.4, 0.56, 1));                  // crossing runway, x -3.4 .. 1.0
+  B.box('plain', 0.24, 0.012, 6.2, -1.1, 0, -0.3, '#666a71');                  // taxiway beside the main runway
+  for (const z of [-2.5, -0.3, 2.0]) B.box('plain', 0.8, 0.012, 0.22, -1.55, 0, z, '#666a71');
+  B.box('plain', 3.0, 0.012, 5.8, 0.6, 0, -0.3, '#a9adb3');                    // apron
+  for (const z of [-2.1, -0.75, 0.6, 1.95]) B.box('plain', 1.1, 0.004, 0.012, 0.6, 0.012, z, '#f2d24a'); // stand lines
+  placed(B, 2.65, -0.3, Math.PI / 2, () => terminal(B, 0, 0, 5.6, 1.0, '#e4e6e8', [-2.1, -0.7, 0.7, 2.1], v)); // long terminal
+  for (const z of [-2.4, -1.0, 0.4, 1.8]) plane(B, 0.55, z, Math.PI / 2, 1.0);  // at the gates
+  plane(B, -2.3, -1.6, 0, 1.25);                                                // taking off
+  plane(B, 0.2, -3.8, -Math.PI / 2, 1.0);                                       // landing on the crossing runway
+  plane(B, -1.1, 1.0, Math.PI, 0.9);                                            // taxiing
+  // Airfield inside: helipads, radar, fire station, windsocks, ILS aerials.
+  helipad(B, 1.9, -4.85, 0.62, v + 1);
+  helipad(B, 2.8, -4.85, 0.62, v + 2);
+  B.box('plain', 1.2, 0.3, 0.5, 2.35, 0, -3.95, '#d9302a');                     // fire station
+  B.box('plain', 1.24, 0.04, 0.54, 2.35, 0.3, -3.95, '#e8e6e1');
+  for (let k = 0; k < 3; k++) B.box('plain', 0.24, 0.22, 0.01, 1.95 + k * 0.4, 0, -3.695, '#f2f2ee');
+  radar(B, 0.0, -4.95);
+  windsock(B, -1.65, 2.75, 0.6);
+  windsock(B, -3.2, -4.6, 0.6);
+  windsock(B, 1.25, -3.25, 0.6);
+  for (let k = 0; k < 5; k++) B.box('plain', 0.03, 0.12, 0.03, -2.6 + k * 0.15, 0, 3.3, '#e8e8e8'); // ILS aerials past the runway end
+  for (let k = 0; k < 4; k++) B.box('plain', 0.03, 0.03, 0.03, -2.3, 0.02, 3.55 + k * 0.12, '#ffcf4a'); // approach lights
+  // Control tower, clear of everything, between the apron and the landside.
+  ctrlTower(B, 0.0, 3.05, 2.5);
+  B.box('plain', 0.5, 0.25, 0.4, 0.0, 0, 3.05, '#e8e6e1');
+  // Access road from the street (front edge) down the side to the terminal kerb.
+  B.box('plain', 0.36, 0.012, 8.5, 3.25, 0, 1.25, '#5d6168');
+  for (let i = 0; i < 20; i++) B.box('plain', 0.012, 0.004, 0.15, 3.25, 0.013, -2.7 + i * 0.4, '#f2f2ee');
+  B.box('plain', 4.3, 0.012, 0.3, 1.25, 0, 5.3, '#5d6168');                     // road along the front, to the cargo shed
+  B.box('plain', 0.3, 0.012, 0.9, 1.2, 0, 4.85, '#5d6168');                      // car park entrance
+  B.box('plain', 0.3, 0.012, 0.3, 2.95, 0, 3.9, '#5d6168');                      // garage ramp to the access road
+  carPark(B, 2.1, 3.9, 1.5, 1.0, v, 4);                                           // car park building
+  carPark(B, 0.2, 4.3, 1.6, 0.8, v + 3);                                          // surface parking
+  B.box('glass', 0.7, 1.9, 0.6, 2.1, 0, 2.95, '#9fc4dc', { cell: 0.2, floorH: 0.22 }); // hotel
+  B.box('plain', 0.74, 0.08, 0.64, 2.1, 1.9, 2.95, '#6f7378');
+  B.box('plain', 0.012, 0.1, 0.4, 2.455, 1.7, 2.95, pick(['#d9302a', '#2f6db5', '#f2c43d'], v));
+  B.box('glass', 0.9, 0.3, 0.45, 1.15, 0, 3.0, '#bcd6ea', { cell: 0.2, floorH: 0.15 }); // rail link station
+  B.beam(0.7, 0.3, 3.0, 1.6, 0.3, 3.0, 0.22, '#d6dde3', 10);
+  B.box('plain', 1.0, 0.4, 1.1, -2.4, 0, 4.4, '#8f9aa4');                        // cargo shed and trucks
+  B.gable(1.04, 0.14, 1.14, -2.4, 0.4, 4.4, '#5f6a74');
+  B.box('plain', 1.0, 0.012, 0.6, -1.4, 0, 4.6, '#a9adb3');
+  for (let k = 0; k < 3; k++) truck(B, -1.6 + k * 0.3, 4.6, 0, pick(IND_TRUCKS, v + k, 1));
 }
 
 // Stage 3 (7x7): two parallel runways, two terminals with piers, a tall tower,
@@ -1462,7 +1481,7 @@ function airfield(B) {
 // two tall chimneys, a coal yard with a conveyor and a transformer yard.
 function powerstation(B, b) {
   const v = b.v;
-  B.box('plain', 7, 0.01, 3, 0, 0, 0, '#a9a59c');
+  if (!b.core) B.box('plain', 7, 0.01, 3, 0, 0, 0, '#a9a59c');
   for (let k = 0; k < 4; k++) {                                                    // cooling towers along the back
     const x = -2.7 + k * 1.25, z = -0.55;
     B.cyl(0.42, 0.58, 0.95, x, 0, z, '#d9d6cf', 20);
@@ -1485,9 +1504,83 @@ function powerstation(B, b) {
   for (const x of [2.5, 3.0, 3.5]) { B.box('plain', 0.03, 0.5, 0.03, x, 0, 1.15, '#9aa3ab'); B.box('plain', 0.35, 0.02, 0.02, x, 0.48, 1.15, '#9aa3ab'); }
 }
 
+// Power plant complex on 7x7 tiles: the 7x3 station at the back, and in front
+// two giant cooling towers, a second turbine hall, a coal yard with a stacker,
+// a big switchyard and the control building.
+function powerComplex(B, b) {
+  const v = b.v;
+  B.box('plain', 7, 0.01, 7, 0, 0, 0, '#a9a59c');
+  placed(B, 0, -2, 0, () => powerstation(B, { ...b, w: 7, h: 3, core: true }));
+  for (const [k, x] of [[0, -2.3], [1, -0.5]]) {                                   // giant cooling towers
+    const z = 1.2;
+    B.cyl(0.75, 1.0, 1.6, x, 0, z, '#d9d6cf', 24);
+    B.cyl(0.8, 0.75, 1.1, x, 1.6, z, '#d9d6cf', 24);
+    B.cyl(0.75, 0.75, 0.02, x, 2.7, z, '#6d6a66', 24);
+    if (!((v >>> (k + 5)) & 1) || k === 0) for (let p = 0; p < 4; p++) B.sphere(0.5 - p * 0.07, x + p * 0.18, 3.0 + p * 0.38, z, '#f2f2f0');
+  }
+  B.box('plain', 2.0, 0.8, 0.9, 2.2, 0, 0.6, '#8d98a3');                            // second turbine hall
+  B.box('plain', 2.04, 0.06, 0.94, 2.2, 0.8, 0.6, '#5f6a74');
+  B.cyl(0.14, 0.18, 3.4, 1.4, 0, 1.4, '#c9c4bb', 12);                                // tall chimney
+  for (let k = 0; k < 3; k++) B.cyl(0.145, 0.145, 0.16, 1.4, 2.4 + k * 0.4, 1.4, '#c94a3a', 12);
+  B.box('plain', 3.6, 0.012, 1.1, 1.6, 0, 2.85, '#9a9a92');                          // switchyard
+  for (let i = 0; i < 6; i++) B.box('plain', 0.22, 0.22, 0.2, 0.2 + i * 0.55, 0.012, 2.6, '#6f7a84');
+  for (let i = 0; i < 7; i++) { const x = 0.0 + i * 0.55; B.box('plain', 0.04, 0.7, 0.04, x, 0, 3.15, '#9aa3ab'); B.box('plain', 0.45, 0.025, 0.025, x, 0.68, 3.15, '#9aa3ab'); }
+  for (let k = 0; k < 4; k++) B.cyl(0.4 - k * 0.09, 0.5 - k * 0.09, 0.18, -2.4 + k * 0.03, k * 0.18, 2.9, '#2b2b2b', 12); // coal yard
+  B.box('plain', 0.1, 0.5, 0.1, -1.3, 0, 2.9, '#e0a030');                             // stacker
+  B.beam(-1.3, 0.5, 2.9, -2.2, 0.75, 2.9, 0.04, '#e0a030');
+  B.box('wall', 0.8, 0.4, 0.5, -0.9, 0, 2.2, '#e8e4da', { cell: 0.18, floorH: 0.2 });  // control building
+  B.box('plain', 0.84, 0.04, 0.54, -0.9, 0.4, 2.2, '#5f6a74');
+}
+
+// Ballpark on 7x7 tiles: a baseball diamond with the stands wrapped round home
+// plate (front), an outfield wall, a big scoreboard, light towers, the
+// entrance plaza and parking.
+function ballpark(B, b) {
+  const v = b.v, seat = pick(['#2f6db5', '#c22f2f', '#1f6a4a'], v);
+  B.box('plain', 7, 0.008, 7, 0, 0, 0, '#d8d1c3');
+  const hx = 0, hz = 1.9, R = 3.6;                                                  // home plate, outfield radius
+  for (let i = 0; i < 18; i++) {                                                     // outfield grass fan
+    const a0 = -Math.PI * 0.75 + (i / 18) * Math.PI * 0.5, a1 = a0 + Math.PI * 0.5 / 18;
+    const am = (a0 + a1) / 2, w = 2 * R * Math.sin((a1 - a0) / 2) + 0.02;
+    B.box('plain', w, 0.012, R, hx + Math.cos(am) * R / 2, 0.006, hz + Math.sin(am) * R / 2, i % 2 ? '#5ea844' : '#68b44c', { rot: -am - Math.PI / 2 });
+  }
+  B.box('plain', 1.45, 0.016, 1.45, hx, 0.008, hz - 1.0, '#c99a62', { rot: Math.PI / 4 });   // infield dirt
+  B.box('plain', 1.0, 0.02, 1.0, hx, 0.01, hz - 1.0, '#68b44c', { rot: Math.PI / 4 });         // infield grass
+  B.cyl(0.1, 0.1, 0.03, hx, 0.01, hz - 1.0, '#c99a62', 10);                         // pitcher's mound
+  for (const [dx, dz] of [[0, 0], [0.71, -0.71], [0, -1.42], [-0.71, -0.71]]) B.box('plain', 0.06, 0.03, 0.06, hx + dx, 0.012, hz + dz, '#f4f4f4');
+  for (const s of [-1, 1]) B.box('plain', 0.012, 0.005, R, hx + s * R / 2 * Math.SQRT1_2, 0.02, hz - R / 2 * Math.SQRT1_2, '#f4f4f4', { rot: s * Math.PI / 4 }); // foul lines
+  for (let i = 0; i < 16; i++) {                                                     // outfield wall
+    const a = -Math.PI * 0.75 + ((i + 0.5) / 16) * Math.PI * 0.5;
+    B.box('plain', 2 * R * Math.sin(Math.PI / 64) + 0.03, 0.18, 0.05, hx + Math.cos(a) * R, 0, hz + Math.sin(a) * R, '#1f4a33', { rot: -a - Math.PI / 2 });
+  }
+  for (let t = 0; t < 3; t++) {                                                      // stands, three tiers rising outwards
+    const o = 0.32 + t * 0.3, hgt = 0.12 + t * 0.18, col = t % 2 ? '#e8e6e1' : seat;
+    for (const s of [-1, 1]) {                                                       // along both foul lines
+      const a = s > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, dx = Math.cos(a), dz = Math.sin(a);
+      const nx = s * Math.SQRT1_2, nz = Math.SQRT1_2, tm = 1.65;
+      B.box('plain', 2.3, hgt, 0.3, hx + dx * tm + nx * o, 0, hz + dz * tm + nz * o, col, { rot: -a });
+    }
+    for (let i = 0; i < 8; i++) {                                                    // round behind home plate
+      const a = Math.PI / 4 + ((i + 0.5) / 8) * Math.PI / 2, r = o + 0.12;
+      B.box('plain', 2 * r * Math.sin(Math.PI / 32) + 0.05, hgt, 0.3, hx + Math.cos(a) * r, 0, hz + Math.sin(a) * r, col, { rot: -a - Math.PI / 2 });
+    }
+  }
+  B.box('plain', 0.9, 0.22, 0.3, hx, 0.48, hz + 1.12, '#3a3f45');                 // press box over the top tier
+  B.box('plain', 1.6, 0.9, 0.12, 0, 0, -2.25, '#2b2f35');                            // scoreboard
+  B.box('plain', 1.4, 0.6, 0.01, 0, 0.22, -2.185, '#3a6a4a');
+  for (const [x, z] of [[-2.9, -0.3], [2.9, -0.3], [-2.6, 2.8], [2.6, 2.8]]) {       // light towers
+    B.cyl(0.03, 0.045, 1.7, x, 0, z, '#9aa3ab', 6);
+    B.box('plain', 0.4, 0.22, 0.05, x, 1.7, z, '#f4f2e8');
+  }
+  for (let k = 0; k < 8; k++) B.box('plain', 0.008, 0.6, 0.12, -2.8 + k * 0.8, 0, 3.35, pick(BRIGHT, v + k, 3)); // flags at the plaza
+  carPark(B, -2.4, -2.9, 2.0, 0.8, v);
+  carPark(B, 2.4, -2.9, 2.0, 0.8, v + 4);
+}
+
 // Power plant: cooling towers, a turbine hall and a chimney; the 3x3 one has
 // three bigger towers, two chimneys and a transformer yard.
 function powerplant(B, b) {
+  if (b.w * b.h >= 49) return powerComplex(B, b);
   if (b.w * b.h >= 21) return powerstation(B, b);
   const big = b.w >= 3, k = big ? 1.35 : 1;
   const towers = big ? [[-0.85, -0.75], [0.1, -0.8], [1.0, -0.7]] : [[-0.45, -0.4], [0.4, -0.45]];
@@ -1683,9 +1776,39 @@ function railSiding(B, x1, x2, z) {
   for (const s of [-0.08, 0.08]) B.box('plain', x2 - x1, 0.02, 0.025, (x1 + x2) / 2, 0.02, z + s, '#6b6f75');
   for (let x = x1 + 0.1; x < x2; x += 0.2) B.box('plain', 0.05, 0.015, 0.24, x, 0.005, z, '#6b4a33');
 }
+// On 7x7 tiles the 7x3 terminal sits in the middle, astride the line; behind,
+// a container depot and a maintenance depot; in front, a bus station, a
+// taxi rank and a car park.
 function railterminal(B, b) {
+  if (b.w === 7 && b.h === 7 && !b.core) {
+    const v = b.v, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
+    B.box('plain', 7, 0.008, 7, 0, 0, 0, '#a9a59c');
+    railterminal(B, { ...b, w: 7, h: 3, core: true });
+    for (const z of [-2.0, -2.4]) railSiding(B, -3.4, 0.4, z);                      // container depot
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) {
+      const hgt = 1 + ((v >>> ((i + r * 7) % 24)) % 3);
+      for (let k = 0; k < hgt; k++) B.box('plain', 0.3, 0.12, 0.18, -3.1 + i * 0.34, k * 0.12, -2.85 - r * 0.22, cc[(i + r + k + v) % cc.length]);
+    }
+    for (const dx of [-0.15, 0.15]) for (const z of [-3.4, -1.85]) B.box('plain', 0.05, 0.9, 0.05, -0.6 + dx, 0, z, '#e0a030');
+    B.box('plain', 0.4, 0.07, 1.65, -0.6, 0.9, -2.62, '#d38f22');
+    B.box('plain', 2.6, 0.55, 1.4, 2.0, 0, -2.6, '#7d8790');                       // maintenance depot
+    B.gable(2.64, 0.2, 1.44, 2.0, 0.55, -2.6, '#58626b', Math.PI / 2);
+    for (let k = 0; k < 3; k++) { B.box('plain', 0.01, 0.42, 0.3, 0.695, 0, -3.05 + k * 0.45, '#2b2b2b'); railSiding(B, 0.0, 0.69, -3.05 + k * 0.45); }
+    B.box('plain', 0.5, 0.17, 0.18, 0.3, 0.03, -2.6, '#d9302a');                     // a locomotive out front
+    B.box('plain', 3.0, 0.012, 1.4, -1.6, 0, 2.6, '#6c7077');                       // bus station
+    for (let k = 0; k < 3; k++) {
+      B.box('plain', 0.12, 0.3, 0.6, -2.8 + k * 1.1, 0, 2.3, '#9aa3ab');
+      B.box('glass', 0.8, 0.03, 0.5, -2.5 + k * 1.1, 0.3, 2.3, '#cfe2ef');
+      B.box('plain', 0.7, 0.16, 0.2, -2.45 + k * 1.1, 0.02, 2.85, pick(BRIGHT, v + k, 2));
+    }
+    for (let k = 0; k < 5; k++) B.box('plain', 0.16, 0.06, 0.1, 0.4 + k * 0.22, 0.012, 2.1, '#f2c43d');   // taxi rank
+    B.box('plain', 2.6, 0.012, 1.0, 2.0, 0, 2.9, '#8d9198');                        // car park
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 10; c++) if ((c + r + v) % 4) B.box('plain', 0.1, 0.06, 0.16, 0.9 + c * 0.24, 0.012, 2.65 + r * 0.5, CAR_COLS[(c + r * 3 + v) % CAR_COLS.length]);
+    for (const x of [-3.2, 3.2]) { B.cyl(0.025, 0.03, 0.16, x, 0, 1.7, '#7a5634', 5); B.sphere(0.16, x, 0.3, 1.7, '#5a9a44'); }
+    return;
+  }
   const v = b.v, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
-  B.box('plain', 7, 0.008, 3, 0, 0, 0, '#a9a59c');
+  if (!b.core) B.box('plain', 7, 0.008, 3, 0, 0, 0, '#a9a59c');
   // Platforms and canopies along the main line.
   for (const s of [-1, 1]) {
     B.box('plain', 4.6, 0.07, 0.22, 0.6, 0, s * 0.4, '#d8d4cc');
@@ -3312,19 +3435,19 @@ function launchsite(B, b) {
 }
 function launchCore(B) {
   const conc = '#cfcbc3';
-  const lx = 2.1, lz = -0.2;
-  B.cyl(1.05, 1.15, 0.08, lx, 0, lz, conc, 24);
-  B.box('plain', 1.2, 0.085, 0.3, lx, 0, lz + 0.2, '#55595f');                      // flame trench
-  rocket(B, lx, lz, 3.4, false);
-  const tx = lx + 0.55, top = 3.9;
-  for (const dx of [-0.15, 0.15]) for (const dz of [-0.15, 0.15]) B.box('plain', 0.03, top, 0.03, tx + dx, 0.08, lz + dz, '#c94a3a');
-  for (let k = 1; k < 13; k++) {
-    const y = 0.08 + k * top / 13;
-    B.box('plain', 0.32, 0.02, 0.02, tx, y, lz - 0.15, '#c94a3a'); B.box('plain', 0.32, 0.02, 0.02, tx, y, lz + 0.15, '#c94a3a');
-    B.box('plain', 0.02, 0.02, 0.32, tx - 0.15, y, lz, '#c94a3a'); B.box('plain', 0.02, 0.02, 0.32, tx + 0.15, y, lz, '#c94a3a');
+  const lx = 2.1, lz = -0.2, rh = 7.0;                                             // a big rocket, 7 tiles tall
+  B.cyl(1.15, 1.25, 0.1, lx, 0, lz, conc, 24);
+  B.box('plain', 1.4, 0.105, 0.4, lx, 0, lz + 0.25, '#55595f');                     // flame trench
+  rocket(B, lx, lz, rh, false);
+  const tx = lx + 0.85, top = rh * 1.08, tw = 0.24;
+  for (const dx of [-tw, tw]) for (const dz of [-tw, tw]) B.box('plain', 0.045, top, 0.045, tx + dx, 0.1, lz + dz, '#c94a3a');
+  for (let k = 1; k < 24; k++) {
+    const y = 0.1 + k * top / 24;
+    B.box('plain', tw * 2 + 0.04, 0.03, 0.03, tx, y, lz - tw, '#c94a3a'); B.box('plain', tw * 2 + 0.04, 0.03, 0.03, tx, y, lz + tw, '#c94a3a');
+    B.box('plain', 0.03, 0.03, tw * 2 + 0.04, tx - tw, y, lz, '#c94a3a'); B.box('plain', 0.03, 0.03, tw * 2 + 0.04, tx + tw, y, lz, '#c94a3a');
   }
-  for (const y of [1.2, 2.4]) B.box('plain', 0.4, 0.04, 0.06, lx + 0.3, y, lz, '#8d949b');   // access arms
-  for (const [x, z] of [[lx - 1.0, lz - 0.9], [lx + 1.0, lz - 0.9], [lx - 1.0, lz + 0.9], [lx + 1.0, lz + 0.9]]) B.cyl(0.015, 0.03, 4.3, x, 0, z, '#9aa3ab', 5);
+  for (const y of [rh * 0.3, rh * 0.55, rh * 0.75]) B.box('plain', 0.55, 0.06, 0.1, lx + 0.45, y, lz, '#8d949b'); // access arms
+  for (const [x, z] of [[lx - 1.1, lz - 1.0], [lx + 1.1, lz - 1.0], [lx - 1.1, lz + 1.0], [lx + 1.1, lz + 1.0]]) B.cyl(0.02, 0.045, rh * 1.25, x, 0, z, '#9aa3ab', 5);
   for (const [x, z] of [[0.55, -0.9], [0.55, -0.35]]) { B.sphere(0.24, x, 0.3, z, '#eceae4'); for (const s of [-1, 1]) B.box('plain', 0.03, 0.15, 0.03, x + s * 0.14, 0, z, '#8d949b'); }
   // Vehicle assembly building and the crawlerway out to the pad.
   B.box('plain', 1.3, 2.2, 1.1, -2.4, 0, -0.5, '#eeeeea');
@@ -3497,7 +3620,7 @@ export function getModel(b) {
   } else {
     ({
       farm, well, church, store, plaza, townhall, school, park, bigpark, factory, station, hospital,
-      stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
+      stadium, ballpark, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
       ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory,

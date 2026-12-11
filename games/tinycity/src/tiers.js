@@ -53,7 +53,7 @@ export const SPECIALS = [
   { kind: 'townhall',    at: 12000,  w: 2, h: 2, place: 'park', ground: 'plaza', replaces: 'townhall' },
   { kind: 'townhall',    at: 100000, w: 3, h: 3, place: 'park', ground: 'plaza', replaces: 'townhall' },
   { kind: 'firestation', at: 750,    w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
-  { kind: 'school',      at: 1000,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'school',      at: 650,    w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'police',      at: 1300,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'centralpark', at: 800,    w: 7, h: 7, reserved: true },
   { kind: 'park',        at: 1400,   w: 2, h: 2, place: 'mid', ground: 'park', spread: 'rec', replaces: 'rec-none' },
@@ -83,6 +83,7 @@ export const SPECIALS = [
   // The power plant stands on the power line just outside town, moving out as the city grows.
   { kind: 'powerplant',  at: 45000,  w: 3, h: 3, place: 'power', replaces: 'powerplant', big: true },
   { kind: 'powerplant',  at: 200000, w: 7, h: 3, place: 'power', replaces: 'powerplant', big: true, rotatable: true },
+  { kind: 'powerplant',  at: 500000, w: 7, h: 7, place: 'power', replaces: 'powerplant', big: true },
   { kind: 'park',        at: 60000,  w: 2, h: 2, place: 'mid', ground: 'park', spread: 'rec', replaces: 'rec-none' },
   // Signature towers: one of each, the city's skyline icons.
   { kind: 'needle',       at: 90000,  w: 1, h: 1, place: 'mid' },
@@ -116,8 +117,8 @@ export const SPECIALS = [
   { kind: 'watertower',    at: 350000, w: 1, h: 1, place: 'mid', spread: true },
   { kind: 'watertower',    at: 500000, w: 1, h: 1, place: 'mid', spread: true },
   { kind: 'watertower',    at: 700000, w: 1, h: 1, place: 'mid', spread: true },
-  { kind: 'library',       at: 900,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
-  { kind: 'market',        at: 1600,   w: 2, h: 1, place: 'center', ground: 'plaza', rotatable: true },
+  { kind: 'library',       at: 600,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
+  { kind: 'market',        at: 500,    w: 2, h: 1, place: 'center', ground: 'plaza', rotatable: true },
   { kind: 'playground',    at: 4000,   w: 1, h: 1, place: 'mid', ground: 'lawn', spread: 'rec', replaces: 'rec-none' },
   { kind: 'lighthouse',    at: 5000,   w: 1, h: 1, place: 'mid', water: true, needsRoad: false },
   { kind: 'parkinglot',    at: 5000,   w: 2, h: 1, place: 'mid', ground: 'plaza', rotatable: true },
@@ -146,6 +147,7 @@ export const SPECIALS = [
   { kind: 'club',          at: 20000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
   { kind: 'karttrack',     at: 50000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
   { kind: 'bigstadium',    at: 150000, w: 7, h: 7, place: 'edge', big: true },
+  { kind: 'ballpark',      at: 220000, w: 7, h: 7, place: 'edge', big: true },
   { kind: 'circuit',       at: 250000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
   // Sports fields: common, so not in the landmarks list.
@@ -174,7 +176,8 @@ export const SPECIALS = [
     { kind: 'playground', w: 1, h: 1, ground: 'lawn' },
     { kind: 'baseball',   w: 2, h: 2, ground: 'lawn' },
   ];
-  for (let i = 0, at = 2000; at <= 800000; i++, at = Math.round(at * 1.17)) {
+  // Every 17% more people while small; past 100,000, one every 15,000 people (the area grows with them).
+  for (let i = 0, at = 2000; at <= 1000000; i++, at = at < 100000 ? Math.round(at * 1.17) : at + 15000) {
     SPECIALS.push({ ...kinds[i % kinds.length], at, place: 'mid', spread: 'rec', replaces: 'rec-none' });
   }
 }

@@ -527,6 +527,12 @@ function placeSpecial(st, spec, n) {
   const clearsSuburbs = !NOT_LANDMARK.has(spec.kind) || spec.clears; // landmarks may clear houses outside downtown
   const want = target || byPark ? 0 : byPower ? reach(st.pop) + 4 : DIST_PREF[spec.place](st);
   const pk = st.park;
+  // What already stands that is not plain housing or industry, to keep new ones
+  // apart from: neighbourhood parks and fields, and landmarks.
+  const amen = st.buildings.filter((o) => !PLAIN_KINDS.has(o.kind));
+  const recs = amen.filter((o) => REC.has(o.kind));
+  const marks = amen.filter((o) => !NOT_LANDMARK.has(o.kind));
+  const isMark = clearsSuburbs && !REC.has(spec.kind) && !target && !byPark && !byPower && !spec.spread;
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
   let best = null, bestScore = -Infinity;
   for (const [w, h] of shapes) {
@@ -588,19 +594,22 @@ function placeSpecial(st, spec, n) {
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
       if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : 1); // rather open land than knocking houses down
+      const gapTo = (list, cap) => {
+        let g = cap;
+        for (const o of list) g = Math.min(g, Math.max(o.x - (x + w), x - (o.x + o.w), o.y - (y + h), y - (o.y + o.h), 0));
+        return g;
+      };
       let recGap = 20;                                      // parks and fields: never in the industrial
       if (REC.has(spec.kind)) {                             // quarter, never close to one another
         if (inIndustrialZone(st, cx, cy)) continue;
-        for (const o of st.buildings) {
-          if (!REC.has(o.kind)) continue;
-          const gx = Math.max(o.x - (x + w), x - (o.x + o.w), 0), gy = Math.max(o.y - (y + h), y - (o.y + o.h), 0);
-          recGap = Math.min(recGap, Math.max(gx, gy));
-        }
+        recGap = gapTo(recs, 20);
         if (recGap < REC_GAP) continue;
       }
-      if (spec.spread === 'rec') {                          // among the homes, well apart from other parks and fields
-        const gap = recGap;
-        score = gap * 1.5 - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 1.5 - (d < R * 0.5 ? 4 : 0);
+      if (spec.spread === 'rec') {                          // among the homes, where nothing but houses is near
+        const open = gapTo(amen, 30);
+        score = open * 1.2 + recGap * 0.5 - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 0.6 - (d < R * 0.5 ? 4 : 0);
+      } else if (isMark) {                                  // landmarks: away from other landmarks
+        score += gapTo(marks, 14) * 0.8;
       } else if (spec.spread) {                             // as far as it can get from the others, within town
         let near = 40;
         for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
@@ -798,7 +807,7 @@ function airportRoad(st) {
   }
 }
 
-// The rail terminal: 7 tiles along the railway by the 3 tiles of its block row,
+// The rail terminal: 7x7 tiles astride the railway (3 rows either side of it),
 // at one end of the line (by the edge of the map). It clears what stands there
 // outside downtown (houses, farms, small industry, streets), keeping the homes.
 function placeTerminal(st, spec, n) {
@@ -806,7 +815,7 @@ function placeTerminal(st, spec, n) {
   const alongH = st.railAxis === 'h';
   let best = null;
   for (const a0 of [1, N - 8]) {
-    const [x, y, w, h] = alongH ? [a0, st.railLine - 1, 7, 3] : [st.railLine - 1, a0, 3, 7];
+    const [x, y, w, h] = alongH ? [a0, st.railLine - 3, 7, 7] : [st.railLine - 3, a0, 7, 7];
     let ok = true, cost = 0;
     for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
       const t = idx(x + dx, y + dy), o = st.owner[t];
@@ -1176,6 +1185,7 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
+const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory']);
 const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
