@@ -19,7 +19,7 @@ const CI = C / S;             // centre node index
 export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
 export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4;
 const RAIL_AT = 1500;          // population at which the railway starts being built
-const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4;
+const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4, RESERVED_AIRPORT = 5;
 const HIGHWAY_AT = 100000;     // population at which the highway starts being built
 const POWER_AT = 45000;        // population at which the power line starts being built
 const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
@@ -119,6 +119,14 @@ function createWorld(seedText) {
       if (onLattice(x, y) && hwCrossing(st, a)) continue;
       if (!st.reserved[t]) st.reserved[t] = RESERVED_HIGHWAY;
     }
+  }
+  // The airport site: two by two blocks (7x7, like the central park) kept free out
+  // beyond the edge of town, on the city side of the power line and the highway.
+  // The airport grows inside it in three stages and never moves.
+  st.airport = pickAirportSite(st);
+  if (st.airport) {
+    const { x0, y0 } = st.airport;
+    for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) st.reserved[idx(x0 + dx, y0 + dy)] = RESERVED_AIRPORT;
   }
   // The central park: two by two blocks on the main street, a village green at first.
   st.park = { x: C + 1, y: C + 1, w: 7, h: 7 };
@@ -471,6 +479,7 @@ const DIST_PREF = {
 
 function placeSpecial(st, spec, n) {
   if (spec.rail) return placeStation(st, spec, n);
+  if (spec.airport) return placeAirport(st, spec);
   if (spec.reserved) {
     const { x, y, w, h } = st.park;
     // Placed first: addBuilding clears the trees on its footprint.
@@ -633,6 +642,91 @@ function buildRail(st) {
   st.railLo = Math.max(0, st.railLo);
   st.railHi = Math.min(N, st.railHi);
   return true;
+}
+
+// The airport site: the top-left tile (x0, y0) of a 7x7 square between lattice
+// lines, and f, the direction (in lattice steps) from its front towards the centre.
+function pickAirportSite(st) {
+  const alongH = st.railAxis === 'h';
+  let best = null, bestScore = -Infinity;
+  for (let j0 = 1; j0 + 3 < NI; j0++) for (let i0 = 1; i0 + 3 < NI; i0++) {
+    const x0 = i0 * S + 1, y0 = j0 * S + 1, cx = x0 + 3, cy = y0 + 3, d = distC(cx, cy);
+    if (d < 38 || d > 48) continue;
+    const across = alongH ? [y0 - 1, y0 + 7] : [x0 - 1, x0 + 7];                  // across the railway
+    const along = alongH ? [x0 - 1, x0 + 7] : [y0 - 1, y0 + 7];
+    if (across[1] >= st.powerLine - 1) continue;                                   // beyond the power line
+    if (across[0] <= st.railLine + 1 && across[1] >= st.railLine - 1) continue;  // on the railway
+    if (st.hwLine > C ? along[1] >= st.hwLine - 1 : along[0] <= st.hwLine + 2) continue; // beyond the highway
+    let ok = true;
+    for (let y = y0 - 1; y <= y0 + 7 && ok; y++) for (let x = x0 - 1; x <= x0 + 7; x++) {
+      const t = idx(x, y);
+      if (st.water[t] || (st.reserved[t] && !onLattice(x, y))) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const score = -Math.abs(d - 42) + hash01(i0, j0, st.seed + 77) * 3;
+    if (score > bestScore) { bestScore = score; best = { x0, y0 }; }
+  }
+  if (!best) return null;
+  const dx = C - (best.x0 + 3), dy = C - (best.y0 + 3);
+  best.f = Math.abs(dy) >= Math.abs(dx) ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
+  return best;
+}
+
+// Places an airport stage in the reserved site: the runway end (the back) is the
+// side away from the town; bigger stages reach further towards it.
+function placeAirport(st, spec) {
+  const A = st.airport;
+  if (!A) return true;
+  const hs = spec.h, [fx, fy] = A.f;
+  let x = A.x0, y = A.y0, w = 7, h = hs, rot = 0;
+  if (fy < 0) { y = A.y0 + 7 - hs; rot = 2; }
+  else if (fx > 0) { w = hs; h = 7; rot = 1; }
+  else if (fx < 0) { w = hs; h = 7; x = A.x0 + 7 - hs; rot = 3; }
+  if (st.buildings.some((b) => b.kind === 'airport' && b.w * b.h >= w * h)) return true;
+  const popBefore = st.pop, first = !st.buildings.some((o) => o.kind === 'airport');
+  demolishFor(st, 'airport', x, y, w, h);
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) st.reserved[idx(x + dx, y + dy)] = 0;
+  const b = {
+    id: 0, kind: 'airport', x, y, w, h, floors: 1, rot,
+    d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5), v: hash01(x, y, st.seed) * (1 << 30) | 0, amb: 1, comm: false,
+  };
+  addBuilding(st, b);
+  b.builtAt = popBefore;
+  if (first) airportRoad(st);                          // st.airport is shared by snapshots: never write to it
+  return true;
+}
+
+// The road to the airport: along the front of the site, then straight towards
+// the centre until it meets a street (or something it may not cross).
+function airportRoad(st) {
+  const { x0, y0, f: [fx, fy] } = st.airport;
+  const i0 = (x0 - 1) / S, j0 = (y0 - 1) / S;
+  const free = (dir, i, j) => edgeTiles(dir, i, j).every(([x, y]) => {
+    const t = idx(x, y);
+    return inside(x, y) && st.owner[t] < 0 && st.reserved[t] !== RESERVED_HIGHWAY && st.reserved[t] !== RESERVED_AIRPORT;
+  });
+  let i, j;
+  if (fx === 0) {
+    j = fy > 0 ? j0 + 2 : j0;
+    for (let k = 0; k < 2; k++) if (!edgeLevel(st, 'h', i0 + k, j) && free('h', i0 + k, j)) buildEdge(st, 'h', i0 + k, j, R_PAVED);
+    i = i0 + 1;
+  } else {
+    i = fx > 0 ? i0 + 2 : i0;
+    for (let k = 0; k < 2; k++) if (!edgeLevel(st, 'v', i, j0 + k) && free('v', i, j0 + k)) buildEdge(st, 'v', i, j0 + k, R_PAVED);
+    j = j0 + 1;
+  }
+  for (let n = 0; n < 16; n++) {
+    const dir = fx === 0 ? 'v' : 'h', ei = fx < 0 ? i - 1 : i, ej = fy < 0 ? j - 1 : j;
+    const ni = i + fx, nj = j + fy;
+    if (ni < 0 || nj < 0 || ni >= NI || nj >= NI) return;
+    const reached = nodeDegree(st, ni, nj) > 0;
+    if (!edgeLevel(st, dir, ei, ej)) {
+      if (!free(dir, ei, ej)) return;
+      buildEdge(st, dir, ei, ej, R_PAVED);
+    }
+    if (reached) return;
+    i = ni; j = nj;
+  }
 }
 
 // Cross streets allowed over the highway: every third road line (12 tiles apart),

@@ -71,7 +71,10 @@ export const SPECIALS = [
   { kind: 'hospital',    at: 13000,  w: 2, h: 2, place: 'mid' },
   { kind: 'police',      at: 16000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'bigpark',     at: 20000,  w: 3, h: 3, place: 'mid', ground: 'park', trees: 'corners' },
-  { kind: 'airport',     at: 24000,  w: 7, h: 3, place: 'edge', big: true, rotatable: true },
+  // The airport grows in its reserved 7x7 site: airfield, airport, international airport.
+  { kind: 'airport',     at: 24000,  w: 7, h: 3, airport: true, big: true },
+  { kind: 'airport',     at: 120000, w: 7, h: 5, airport: true, big: true },
+  { kind: 'airport',     at: 350000, w: 7, h: 7, airport: true, big: true },
   { kind: 'stadium',     at: 28000,  w: 3, h: 3, place: 'edge' },
   { kind: 'tvtower',     at: 32000,  w: 1, h: 1, place: 'center' },
   // The power plant stands on the power line just outside town, moving out as the city grows.
@@ -106,7 +109,7 @@ export const SPECIALS = [
   { kind: 'parkinglot',    at: 30000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'theatre',       at: 40000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'ferriswheel',   at: 55000,  w: 3, h: 1, place: 'mid', ground: 'plaza', rotatable: true },
-  { kind: 'amusementpark', at: 80000,  w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
+  { kind: 'amusementpark', at: 80000,  w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
   { kind: 'parkinglot',    at: 120000, w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'cathedral',     at: 25000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true, faceRoad: true },
   { kind: 'zoo',           at: 35000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
@@ -114,6 +117,7 @@ export const SPECIALS = [
   // Two big parks the size of the central park (7x7), one of each per city.
   { kind: 'forestpark',    at: 30000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
   { kind: 'lakepark',      at: 90000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
+  { kind: 'circus',        at: 10000,  w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'club',          at: 20000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
   { kind: 'circuit',       at: 250000, w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
