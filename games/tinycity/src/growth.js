@@ -17,7 +17,9 @@ const C = N / 2;              // centre tile (a lattice node)
 const CI = C / S;             // centre node index
 
 export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
-export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3;
+export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4, R_HIGHWAY = 5;
+const RING = 10;               // ring road: lattice lines this many nodes from the centre
+const HIGHWAY_POP = 150000;
 const RAIL_AT = 1500;          // population at which the railway starts being built
 const RESERVED_RAIL = 1, RESERVED_PARK = 2;
 
@@ -169,11 +171,18 @@ function desiredRoadLevel(tier, dir, i, j, pop) {
   const mx = dir === 'h' ? (i + 0.5) * S : i * S;
   const my = dir === 'h' ? j * S : (j + 0.5) * S;
   const d = distC(mx, my);
+  const line = dir === 'h' ? j : i;
+  if (pop >= HIGHWAY_POP) {
+    // The ring road runs on lines RING from the centre, along the RING square.
+    const across = dir === 'h' ? i : j;
+    const lo = CI - RING, hi = CI + RING;
+    if ((line === lo || line === hi) && across >= lo && across < hi) return R_HIGHWAY;
+  }
+  if (tier >= 5 && line === CI && d <= coreRadius(pop) + 14) return R_BOULEVARD;
   if (tier === 0) return R_DIRT;
   if (tier < 4 && d > reach(pop) + 3) return R_DIRT; // country lanes stay unpaved
   if (tier === 1) return d <= 13 ? R_PAVED : R_DIRT;
   if (tier < 4) return R_PAVED;
-  const line = dir === 'h' ? j : i;
   const avenue = (line - CI) % 3 === 0 && d <= coreRadius(pop) + 10;
   return avenue ? R_AVENUE : R_PAVED;
 }

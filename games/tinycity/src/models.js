@@ -1047,29 +1047,39 @@ function theatre(B, b) {
   }
 }
 
+// Ferris wheel on 3x1 tiles: the wheel stands along the long side.
 function ferriswheel(B, b) {
-  const hy = 1.0, R = 0.8, rim = pick(['#e2574c', '#3a78c2', '#f2c43d'], b.v);
-  B.box('plain', 1.0, 0.05, 0.56, 0, 0, 0, '#9a948a');                         // base
-  for (const z of [-0.17, 0.17]) {
-    B.beam(-0.46, 0.05, z, 0, hy, z * 0.6, 0.025, '#e8e8e8');                  // A-frame legs
-    B.beam(0.46, 0.05, z, 0, hy, z * 0.6, 0.025, '#e8e8e8');
+  const hy = 1.45, R = 1.3, rim = pick(['#e2574c', '#3a78c2', '#f2c43d'], b.v);
+  B.box('plain', 2.9, 0.014, 0.9, 0, 0, 0, '#d9cfbd');                          // plaza
+  B.box('plain', 1.8, 0.06, 0.62, 0, 0, 0, '#9a948a');                          // base
+  B.box('plain', 0.6, 0.12, 0.3, 0, 0.06, 0.12, '#f6f1e6');                     // boarding deck
+  for (const z of [-0.26, 0.26]) {
+    B.beam(-0.75, 0.06, z, 0, hy, z * 0.55, 0.035, '#e8e8e8');                 // A-frame legs
+    B.beam(0.75, 0.06, z, 0, hy, z * 0.55, 0.035, '#e8e8e8');
+    B.beam(-0.38, 0.75, z * 0.78, 0.38, 0.75, z * 0.78, 0.02, '#e8e8e8');      // cross brace
   }
-  B.beam(0, hy, -0.17, 0, hy, 0.17, 0.035, '#9aa0a6');                         // axle
-  const n = 16;
-  for (const z of [-0.08, 0.08]) {
+  B.beam(0, hy, -0.2, 0, hy, 0.2, 0.05, '#9aa0a6');                            // axle
+  B.cyl(0.09, 0.09, 0.26, 0, hy - 0.13, 0, '#7c838a', 10);                      // hub
+  const n = 20;
+  for (const z of [-0.11, 0.11]) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2;
-      B.beam(Math.cos(a) * R, hy + Math.sin(a) * R, z, Math.cos(a2) * R, hy + Math.sin(a2) * R, z, 0.014, rim);
-      if (i % 2 === 0) B.beam(0, hy, z, Math.cos(a) * R, hy + Math.sin(a) * R, z, 0.007, '#dcdcdc');
+      B.beam(Math.cos(a) * R, hy + Math.sin(a) * R, z, Math.cos(a2) * R, hy + Math.sin(a2) * R, z, 0.02, rim);
+      B.beam(Math.cos(a) * R * 0.92, hy + Math.sin(a) * R * 0.92, z, Math.cos(a2) * R * 0.92, hy + Math.sin(a2) * R * 0.92, z, 0.008, '#f2f2ee');
+      if (i % 2 === 0) B.beam(0, hy, z, Math.cos(a) * R, hy + Math.sin(a) * R, z, 0.009, '#dcdcdc');
     }
   }
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, x = Math.cos(a) * R, y = hy + Math.sin(a) * R;
-    B.beam(x, y, -0.08, x, y, 0.08, 0.006, '#dcdcdc');
-    B.box('plain', 0.09, 0.09, 0.12, x, y - 0.13, 0, pick(BRIGHT, i * 7 + b.v, 1)); // cabin
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, x = Math.cos(a) * R, y = hy + Math.sin(a) * R;
+    B.beam(x, y, -0.11, x, y, 0.11, 0.008, '#dcdcdc');
+    B.box('plain', 0.13, 0.12, 0.16, x, y - 0.18, 0, pick(BRIGHT, i * 7 + b.v, 1)); // cabin
+    B.box('plain', 0.15, 0.025, 0.18, x, y - 0.06, 0, '#f2f2ee');                    // cabin roof
   }
-  B.box('plain', 0.18, 0.16, 0.14, 0.6, 0.05, 0.75, '#f6f1e6');                 // ticket booth
-  B.box('plain', 0.22, 0.03, 0.18, 0.6, 0.21, 0.75, rim);
+  B.box('plain', 0.24, 0.18, 0.18, 1.15, 0, 0.26, '#f6f1e6');                    // ticket booth
+  B.box('plain', 0.28, 0.035, 0.22, 1.15, 0.18, 0.26, rim);
+  for (const x of [-1.25, -1.0]) {                                               // queue rails
+    B.box('plain', 0.02, 0.08, 0.5, x, 0, 0.1, '#7c838a');
+  }
 }
 
 // Amusement park on 7x3 tiles: roller coaster (left), drop tower, swing ride and
