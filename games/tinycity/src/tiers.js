@@ -99,6 +99,7 @@ export const SPECIALS = [
   { kind: 'ferriswheel',   at: 55000,  w: 3, h: 1, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'amusementpark', at: 80000,  w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   { kind: 'parkinglot',    at: 120000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'waterpark',     at: 120000, w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   // Bus stations (at most two).
   { kind: 'busstation',    at: 6000,   w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'busstation',    at: 60000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },

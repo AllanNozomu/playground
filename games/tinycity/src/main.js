@@ -22,7 +22,7 @@ const LANDMARK_NAMES = {
   bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
-  parkinglot: 'Parking lot', busstation: 'Bus station',
+  parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park',
 };
 const landmarkName = (kind) => LANDMARK_NAMES[kind] || kind.charAt(0).toUpperCase() + kind.slice(1);
 
