@@ -69,13 +69,14 @@ function paint(geo, color) {
 }
 
 class Builder {
-  constructor() { this.parts = { plain: [], wall: [], glass: [] }; }
+  constructor() { this.parts = { plain: [], wall: [], glass: [] }; this.turn = 0; } // turn: rotates every part added about the lot centre
 
   add(mat, geo, color, x, y, z, rotY = 0) {
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (rotY) g.rotateY(rotY);
     g.translate(x, y, z);
+    if (this.turn) g.rotateY(this.turn);
     paint(g, color);
     this.parts[mat].push(g);
     return this;
@@ -1576,67 +1577,87 @@ function waterpark(B, b) {
   palm(-3.3, 1.2); palm(3.25, 1.25, 0.4); palm(1.6, 1.3, 0.38);
 }
 
-// Cathedral on 3x3 tiles: Latin-cross plan with the nave running back from the
-// entrance (+z), two front towers with spires, a spire over the crossing, a
-// rounded apse, flying buttresses, a rose window and a forecourt.
+// Cathedral on 7x3 tiles. Drawn with the nave along z (west front at +z), then
+// turned so the nave runs along the lot and its long north side, with trees and
+// benches, faces the street. Latin-cross plan: nave with aisles and flying
+// buttresses, a transept, a crossing spire, an apse ringed by chapels, and a
+// west front with two spired towers, three portals and a rose window.
 function cathedral(B, b) {
+  B.turn = Math.PI / 2;                                                          // model +z -> lot +x, model -x -> lot front (+z)
   const stone = pick(['#e6dcc8', '#d9ccb2', '#cfc4b4'], b.v), roof = pick(['#5a4a45', '#4f6470', '#6b6f73'], b.v, 3);
-  const trim = '#b9ab92', H = 0.75;                                              // nave wall height
-  B.box('plain', 2.9, 0.012, 0.6, 0, 0, 1.15, '#d8d0c0');                         // forecourt
-  // Nave and side aisles.
-  B.box('wall', 0.8, H, 1.9, 0, 0, -0.05, stone, { cell: 0.16, floorH: H / 2 });
-  B.gable(0.9, 0.45, 1.9, 0, H, -0.05, roof, Math.PI / 2);
+  const trim = '#b9ab92', gold = '#d8b74a', glassC = '#5d7fb3';
+  const cx = 0.25, H = 1.15;                                                     // body axis (x) and nave wall height
+  const n0 = -1.9, n1 = 2.3;                                                     // nave from the crossing end to the west front
+  const tz = -0.6;                                                               // transept centre
+  // Nave.
+  B.box('wall', 1.0, H, n1 - n0, cx, 0, (n0 + n1) / 2, stone, { cell: 0.16, floorH: H / 3 });
+  B.gable(n1 - n0, 0.6, 1.1, cx, H, (n0 + n1) / 2, roof, Math.PI / 2);
+  // Aisles with flying buttresses.
   for (const s of [-1, 1]) {
-    B.box('wall', 0.32, H * 0.55, 1.8, s * 0.56, 0, -0.05, stone, { cell: 0.16, floorH: H * 0.55 });
-    B.box('plain', 0.36, 0.04, 1.84, s * 0.56, H * 0.55, -0.05, roof);
-    for (let k = 0; k < 5; k++) {                                                // flying buttresses
-      const z = -0.85 + k * 0.4;
-      if (z > -0.55 && z < 0.15) continue;                                       // skip the transept
-      B.box('plain', 0.08, H * 0.75, 0.08, s * 0.78, 0, z, trim);
-      B.pyramid(0.06, 0.12, s * 0.78, H * 0.75, z, trim);
-      B.beam(s * 0.78, H * 0.68, z, s * 0.41, H * 0.92, z, 0.025, trim);
+    B.box('wall', 0.42, H * 0.55, n1 - n0 - 0.1, cx + s * 0.71, 0, (n0 + n1) / 2, stone, { cell: 0.16, floorH: H * 0.55 / 2 });
+    B.box('plain', 0.46, 0.05, n1 - n0 - 0.06, cx + s * 0.71, H * 0.55, (n0 + n1) / 2, roof);
+    for (let z = n0 + 0.25; z < n1 - 0.2; z += 0.5) {
+      if (Math.abs(z - tz) < 0.6) continue;                                      // the transept
+      B.box('plain', 0.1, H * 0.8, 0.1, cx + s * 1.0, 0, z, trim);
+      B.pyramid(0.07, 0.16, cx + s * 1.0, H * 0.8, z, trim);
+      B.beam(cx + s * 1.0, H * 0.72, z, cx + s * 0.52, H * 0.94, z, 0.03, trim);
     }
   }
-  // Transept crossing the nave.
-  B.box('wall', 2.3, H, 0.6, 0, 0, -0.2, stone, { cell: 0.16, floorH: H / 2 });
-  B.gable(2.3, 0.4, 0.7, 0, H, -0.2, roof);
-  for (const s of [-1, 1]) B.add('plain', new THREE.CircleGeometry(0.12, 14), '#6a8fc0', s * 1.156, H * 0.55, -0.2, s * Math.PI / 2); // transept roses
+  // Transept.
+  B.box('wall', 2.5, H, 0.9, cx, 0, tz, stone, { cell: 0.16, floorH: H / 3 });
+  B.gable(2.5, 0.55, 1.0, cx, H, tz, roof);
+  for (const s of [-1, 1]) B.add('plain', new THREE.CircleGeometry(0.2, 18), glassC, cx + s * 1.252, H * 0.6, tz, s * Math.PI / 2);
   // Crossing tower and spire.
-  B.box('wall', 0.42, 0.4, 0.42, 0, H + 0.3, -0.2, stone, { cell: 0.14, floorH: 0.4 });
-  B.pyramid(0.3, 1.1, 0, H + 0.7, -0.2, roof, 8);
-  B.box('plain', 0.015, 0.16, 0.015, 0, H + 1.8, -0.2, '#d8b74a');
-  // Apse: a half-round end with its own conical roof.
-  B.drum('wall', 0.4, H, 0, 0, -0.9, stone, { cell: 0.15, floorH: H / 2 });
-  B.pyramid(0.44, 0.4, 0, H, -0.9, roof, 12);
-  for (let i = 0; i < 5; i++) {                                                  // chapels around the apse
-    const a = Math.PI * (1.15 + i * 0.175), x = Math.cos(a) * 0.48, z = -0.9 + Math.sin(a) * 0.48;
-    B.cyl(0.1, 0.1, H * 0.5, x, 0, z, stone, 8);
-    B.pyramid(0.12, 0.14, x, H * 0.5, z, roof, 8);
+  B.box('wall', 0.62, 0.55, 0.62, cx, H + 0.4, tz, stone, { cell: 0.15, floorH: 0.55 });
+  for (const s of [-1, 1]) for (const d of [-1, 1]) B.pyramid(0.04, 0.22, cx + s * 0.28, H + 0.95, tz + d * 0.28, trim);
+  B.pyramid(0.43, 1.75, cx, H + 0.95, tz, roof, 8);
+  B.box('plain', 0.02, 0.22, 0.02, cx, H + 2.7, tz, gold);
+  B.box('plain', 0.1, 0.02, 0.02, cx, H + 2.84, tz, gold);
+  // Apse and its chapels.
+  const az = n0 - 0.3;
+  B.drum('wall', 0.55, H, cx, 0, az, stone, { cell: 0.15, floorH: H / 3 });
+  B.pyramid(0.6, 0.5, cx, H, az, roof, 14);
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (1.08 + i * 0.14), x = cx + Math.cos(a) * 0.7, z = az + Math.sin(a) * 0.7;
+    B.cyl(0.13, 0.13, H * 0.5, x, 0, z, stone, 8);
+    B.pyramid(0.15, 0.18, x, H * 0.5, z, roof, 8);
   }
-  // West front: two towers, a gabled portal and a rose window.
-  const fz = 0.93, th = 1.45;
+  // West front: two towers, three portals, a rose window.
+  const fz = n1, th = 2.3;
   for (const s of [-1, 1]) {
-    const x = s * 0.5;
-    B.box('wall', 0.4, th, 0.4, x, 0, fz - 0.05, stone, { cell: 0.13, floorH: th / 5 });
-    for (const c of [-1, 1]) B.box('plain', 0.05, th, 0.05, x + c * 0.19, 0, fz + 0.15, trim); // corner buttresses
-    B.box('plain', 0.44, 0.05, 0.44, x, th, fz - 0.05, trim);
-    B.box('wall', 0.28, 0.3, 0.28, x, th + 0.05, fz - 0.05, stone, { cell: 0.14, floorH: 0.3 }); // belfry
-    B.pyramid(0.22, 0.95, x, th + 0.35, fz - 0.05, roof, 8);
-    B.box('plain', 0.012, 0.12, 0.012, x, th + 1.3, fz - 0.05, '#d8b74a');
-    for (const c of [-1, 1]) for (const d of [-1, 1]) B.pyramid(0.03, 0.14, x + c * 0.17, th + 0.05, fz - 0.05 + d * 0.17, trim); // pinnacles
+    const x = cx + s * 0.62;
+    B.box('wall', 0.56, th, 0.56, x, 0, fz, stone, { cell: 0.14, floorH: th / 7 });
+    for (const c of [-1, 1]) B.box('plain', 0.07, th, 0.07, x + c * 0.27, 0, fz + 0.26, trim);   // corner buttresses
+    B.box('plain', 0.6, 0.06, 0.6, x, th, fz, trim);
+    B.box('wall', 0.4, 0.45, 0.4, x, th + 0.06, fz, stone, { cell: 0.13, floorH: 0.45 });         // belfry
+    B.pyramid(0.31, 1.5, x, th + 0.51, fz, roof, 8);
+    B.box('plain', 0.016, 0.16, 0.016, x, th + 2.0, fz, gold);
+    for (const c of [-1, 1]) for (const d of [-1, 1]) B.pyramid(0.04, 0.2, x + c * 0.24, th + 0.06, fz + d * 0.24, trim);
+    B.box('plain', 0.16, 0.32, 0.03, x, 0, fz + 0.29, '#5a3e2b');                                 // side portal
+    B.gable(0.06, 0.12, 0.22, x, 0.32, fz + 0.3, trim, Math.PI / 2);
   }
-  B.box('wall', 0.6, H + 0.15, 0.12, 0, 0, fz + 0.02, stone, { cell: 0.2, floorH: H + 0.15 });
-  B.gable(0.14, 0.35, 0.62, 0, H + 0.15, fz + 0.02, stone, Math.PI / 2);
-  B.add('plain', new THREE.CircleGeometry(0.16, 18), '#5d7fb3', 0, H * 0.72, fz + 0.085); // rose window
-  B.box('plain', 0.05, 0.05, 0.01, 0, H * 0.72 - 0.025, fz + 0.09, '#e6c95a');
-  B.box('plain', 0.24, 0.32, 0.03, 0, 0, fz + 0.09, '#5a3e2b');                   // great door
-  B.gable(0.06, 0.12, 0.3, 0, 0.32, fz + 0.11, trim, Math.PI / 2);
-  for (const s of [-1, 1]) B.box('plain', 0.12, 0.22, 0.03, s * 0.5, 0, fz + 0.16, '#5a3e2b'); // tower doors
-  // Forecourt trees and benches.
-  for (const x of [-1.2, 1.2]) for (const z of [0.95, 1.3]) {
-    B.cyl(0.02, 0.025, 0.14, x, 0, z, '#7a5634', 5);
-    B.sphere(0.13, x, 0.24, z, '#5f9a3a');
+  B.box('wall', 0.7, H + 0.3, 0.16, cx, 0, fz + 0.12, stone, { cell: 0.2, floorH: (H + 0.3) / 2 });
+  B.gable(0.18, 0.45, 0.72, cx, H + 0.3, fz + 0.12, stone, Math.PI / 2);
+  B.add('plain', new THREE.CircleGeometry(0.24, 20), glassC, cx, H * 0.78, fz + 0.205);           // rose window
+  B.add('plain', new THREE.CircleGeometry(0.09, 12), '#e6c95a', cx, H * 0.78, fz + 0.207);
+  B.box('plain', 0.32, 0.46, 0.03, cx, 0, fz + 0.21, '#5a3e2b');                                 // great door
+  B.gable(0.06, 0.16, 0.4, cx, 0.46, fz + 0.23, trim, Math.PI / 2);
+  B.box('plain', 1.5, 0.05, 0.3, cx, 0, fz + 0.45, trim);                                         // steps
+  // Square in front of the west front, with a fountain.
+  B.cyl(0.3, 0.32, 0.07, cx, 0, 3.05, '#bdb5a6', 18);
+  B.cyl(0.26, 0.26, 0.02, cx, 0.06, 3.05, '#5aa6d6', 18);
+  B.cyl(0.04, 0.06, 0.22, cx, 0.07, 3.05, '#cfc8ba', 8);
+  // Street side: a row of trees, benches and lamps.
+  for (let z = -3.1; z <= 3.2; z += 0.62) {
+    B.cyl(0.025, 0.03, 0.16, -1.25, 0, z, '#7a5634', 5);
+    B.sphere(0.15, -1.25, 0.28, z, '#5f9a3a');
   }
+  for (let z = -2.8; z <= 2.9; z += 1.24) {
+    B.box('plain', 0.06, 0.04, 0.3, -1.05, 0.03, z, '#7a5a40');
+    B.cyl(0.012, 0.015, 0.38, -1.05, 0, z + 0.31, '#3d4248', 6);
+    B.box('plain', 0.05, 0.03, 0.05, -1.05, 0.38, z + 0.31, '#fff1b8');
+  }
+  B.turn = 0;
 }
 
 // Bus station on 2x2 tiles: waiting hall at the back, a canopy over three bays, buses.
