@@ -444,17 +444,20 @@ function placeSpecial(st, spec, n) {
   if (spec.rail) return placeStation(st, spec, n);
   if (spec.reserved) {
     const { x, y, w, h } = st.park;
+    // Placed first: addBuilding clears the trees on its footprint.
+    addBuilding(st, {
+      id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot: 0, d: distC(x + 3, y + 3), v: n, amb: 1, comm: false,
+    });
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
       const t = idx(x + dx, y + dy);
       st.reserved[t] = 0;
       st.ground[t] = G_PARK;
-      // Trees everywhere but the paths, the pond (back right) and the bandstand (front left).
-      const path = dx === 3 || dy === 3, pond = dx >= 4 && dy <= 2, stand = dx <= 1 && dy >= 5;
-      st.trees[t] = path || pond || stand ? 0 : hash01(t, n) < 0.75 ? 1 + (hash01(n, t) < 0.35) : 0;
+      // Trees everywhere but the paths, the fountain lawn and the four corners:
+      // pond (back right, 3x3), bandstand (front left), playground (front right), café (back left).
+      const path = dx === 3 || dy === 3, lawn = Math.abs(dx - 3) <= 1 && Math.abs(dy - 3) <= 1;
+      const pond = dx >= 4 && dy <= 2, stand = dx <= 1 && dy >= 5, play = dx >= 5 && dy >= 5, cafe = dx <= 1 && dy <= 1;
+      st.trees[t] = path || lawn || pond || stand || play || cafe ? 0 : 2 + (hash01(n, t) < 0.5);
     }
-    addBuilding(st, {
-      id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot: 0, d: distC(x + 3, y + 3), v: n, amb: 1, comm: false,
-    });
     return true;
   }
   const R = coreRadius(st.pop);

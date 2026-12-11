@@ -341,7 +341,7 @@ function station(B, b) {
 
 // Central park (7 x 7): crossing paths, a pond at the back right, a bandstand at the
 // front left and a fountain in the middle. Trees come from the park's ground.
-function centralpark(B) {
+function centralpark(B, b) {
   B.box('plain', 7, 0.012, 0.36, 0, 0, 0, '#e4d6b0');
   B.box('plain', 0.36, 0.012, 7, 0, 0, 0, '#e4d6b0');
   B.cyl(2.2, 2.2, 0.012, 0, 0, 0, '#e4d6b0', 32);
@@ -363,6 +363,56 @@ function centralpark(B) {
   B.pyramid(0.62, 0.28, -2.5, 0.48, 2.5, '#3f7a5a', 6);
   for (const [x, z, r] of [[0.4, 1.4, 0], [-0.4, -1.6, 0], [1.4, 0.4, Math.PI / 2], [-1.6, -0.4, Math.PI / 2]]) {
     B.box('plain', 0.3, 0.06, 0.08, x, 0, z, '#7a5a40', { rot: r });          // benches
+  }
+  const v = b.v;
+  // Flower beds on the fountain lawn (the back-right one would sit in the pond).
+  for (const [x, z] of [[-1.05, -1.05], [-1.05, 1.05], [1.05, 1.05]]) flowerBed(B, x, z, 0.3, v);
+  // Lamps along the main paths.
+  for (const d of [-2.9, -1.4, 1.4, 2.9]) {
+    for (const [x, z] of [[d, 0.26], [0.26, d]]) {
+      B.cyl(0.012, 0.016, 0.34, x, 0, z, '#3d4248', 6);
+      B.sphere(0.035, x, 0.36, z, '#fff1b8');
+    }
+  }
+  // Playground (front right corner).
+  const px = 2.5, pz = 2.5;
+  B.box('plain', 1.7, 0.016, 1.7, px, 0, pz, '#d79a6c');                          // soft floor
+  for (const [x, z, w, d] of [[0, -0.87, 1.76, 0.03], [0, 0.87, 1.76, 0.03], [-0.87, 0, 0.03, 1.76], [0.87, 0, 0.03, 1.76]]) {
+    B.box('plain', w, 0.1, d, px + x, 0, pz + z, '#e8e0cc');                       // low fence
+  }
+  B.box('plain', 0.5, 0.05, 0.5, px - 0.45, 0.016, pz + 0.45, '#8a6a48');          // sandbox
+  B.box('plain', 0.44, 0.056, 0.44, px - 0.45, 0.016, pz + 0.45, '#ecd9a0');
+  const tx = px - 0.45, tz = pz - 0.45;                                           // slide tower
+  for (const dx of [-0.1, 0.1]) for (const dz of [-0.1, 0.1]) B.box('plain', 0.03, 0.42, 0.03, tx + dx, 0, tz + dz, '#dcdcdc');
+  B.box('plain', 0.25, 0.03, 0.25, tx, 0.4, tz, pick(BRIGHT, v));
+  B.pyramid(0.18, 0.14, tx, 0.62, tz, pick(BRIGHT, v, 3));
+  B.beam(tx + 0.12, 0.41, tz, tx + 0.62, 0.03, tz, 0.05, pick(BRIGHT, v, 6));
+  B.beam(tx - 0.12, 0, tz + 0.24, tx - 0.12, 0.4, tz + 0.1, 0.015, '#dcdcdc');     // ladder
+  for (const x of [px + 0.15, px + 0.7]) B.beam(x, 0, pz - 0.6, x, 0.45, pz - 0.6, 0.016, '#4a6a8a'); // swings
+  B.beam(px + 0.15, 0.45, pz - 0.6, px + 0.7, 0.45, pz - 0.6, 0.016, '#4a6a8a');
+  for (const x of [px + 0.3, px + 0.55]) {
+    B.beam(x, 0.45, pz - 0.6, x, 0.13, pz - 0.6, 0.005, '#cfcfcf');
+    B.box('plain', 0.09, 0.015, 0.06, x, 0.12, pz - 0.6, '#2f2f2f');
+  }
+  B.cyl(0.22, 0.22, 0.04, px + 0.45, 0.03, pz + 0.4, pick(BRIGHT, v, 9), 12);       // roundabout
+  B.cyl(0.02, 0.02, 0.18, px + 0.45, 0.07, pz + 0.4, '#dcdcdc', 6);
+  B.beam(px + 0.45, 0.25, pz + 0.22, px + 0.45, 0.25, pz + 0.58, 0.012, '#dcdcdc');
+  B.beam(px + 0.27, 0.25, pz + 0.4, px + 0.63, 0.25, pz + 0.4, 0.012, '#dcdcdc');
+  B.box('plain', 0.06, 0.08, 0.06, px + 0.05, 0.016, pz + 0.05, '#555b62');          // seesaw
+  B.beam(px - 0.2, 0.05, pz + 0.05, px + 0.3, 0.13, pz + 0.05, 0.02, pick(BRIGHT, v, 12));
+  // Café with a terrace (back left corner).
+  const cx = -2.5, cz = -2.5;
+  B.box('plain', 1.7, 0.02, 1.7, cx, 0, cz, '#d8cfbe');                           // terrace
+  B.box('wall', 0.7, 0.32, 0.5, cx - 0.35, 0.02, cz - 0.45, '#f1e2c4', { cell: 0.2, floorH: 0.32 });
+  B.gable(0.78, 0.16, 0.58, cx - 0.35, 0.34, cz - 0.45, '#a8452f');
+  B.box('plain', 0.72, 0.03, 0.18, cx - 0.35, 0.26, cz - 0.12, '#2e8b57');          // awning
+  for (const [x, z] of [[0.35, -0.45], [0.35, 0.15], [-0.25, 0.35], [-0.65, 0.05], [0.45, 0.6]]) {
+    const tx2 = cx + x, tz2 = cz + z;
+    B.cyl(0.08, 0.08, 0.015, tx2, 0.16, tz2, '#f6f2ea', 10);                     // table
+    B.cyl(0.012, 0.012, 0.16, tx2, 0.02, tz2, '#6b6f75', 5);
+    for (const [ox, oz] of [[0.13, 0], [-0.13, 0]]) B.box('plain', 0.06, 0.1, 0.06, tx2 + ox, 0.02, tz2 + oz, '#7a5a40'); // chairs
+    B.cyl(0.006, 0.006, 0.32, tx2, 0.02, tz2, '#dcdcdc', 4);                     // umbrella
+    B.pyramid(0.2, 0.08, tx2, 0.32, tz2, pick(BRIGHT, v + Math.round(x * 10), 2), 8);
   }
 }
 
@@ -680,6 +730,18 @@ function skyspire(B) {
 
 const BRIGHT = ['#e2574c', '#f2c43d', '#3aa776', '#3a78c2', '#f08a3c', '#9b6fd1'];
 
+// A round bed of small blooms, colours mixed by v.
+const BLOOMS = ['#e2574c', '#f2c43d', '#9b6fd1', '#f08ab8', '#ffffff'];
+function flowerBed(B, x, z, r, v) {
+  B.cyl(r - 0.01, r, 0.03, x, 0, z, '#7a5634', 16);
+  let k = 0;
+  const lim = (r - 0.06) ** 2;
+  for (let dz = -r; dz <= r; dz += 0.08) for (let dx = -r; dx <= r; dx += 0.08) {
+    if (dx * dx + dz * dz > lim) continue;
+    B.box('plain', 0.05, 0.04, 0.05, x + dx, 0.03, z + dz, pick(BLOOMS, v + k++ * 7, 3));
+  }
+}
+
 // A grand 3x3 park: ring path, fountain, pond with an island, gazebo, flower beds.
 function bigpark(B, b) {
   const v = b.v, path = '#e4d6b0';
@@ -716,15 +778,7 @@ function bigpark(B, b) {
   B.pyramid(0.13, 0.08, gx, 0.37, gz, '#3f7a5a', 6);
   B.sphere(0.02, gx, 0.46, gz, '#d8b74a');
   // Flower beds (the other two quadrants).
-  const blooms = ['#e2574c', '#f2c43d', '#9b6fd1', '#f08ab8', '#ffffff'];
-  for (const [fx, fz] of [[0.48, 0.48], [-0.48, -0.48]]) {
-    B.cyl(0.23, 0.24, 0.03, fx, 0, fz, '#7a5634', 16);
-    let k = 0;
-    for (let dz = -0.16; dz <= 0.161; dz += 0.08) for (let dx = -0.16; dx <= 0.161; dx += 0.08) {
-      if (dx * dx + dz * dz > 0.042) continue;
-      B.box('plain', 0.05, 0.04, 0.05, fx + dx, 0.03, fz + dz, pick(blooms, v + k++ * 7, 3));
-    }
-  }
+  for (const [fx, fz] of [[0.48, 0.48], [-0.48, -0.48]]) flowerBed(B, fx, fz, 0.24, v);
   // Benches along the paths, lamps on the ring, gate pillars at the street.
   for (const s of [-1, 1]) for (const t of [-1, 1]) {
     B.box('plain', 0.18, 0.05, 0.05, s * 0.62, 0.02, t * 0.16, '#7a5a40');
