@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <script>
+    // Make sure relative paths work when served as ".../setup" (no trailing slash).
+    if (!location.pathname.endsWith('/') && !location.pathname.endsWith('.html')) {
+      location.replace(location.pathname + '/' + location.search + location.hash);
+    }
+  </script>
+  <title>Configurar · Amigo Secreto</title>
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<main>
+  <header class="brand">
+    <div class="gift">🎄</div>
+    <h1>Configurar Amigo Secreto</h1>
+    <p>Página do organizador</p>
+  </header>
+
+  <div id="edit-banner" class="msg ok hidden" style="margin:0 0 18px"></div>
+  <div id="edit-error" class="msg error hidden" style="margin:0 0 18px"></div>
+
+  <div id="editor">
+    <section class="card">
+      <h2>Participantes <span class="pill" id="count">0</span></h2>
+      <p class="hint">Adicione cada pessoa. Ninguém tira a si mesmo.</p>
+      <form id="add-person" class="row" autocomplete="off">
+        <input id="person" type="text" maxlength="40" placeholder="Nome do participante">
+        <button class="primary shrink" type="submit">Adicionar</button>
+      </form>
+      <div id="person-msg" class="msg error hidden"></div>
+      <ul id="people" class="list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Regras</h2>
+      <p class="hint">Restrições do sorteio, por exemplo casais que não podem se tirar.</p>
+      <form id="add-rule" autocomplete="off">
+        <div class="row wrap">
+          <select id="rule-from"></select>
+          <span class="shrink" style="color:var(--muted);font-size:14px">não pode tirar</span>
+          <select id="rule-to"></select>
+        </div>
+        <label class="checkbox"><input id="rule-both" type="checkbox" checked> Vale para os dois lados</label>
+        <button class="shrink" type="submit" style="margin-top:12px">Adicionar regra</button>
+      </form>
+      <div id="rule-msg" class="msg error hidden"></div>
+      <ul id="rules" class="list"></ul>
+      <label class="checkbox" style="margin-top:16px">
+        <input id="ring" type="checkbox">
+        Uma única corrente: todos em um grande círculo (A → B → C → … → A), sem grupos separados
+      </label>
+    </section>
+
+    <button id="generate" class="primary big">Sortear e gerar link</button>
+    <button id="new-game-editor" class="ghost big" style="margin-top:8px">Novo jogo (começar do zero)</button>
+    <div id="gen-msg" class="msg error hidden"></div>
+  </div>
+
+  <div id="results" class="hidden">
+    <section class="card">
+      <h2>Link do sorteio <span class="pill">envie este</span></h2>
+      <p class="hint">O mesmo link (ou QR code) serve para todos. Cada pessoa escolhe seu nome e digita a própria senha.</p>
+      <div id="link" class="linkbox"></div>
+      <div class="row wrap no-print" style="margin-top:10px">
+        <button id="copy-link">Copiar link</button>
+        <button id="open-link">Abrir</button>
+        <button id="download-qr">Baixar QR code</button>
+      </div>
+      <div class="qr" id="qr"></div>
+      <div id="qr-msg" class="msg error hidden"></div>
+    </section>
+
+    <section class="card">
+      <h2>Senhas</h2>
+      <p class="hint">Envie a cada pessoa somente a senha dela. Você não vê quem tirou quem.</p>
+      <table>
+        <thead><tr><th>Participante</th><th>Senha</th><th></th></tr></thead>
+        <tbody id="pwd-table"></tbody>
+      </table>
+    </section>
+
+    <section id="graph-card" class="card hidden">
+      <h2>Grafo do sorteio</h2>
+      <p class="hint">Cada ponto é uma pessoa e cada seta é um presente. Os nomes ficam em segredo: o grafo mostra só o formato do sorteio.</p>
+      <div id="graph-summary" style="font-weight:600;margin-bottom:8px"></div>
+      <div id="graph" class="graph"></div>
+      <div class="row wrap no-print" style="margin-top:12px">
+        <button id="reveal-names" class="shrink">Revelar nomes</button>
+      </div>
+      <div id="reveal-msg" class="msg error hidden"></div>
+    </section>
+
+    <div class="row wrap no-print">
+      <button id="toggle-graph">Mostrar grafo</button>
+      <button id="redo" class="primary">Sortear de novo</button>
+      <button id="print">Imprimir</button>
+      <button id="back">Editar participantes</button>
+      <button id="new-game" class="ghost">Novo jogo</button>
+    </div>
+    <div id="redo-msg" class="msg error hidden"></div>
+    <div id="copied" class="msg ok hidden"></div>
+
+  </div>
+
+  <details class="advanced no-print">
+    <summary>Opções avançadas (só para o organizador)</summary>
+
+    <section id="edit-block" class="hidden" style="margin-top:12px">
+      <h3 style="margin:0 0 4px">Link de edição</h3>
+      <p class="hint">Este link abre a configuração com os participantes e as regras deste jogo, para gerar um jogo novo a partir dele. É só para você, organizador. <b>Não envie aos participantes.</b></p>
+      <div id="edit-link" class="linkbox"></div>
+      <div class="row wrap" style="margin-top:10px">
+        <button id="copy-edit-link">Copiar link de edição</button>
+      </div>
+    </section>
+
+    <section style="margin-top:20px">
+      <h3 style="margin:0 0 4px">Verificar link</h3>
+      <p class="hint">Cole um link de compartilhamento para conferir se ele é válido.</p>
+      <input id="check-link" type="text" placeholder="Cole o link aqui" autocomplete="off" spellcheck="false">
+      <div id="check-msg" class="msg hidden"></div>
+      <div id="check-result" class="hidden" style="margin-top:14px">
+        <div id="check-summary" style="font-weight:600;margin-bottom:8px"></div>
+        <div id="check-graph" class="graph"></div>
+        <div class="row wrap" style="margin-top:12px">
+          <button id="check-reveal" class="shrink">Revelar nomes</button>
+        </div>
+      </div>
+    </section>
+  </details>
+</main>
+
+<script src="../vendor/qrcode.js"></script>
+<script src="../common.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  // The current game (participants, rules and last draw with passwords) is kept
+  // in this browser's localStorage, so reopening /setup/ shows it again.
+  // "Novo jogo" clears it. To edit another game, open /setup/#<game data>.
+  const DRAFT_KEY = 'amigo-secreto:draft';
+  const RESULT_KEY = 'amigo-secreto:result';
+
+  let state = { people: [], rules: [], ring: false }; // rules: [{ from, to }] by name
+  let current = null; // result of the last draw
+  try { Object.assign(state, JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}); } catch {}
+  try { current = JSON.parse(localStorage.getItem(RESULT_KEY)) || null; } catch {}
+  // A saved draw from an older version of the app can't be read anymore: drop it
+  // (participants and rules are kept, so you can just draw again).
+  try {
+    if (current) {
+      AS.decodeGame(new URL(current.link).hash.slice(1));
+      AS.decodeConfig(new URL(current.editLink).hash.slice(1));
+    }
+  } catch {
+    current = null;
+    localStorage.removeItem(RESULT_KEY);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+      if (current) localStorage.setItem(RESULT_KEY, JSON.stringify(current));
+      else localStorage.removeItem(RESULT_KEY);
+    } catch {}
+  }
+
+  // Returns true if the page was opened to edit a game other than the saved one.
+  function loadFromHash() {
+    const hash = location.hash.replace(/^#/, '');
+    if (!hash) return false;
+    if (current && current.editLink && new URL(current.editLink).hash === location.hash) return false;
+    try {
+      const g = AS.decodeConfig(hash);
+      state.people = g.names.slice();
+      state.ring = g.ring;
+      state.rules = g.rules
+        .filter(([a, b]) => g.names[a] !== undefined && g.names[b] !== undefined && a !== b)
+        .map(([a, b]) => ({ from: g.names[a], to: g.names[b] }));
+      showMsg($('edit-banner'), `Editando um jogo existente (${state.people.length} participantes). Ao sortear, será criado um jogo novo com novo link e novas senhas.`);
+      return true;
+    } catch {
+      showMsg($('edit-error'), 'O link de edição é inválido. Mostrando o jogo salvo neste navegador.');
+      return false;
+    }
+  }
+
+  function newGame() {
+    if ((current || state.people.length) &&
+        !confirm('Começar um jogo novo? Os participantes, regras e senhas salvos neste navegador serão apagados. Links já enviados continuam abrindo o jogo antigo.')) return;
+    state = { people: [], rules: [], ring: false };
+    current = null;
+    save();
+    history.replaceState(null, '', location.pathname + location.search);
+    showMsg($('edit-banner'), '');
+    showMsg($('edit-error'), '');
+    showMsg($('gen-msg'), '');
+    $('results').classList.add('hidden');
+    $('editor').classList.remove('hidden');
+    $('edit-block').classList.add('hidden');
+    $('graph-card').classList.add('hidden');
+    $('toggle-graph').textContent = 'Mostrar grafo';
+    render();
+    $('person').focus();
+  }
+
+  const norm = s => s.trim().replace(/\s+/g, ' ');
+  const same = (a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0;
+
+  function showMsg(el, text) {
+    el.textContent = text;
+    el.classList.toggle('hidden', !text);
+  }
+
+  // ---------- Editor ----------
+  function render() {
+    save();
+    $('ring').checked = !!state.ring;
+    $('count').textContent = state.people.length;
+
+    const ul = $('people');
+    ul.innerHTML = '';
+    if (!state.people.length) ul.innerHTML = '<li class="empty">Nenhum participante ainda</li>';
+    state.people.forEach((name, i) => {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = name;
+      const del = document.createElement('button');
+      del.className = 'ghost small';
+      del.textContent = 'Remover';
+      del.onclick = () => {
+        state.people.splice(i, 1);
+        state.rules = state.rules.filter(r => r.from !== name && r.to !== name);
+        render();
+      };
+      li.append(span, del);
+      ul.appendChild(li);
+    });
+
+    for (const id of ['rule-from', 'rule-to']) {
+      const sel = $(id), prev = sel.value;
+      sel.innerHTML = '<option value="">Escolha…</option>';
+      state.people.forEach(name => {
+        const o = document.createElement('option');
+        o.value = o.textContent = name;
+        sel.appendChild(o);
+      });
+      if (state.people.includes(prev)) sel.value = prev;
+    }
+
+    const rl = $('rules');
+    rl.innerHTML = '';
+    if (!state.rules.length) rl.innerHTML = '<li class="empty">Sem regras</li>';
+    state.rules.forEach((r, i) => {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.innerHTML = '<b></b> não pode tirar <b></b>';
+      span.children[0].textContent = r.from;
+      span.children[1].textContent = r.to;
+      const del = document.createElement('button');
+      del.className = 'ghost small';
+      del.textContent = 'Remover';
+      del.onclick = () => { state.rules.splice(i, 1); render(); };
+      li.append(span, del);
+      rl.appendChild(li);
+    });
+  }
+
+  $('ring').addEventListener('change', e => { state.ring = e.target.checked; save(); });
+
+  $('add-person').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = norm($('person').value);
+    if (!name) return;
+    if (state.people.some(p => same(p, name))) {
+      showMsg($('person-msg'), `"${name}" já está na lista. Use nomes diferentes (ex.: com sobrenome).`);
+      return;
+    }
+    showMsg($('person-msg'), '');
+    state.people.push(name);
+    $('person').value = '';
+    $('person').focus();
+    render();
+  });
+
+  $('add-rule').addEventListener('submit', e => {
+    e.preventDefault();
+    const from = $('rule-from').value, to = $('rule-to').value;
+    if (!from || !to) return showMsg($('rule-msg'), 'Escolha as duas pessoas.');
+    if (from === to) return showMsg($('rule-msg'), 'Ninguém tira a si mesmo — essa regra já existe.');
+    showMsg($('rule-msg'), '');
+    const add = (a, b) => {
+      if (!state.rules.some(r => r.from === a && r.to === b)) state.rules.push({ from: a, to: b });
+    };
+    add(from, to);
+    if ($('rule-both').checked) add(to, from);
+    render();
+  });
+
+  // ---------- Draw ----------
+  // Lengths of the gift cycles (e.g. [3, 2] = one group of 3 and one of 2).
+  // Only the shape is kept, never who gives to whom.
+  function cycleLengths(to) {
+    const seen = new Array(to.length).fill(false);
+    const out = [];
+    for (let i = 0; i < to.length; i++) {
+      if (seen[i]) continue;
+      let len = 0, j = i;
+      while (!seen[j]) { seen[j] = true; j = to[j]; len++; }
+      out.push(len);
+    }
+    return out.sort((a, b) => b - a);
+  }
+
+  async function generate(btn, msg) {
+    showMsg(msg, '');
+    const names = state.people;
+    if (names.length < 3) return showMsg(msg, 'Adicione pelo menos 3 participantes.');
+    const dup = names.find((a, i) => names.some((b, j) => j < i && same(a, b)));
+    if (dup) return showMsg(msg, `"${dup}" aparece mais de uma vez. Remova ou renomeie antes de sortear.`);
+
+    if (current &&
+        !confirm('Um novo sorteio gera novas senhas, um novo link e um novo grafo. O link anterior continua abrindo o sorteio antigo, então avise todos para usar só o novo. Continuar?')) return;
+
+    const forbidden = names.map(() => new Set());
+    for (const r of state.rules) {
+      const a = names.indexOf(r.from), b = names.indexOf(r.to);
+      if (a >= 0 && b >= 0) forbidden[a].add(b);
+    }
+    const to = state.ring ? AS.drawRing(names.length, forbidden) : AS.draw(names.length, forbidden);
+    if (!to) return showMsg(msg, state.ring
+      ? 'Não dá para formar uma única corrente com essas regras. Remova alguma regra ou desmarque "Uma única corrente".'
+      : 'Não existe sorteio possível com essas regras. Remova alguma regra e tente de novo.');
+
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Gerando…';
+    try {
+      const rules = state.rules
+        .map(x => [names.indexOf(x.from), names.indexOf(x.to)])
+        .filter(([a, b]) => a >= 0 && b >= 0);
+      // Let the spinner paint before the (short) safety check runs.
+      await new Promise(r => setTimeout(r, 30));
+      const data = AS.encodeGame({ names, rules, ring: !!state.ring }, to);
+      const passwords = data.passwords;
+      if (new Set(passwords).size !== passwords.length) throw new Error('senhas repetidas');
+      const link = new URL('../', location.href).href.split('#')[0] + '#' + data.link;
+      const editLink = location.href.split('#')[0] + '#' + data.edit;
+      // Reloading this page now shows the game just created.
+      history.replaceState(null, '', '#' + data.edit);
+      const result = {
+        link,
+        editLink,
+        people: names.map((n, i) => ({ name: n, password: passwords[i] })),
+        cycles: cycleLengths(to),
+      };
+      current = result;
+      save();
+      showMsg($('edit-banner'), '');
+      showResults(result);
+      if (msg === $('redo-msg')) flash('Novo sorteio feito! Envie o novo link e as novas senhas.');
+    } catch (err) {
+      showMsg(msg, 'Erro ao gerar: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  $('generate').addEventListener('click', () => generate($('generate'), $('gen-msg')));
+  $('redo').addEventListener('click', () => generate($('redo'), $('redo-msg')));
+
+  // ---------- Graph (anonymous) ----------
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+
+  // labels (optional): names in gift order, labels[k] gives to labels[k + 1].
+  function drawCycle(n, id, labels) {
+    const nodeR = 13;
+    const R = Math.max(labels ? 70 : 55, n * (labels ? 18 : 13));
+    const pad = labels ? 90 : 8;
+    const size = 2 * R + 2 * nodeR + 2 * pad;
+    const c = size / 2;
+    const svg = svgEl('svg', { width: size, height: size, viewBox: `0 0 ${size} ${size}`, role: 'img',
+                               'aria-label': labels ? labels.join(' → ') + ' → ' + labels[0] : `Grupo de ${n} pessoas` });
+    const marker = svgEl('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    marker.appendChild(svgEl('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#c0392b' }));
+    const defs = svgEl('defs', {});
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    const ang = k => -Math.PI / 2 + (2 * Math.PI * k) / n;
+    const pt = a => [c + R * Math.cos(a), c + R * Math.sin(a)];
+    const gap = (nodeR + 4) / R;
+    for (let k = 0; k < n; k++) {
+      const [x1, y1] = pt(ang(k) + gap);
+      const [x2, y2] = pt(ang(k + 1) - gap);
+      svg.appendChild(svgEl('path', {
+        d: `M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`,
+        fill: 'none', stroke: '#c0392b', 'stroke-width': 2, 'marker-end': `url(#${id})`,
+      }));
+    }
+    for (let k = 0; k < n; k++) {
+      const [x, y] = pt(ang(k));
+      svg.appendChild(svgEl('circle', { cx: x, cy: y, r: nodeR, fill: '#fff', stroke: '#2b2420', 'stroke-width': 1.5 }));
+      const t = svgEl('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': 14 });
+      t.textContent = '🎁';
+      svg.appendChild(t);
+      if (labels) {
+        const a = ang(k);
+        const lx = c + (R + nodeR + 8) * Math.cos(a);
+        const ly = c + (R + nodeR + 8) * Math.sin(a);
+        const cos = Math.cos(a);
+        const label = svgEl('text', {
+          x: lx, y: ly + 5, 'font-size': 13, 'font-weight': 600, fill: '#2b2420',
+          'text-anchor': Math.abs(cos) < 0.3 ? 'middle' : (cos > 0 ? 'start' : 'end'),
+        });
+        if (Math.abs(cos) < 0.3) label.setAttribute('y', ly + (Math.sin(a) > 0 ? 12 : -2));
+        const name = labels[k];
+        label.textContent = name.length > 14 ? name.slice(0, 13) + '…' : name;
+        const title = svgEl('title', {});
+        title.textContent = name;
+        label.appendChild(title);
+        svg.appendChild(label);
+      }
+    }
+    return svg;
+  }
+
+  // Works out who gives to whom by unlocking each entry of the game link
+  // with the saved passwords. Returns arrays of names, one per gift chain.
+  async function revealedCycles(result) {
+    const g = AS.decodeGame(new URL(result.link).hash.slice(1));
+    const to = await Promise.all(g.names.map((_, i) => {
+      const p = result.people[i];
+      if (!p || p.name !== g.names[i]) return null;
+      return g.unlock(i, p.password);
+    }));
+    if (to.some(t => t === null || !(t in g.names))) throw new Error('senhas não conferem com o link');
+    return chainsOf(to, g.names);
+  }
+
+  // Draw (to[i] = receiver of i) → gift chains as arrays of names, longest first.
+  function chainsOf(to, names) {
+    const seen = new Array(to.length).fill(false);
+    const out = [];
+    for (let i = 0; i < to.length; i++) {
+      if (seen[i]) continue;
+      const chain = [];
+      for (let j = i; !seen[j]; j = to[j]) { seen[j] = true; chain.push(names[j]); }
+      out.push(chain);
+    }
+    return out.sort((a, b) => b.length - a.length);
+  }
+
+  function summaryOf(sizes) {
+    const total = sizes.reduce((a, b) => a + b, 0);
+    return sizes.length === 1
+      ? `Uma única corrente com todas as ${total} pessoas.`
+      : `${sizes.length} correntes separadas: ${sizes.join(' + ')} pessoas.`;
+  }
+
+  // Graph with names + "A → B" list. idPrefix keeps SVG marker ids unique.
+  function drawNamed(box, chains, idPrefix) {
+    box.innerHTML = '';
+    chains.forEach((chain, i) => box.appendChild(drawCycle(chain.length, idPrefix + i, chain)));
+    const list = document.createElement('ul');
+    list.className = 'list';
+    list.style.width = '100%';
+    chains.flatMap(ch => ch.map((name, k) => [name, ch[(k + 1) % ch.length]]))
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .forEach(([a, b]) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<span><b></b> → <b></b></span>';
+        li.querySelectorAll('b')[0].textContent = a;
+        li.querySelectorAll('b')[1].textContent = b;
+        list.appendChild(li);
+      });
+    box.appendChild(list);
+  }
+
+  function drawAnon(box, sizes, idPrefix) {
+    box.innerHTML = '';
+    sizes.forEach((n, i) => box.appendChild(drawCycle(n, idPrefix + i)));
+  }
+
+  let namesShown = false;
+
+  $('reveal-names').addEventListener('click', async () => {
+    const btn = $('reveal-names');
+    showMsg($('reveal-msg'), '');
+    if (namesShown) { renderGraph(current); return; }
+    if (!confirm('Isso mostra quem tirou quem. Depois de ver, você não participa mais às cegas. Revelar mesmo assim?')) return;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Revelando…';
+    try {
+      const chains = await revealedCycles(current);
+      drawNamed($('graph'), chains, 'arrow-named');
+      namesShown = true;
+      btn.textContent = 'Esconder nomes';
+    } catch (err) {
+      showMsg($('reveal-msg'), 'Não foi possível revelar: ' + err.message);
+      btn.textContent = 'Revelar nomes';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function renderGraph(result) {
+    namesShown = false;
+    $('reveal-names').textContent = 'Revelar nomes';
+    showMsg($('reveal-msg'), '');
+    const box = $('graph');
+    box.innerHTML = '';
+    const cycles = result.cycles;
+    if (!cycles) {
+      $('graph-summary').textContent = 'Este sorteio foi feito antes do grafo existir. Use "Revelar nomes" ou "Sortear de novo" para ver o grafo.';
+      return;
+    }
+    $('graph-summary').textContent = summaryOf(cycles);
+    drawAnon(box, cycles, 'arrow');
+  }
+
+  $('toggle-graph').addEventListener('click', () => {
+    const card = $('graph-card');
+    const show = card.classList.contains('hidden');
+    card.classList.toggle('hidden', !show);
+    $('toggle-graph').textContent = show ? 'Esconder grafo' : 'Mostrar grafo';
+    if (!show && namesShown && current) renderGraph(current);
+  });
+
+  // ---------- Results ----------
+  let qrDataUrl = null;
+
+  function flash(text) {
+    const el = $('copied');
+    showMsg(el, text);
+    clearTimeout(flash.t);
+    flash.t = setTimeout(() => el.classList.add('hidden'), 2500);
+  }
+
+  async function copy(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+    }
+    flash(label);
+  }
+
+  function messageFor(result, p) {
+    return `🎁 Amigo Secreto\n\nOlá, ${p.name}! Abra o link, escolha seu nome e digite sua senha para descobrir quem você tirou:\n\n${result.link}\n\nSua senha: ${p.password}\n\nNão conte para ninguém! 🤫`;
+  }
+
+  function showResults(result) {
+    $('editor').classList.add('hidden');
+    $('results').classList.remove('hidden');
+    $('link').textContent = result.link;
+
+    // QR code
+    const box = $('qr');
+    box.innerHTML = '';
+    qrDataUrl = null;
+    showMsg($('qr-msg'), '');
+    try {
+      const qr = qrcode(0, 'L');
+      qr.addData(result.link, 'Byte');
+      qr.make();
+      const cell = Math.max(2, Math.floor(600 / qr.getModuleCount()));
+      qrDataUrl = qr.createDataURL(cell, cell * 4);
+      const img = new Image();
+      img.src = qrDataUrl;
+      img.alt = 'QR code do sorteio';
+      box.appendChild(img);
+      $('download-qr').disabled = false;
+    } catch {
+      $('download-qr').disabled = true;
+      showMsg($('qr-msg'), 'O link ficou grande demais para um QR code (muitos participantes). Envie o link diretamente.');
+    }
+
+    const tb = $('pwd-table');
+    tb.innerHTML = '';
+    result.people.forEach(p => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td'); tdName.textContent = p.name;
+      const tdPwd = document.createElement('td'); tdPwd.className = 'pwd'; tdPwd.textContent = p.password;
+      const tdAct = document.createElement('td'); tdAct.className = 'actions no-print';
+      const bCopy = document.createElement('button');
+      bCopy.className = 'small'; bCopy.textContent = 'Copiar mensagem';
+      bCopy.onclick = () => copy(messageFor(result, p), `Mensagem para ${p.name} copiada.`);
+      const bWa = document.createElement('button');
+      bWa.className = 'small'; bWa.textContent = 'WhatsApp';
+      bWa.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(messageFor(result, p)), '_blank', 'noopener');
+      tdAct.append(bCopy, bWa);
+      tr.append(tdName, tdPwd, tdAct);
+      tb.appendChild(tr);
+    });
+
+    renderGraph(result);
+
+    document.querySelector('details.advanced').open = false;
+    $('edit-block').classList.remove('hidden');
+    $('edit-link').textContent = result.editLink;
+    $('copy-edit-link').onclick = () => copy(result.editLink, 'Link de edição copiado.');
+    $('copy-link').onclick = () => copy(result.link, 'Link copiado.');
+    $('open-link').onclick = () => window.open(result.link, '_blank', 'noopener');
+  }
+
+  $('download-qr').addEventListener('click', () => {
+    if (!qrDataUrl) return;
+    const a = document.createElement('a');
+    a.href = qrDataUrl;
+    a.download = 'amigo-secreto-qrcode.gif';
+    a.click();
+  });
+
+  $('print').addEventListener('click', () => window.print());
+
+  // ---------- Check a share link ----------
+  let checked = null;      // gift chains (names) of the pasted link
+  let checkedNamed = false;
+
+  function showCheckedGraph(named) {
+    checkedNamed = named;
+    $('check-summary').textContent = summaryOf(checked.map(c => c.length));
+    if (named) drawNamed($('check-graph'), checked, 'chk-named');
+    else drawAnon($('check-graph'), checked.map(c => c.length), 'chk-arrow');
+    $('check-reveal').textContent = named ? 'Esconder nomes' : 'Revelar nomes';
+  }
+
+  // Closing the advanced section hides revealed names again.
+  document.querySelector('details.advanced').addEventListener('toggle', e => {
+    if (!e.target.open && checked && checkedNamed) showCheckedGraph(false);
+  });
+
+  $('check-reveal').addEventListener('click', () => {
+    if (!checked) return;
+    if (!checkedNamed &&
+        !confirm('Isso mostra quem tirou quem neste link. Revelar mesmo assim?')) return;
+    showCheckedGraph(!checkedNamed);
+  });
+
+  $('check-link').addEventListener('input', e => {
+    const el = $('check-msg');
+    const text = e.target.value.trim();
+    el.classList.remove('ok', 'error');
+    checked = null;
+    $('check-result').classList.add('hidden');
+    if (!text) return showMsg(el, '');
+    const data = text.includes('#') ? text.slice(text.indexOf('#') + 1) : text;
+    try {
+      const g = AS.decodeGame(data);
+      const to = g.revealAll();
+      if (!to) throw new Error('invalid');
+      checked = chainsOf(to, g.names);
+      el.classList.add('ok');
+      showMsg(el, `✓ Link válido, com ${g.names.length} participantes: ${g.names.join(', ')}.`);
+      showCheckedGraph(false);
+      $('check-result').classList.remove('hidden');
+    } catch (err) {
+      el.classList.add('error');
+      showMsg(el, err.message === 'edit link'
+        ? 'Este é um link de edição, não um link de compartilhamento. Não envie aos participantes.'
+        : 'Link inválido: está incompleto ou foi alterado. Copie o link de compartilhamento de novo.');
+    }
+  });
+
+  $('back').addEventListener('click', () => {
+    $('results').classList.add('hidden');
+    $('editor').classList.remove('hidden');
+    render();
+  });
+
+  $('new-game').addEventListener('click', newGame);
+  $('new-game-editor').addEventListener('click', newGame);
+
+  // Opening another game link in this tab loads that game for editing.
+  window.addEventListener('hashchange', () => {
+    if (current && current.editLink && location.hash === new URL(current.editLink).hash) return;
+    location.reload();
+  });
+
+  const editing = loadFromHash();
+  render();
+  if (!editing && current && current.link) {
+    if (current.editLink) history.replaceState(null, '', new URL(current.editLink).hash);
+    showResults(current);
+  }
+})();
+</script>
+</body>
+</html>

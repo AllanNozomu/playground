@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Amigo Secreto</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="narrow">
+  <header class="brand">
+    <div class="gift">🎁</div>
+    <h1>Amigo Secreto</h1>
+    <p id="subtitle">Descubra quem você tirou</p>
+  </header>
+
+  <!-- No data in the link -->
+  <section id="no-data" class="card hidden">
+    <h2 id="no-data-title">Link incompleto</h2>
+    <p class="hint" id="no-data-text">Este link não contém um sorteio. Peça ao organizador o link (ou o QR code) do seu amigo secreto.</p>
+  </section>
+
+  <!-- Login -->
+  <section id="login" class="card hidden">
+    <form id="login-form" autocomplete="off">
+      <label for="who">Quem é você?</label>
+      <select id="who" required>
+        <option value="" disabled selected>Escolha seu nome…</option>
+      </select>
+
+      <label for="pwd">Sua senha (4 dígitos)</label>
+      <input id="pwd" class="pwd-input" type="password" inputmode="numeric" pattern="[0-9]{4}"
+             maxlength="4" placeholder="••••" required>
+
+      <button id="reveal-btn" class="primary big" type="submit">Revelar meu amigo secreto</button>
+      <div id="login-msg" class="msg error hidden"></div>
+    </form>
+  </section>
+
+  <!-- Result -->
+  <section id="result" class="card reveal hidden">
+    <div class="to"><span id="me"></span>, você vai presentear:</div>
+    <div class="name" id="target"></div>
+    <p class="note">Guarde segredo! 🤫</p>
+    <button id="hide-btn" class="big">Esconder</button>
+  </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let data = null;
+
+  function load() {
+    const hash = location.hash.replace(/^#/, '');
+    if (!hash) { $('no-data').classList.remove('hidden'); return; }
+    try {
+      data = AS.decodeGame(hash);
+    } catch (err) {
+      if (err.message === 'edit link') {
+        $('no-data-title').textContent = 'Link de edição';
+        $('no-data-text').textContent = 'Este é o link de edição do organizador, não o link do sorteio. Peça o link do sorteio ao organizador.';
+      }
+      $('no-data').classList.remove('hidden');
+      return;
+    }
+    const sel = $('who');
+    // Show names alphabetically, but keep the original index as value.
+    data.names
+      .map((name, i) => ({ name, i }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+      .forEach(({ name, i }) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+    $('login').classList.remove('hidden');
+  }
+
+  $('pwd').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+  });
+
+  $('login-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const msg = $('login-msg');
+    msg.classList.add('hidden');
+    const idx = $('who').value;
+    const pwd = $('pwd').value;
+    if (idx === '') { msg.textContent = 'Escolha seu nome.'; msg.classList.remove('hidden'); return; }
+    if (!/^\d{4}$/.test(pwd)) { msg.textContent = 'A senha tem 4 números.'; msg.classList.remove('hidden'); return; }
+
+    const i = Number(idx);
+    const r = data.unlock(i, pwd);
+
+    if (r === null || !(r in data.names)) {
+      msg.textContent = 'Senha incorreta para esse nome. Confira com o organizador.';
+      msg.classList.remove('hidden');
+      return;
+    }
+    $('me').textContent = data.names[i];
+    $('target').textContent = data.names[r];
+    $('login').classList.add('hidden');
+    $('result').classList.remove('hidden');
+  });
+
+  $('hide-btn').addEventListener('click', () => {
+    $('result').classList.add('hidden');
+    $('target').textContent = '';
+    $('pwd').value = '';
+    $('who').value = '';
+    $('login').classList.remove('hidden');
+  });
+
+  window.addEventListener('hashchange', () => location.reload());
+  load();
+})();
+</script>
+</body>
+</html>
