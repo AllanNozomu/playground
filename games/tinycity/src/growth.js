@@ -524,6 +524,7 @@ function placeSpecial(st, spec, n) {
         const gy = Math.max(pk.y - (y + h), y - (pk.y + pk.h), 0);
         score = -(gx + gy) * 6 - Math.hypot(cx - (pk.x + pk.w / 2 - 0.5), cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - houses * 0.1;
       }
+      else if (spec.replaces) score -= houses * 0.5;        // rather open land than knocking houses down
       score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
       if (score > bestScore) {
         bestScore = score;

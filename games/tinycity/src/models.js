@@ -1176,21 +1176,34 @@ function windmill(B, b) {
   }
 }
 
+// Cemetery of any size (2x2, 3x3, 7x3): walls with a gate at the front, a path
+// to the back (and a cross path on bigger ones), rows of graves, cypresses, and
+// on bigger ones a chapel and a few mausoleums.
 function cemetery(B, b) {
-  const v = b.v, wall = '#b9b2a6';
-  B.box('plain', 1.9, 0.08, 0.05, 0, 0, -0.93, wall);
-  B.box('plain', 0.05, 0.08, 1.9, -0.93, 0, 0, wall);
-  B.box('plain', 0.05, 0.08, 1.9, 0.93, 0, 0, wall);
+  const v = b.v, wall = '#b9b2a6', L = Math.max(b.w, b.h), D = Math.min(b.w, b.h);
+  const hx = L / 2 - 0.07, hz = D / 2 - 0.07, big = D >= 3;
+  B.box('plain', 2 * hx, 0.08, 0.05, 0, 0, -hz, wall);
   for (const s of [-1, 1]) {
-    B.box('plain', 0.75, 0.08, 0.05, s * 0.57, 0, 0.93, wall);
-    B.box('plain', 0.07, 0.2, 0.07, s * 0.17, 0, 0.93, '#a59d90');                // gate posts
+    B.box('plain', 0.05, 0.08, 2 * hz, s * hx, 0, 0, wall);
+    B.box('plain', hx - 0.17, 0.08, 0.05, s * (hx + 0.17) / 2, 0, hz, wall);
+    B.box('plain', 0.07, 0.22, 0.07, s * 0.17, 0, hz, '#a59d90');                  // gate posts
+    B.pyramid(0.05, 0.06, s * 0.17, 0.22, hz, '#a59d90');
   }
-  B.box('plain', 0.22, 0.014, 1.86, 0, 0, 0, '#d9cdb0');                         // path
+  B.box('plain', 0.22, 0.014, 2 * hz - 0.04, 0, 0, 0, '#d9cdb0');                  // main path
+  const crossZ = big ? -0.15 : null;
+  if (big) B.box('plain', 2 * hx - 0.04, 0.014, 0.18, 0, 0, crossZ, '#d9cdb0');     // cross path
+  const chapelZ = -hz + 0.35;
+  const tombs = big ? [[-L / 4, hz - 0.45], [L / 4, hz - 0.45], ...(L >= 7 ? [[-L * 0.38, -hz + 0.4], [L * 0.38, -hz + 0.4]] : [])] : [];
+  const free = (x, z) => !(big && Math.abs(x) < 0.45 && z < chapelZ + 0.35) &&
+    !tombs.some(([tx, tz]) => Math.abs(x - tx) < 0.25 && Math.abs(z - tz) < 0.25);
   let i = 0;
-  for (let z = -0.72; z <= 0.62; z += 0.26) {
-    for (const x of [-0.75, -0.53, -0.31, 0.31, 0.53, 0.75]) {
-      const h = (v >>> (i % 26)) & 7;
-      if (h === 0) { i++; continue; }                                             // an empty plot
+  for (let z = -hz + 0.22; z <= hz - 0.3; z += 0.26) {
+    if (crossZ !== null && Math.abs(z - crossZ) < 0.16) continue;
+    for (let x = -hx + 0.18; x <= hx - 0.15; x += 0.22) {
+      if (Math.abs(x) < 0.17 || !free(x, z)) continue;
+      const h = (Math.imul(v ^ Math.imul(i + 1, 2654435761), 40503) >>> 12) & 7;
+      i++;
+      if (h === 0) continue;                                                      // an empty plot
       const grey = pick(['#9ea3a8', '#b5b1aa', '#8a8f94', '#c4c0b8'], v, i % 27);
       if (h === 1) {
         B.box('plain', 0.025, 0.17, 0.025, x, 0, z, '#d8d4cc');                  // cross
@@ -1199,12 +1212,30 @@ function cemetery(B, b) {
         B.box('plain', 0.1, 0.08 + (h % 3) * 0.02, 0.03, x, 0, z, grey);           // headstone
       }
       B.box('plain', 0.1, 0.012, 0.14, x, 0, z + 0.09, '#6f9a4a');                // grave
-      i++;
     }
   }
-  for (const x of [-0.8, 0.8]) {
-    B.cyl(0.015, 0.02, 0.06, x, 0, -0.8, '#5a3c2a', 5);
-    B.pyramid(0.09, 0.5, x, 0.05, -0.8, '#2f5a3a', 6);                           // cypress
+  // Cypresses along the main path and the walls.
+  for (let z = -hz + 0.3; z < hz - 0.2; z += 0.55) {
+    if (crossZ !== null && Math.abs(z - crossZ) < 0.2) continue;
+    for (const s of [-1, 1]) {
+      B.cyl(0.015, 0.02, 0.06, s * 0.15, 0, z, '#5a3c2a', 5);
+      B.pyramid(0.07, 0.42, s * 0.15, 0.05, z, '#2f5a3a', 6);
+    }
+  }
+  if (!big) return;
+  // Chapel at the end of the main path.
+  B.box('wall', 0.5, 0.36, 0.42, 0, 0, chapelZ, '#ece6da', { cell: 0.2, floorH: 0.36 });
+  B.gable(0.42, 0.22, 0.54, 0, 0.36, chapelZ, '#5a4a45', Math.PI / 2);
+  B.box('plain', 0.12, 0.2, 0.012, 0, 0, chapelZ + 0.216, '#5a3e2b');
+  B.box('wall', 0.14, 0.75, 0.14, 0, 0, chapelZ + 0.24, '#ece6da', { cell: 0.14, floorH: 0.25 }); // bell tower
+  B.pyramid(0.12, 0.26, 0, 0.75, chapelZ + 0.24, '#5a4a45');
+  B.box('plain', 0.015, 0.1, 0.015, 0, 1.01, chapelZ + 0.24, '#d8b74a');
+  // Mausoleums: small temples.
+  for (const [tx, tz] of tombs) {
+    B.box('plain', 0.34, 0.04, 0.3, tx, 0, tz, '#cfc8ba');
+    B.box('plain', 0.26, 0.22, 0.22, tx, 0.04, tz, '#d8d2c6');
+    for (const s of [-1, 1]) B.cyl(0.015, 0.015, 0.22, tx + s * 0.11, 0.04, tz + 0.13, '#efeae0', 6);
+    B.gable(0.3, 0.1, 0.32, tx, 0.26, tz + 0.02, '#bdb5a6');
   }
 }
 

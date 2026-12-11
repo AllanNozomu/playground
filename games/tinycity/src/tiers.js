@@ -88,6 +88,9 @@ export const SPECIALS = [
   // Added later. Kept at the end so the landmarks above keep their placement.
   { kind: 'windmill',      at: 60,     w: 1, h: 1, place: 'edge' },
   { kind: 'cemetery',      at: 250,    w: 2, h: 2, place: 'edge', ground: 'lawn' },
+  // The cemetery grows and moves out to the edge of town as the city grows.
+  { kind: 'cemetery',      at: 15000,  w: 3, h: 3, place: 'edge', ground: 'lawn', big: true, replaces: 'cemetery' },
+  { kind: 'cemetery',      at: 120000, w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true, replaces: 'cemetery' },
   { kind: 'playground',    at: 300,    w: 1, h: 1, place: 'mid', ground: 'lawn' },
   { kind: 'watertower',    at: 400,    w: 1, h: 1, place: 'mid' },
   { kind: 'library',       at: 900,    w: 1, h: 1, place: 'center' },
