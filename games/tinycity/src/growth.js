@@ -134,13 +134,13 @@ function createWorld(seedText) {
       if (!st.reserved[t]) st.reserved[t] = RESERVED_HIGHWAY;
     }
   }
-  // The airport site: two by two blocks (7x7, like the central park) kept free out
-  // beyond the edge of town, on the city side of the power line and the highway.
-  // The airport grows inside it in three stages and never moves.
+  // The airport site: 7 x 11 tiles (two blocks by three) kept free out beyond the
+  // edge of town, on the city side of the power line and the highway. The airport
+  // grows inside it in three stages (7x3, 7x7, 7x11) and never moves.
   st.airport = pickAirportSite(st);
   if (st.airport) {
     const { x0, y0 } = st.airport;
-    for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) st.reserved[idx(x0 + dx, y0 + dy)] = RESERVED_AIRPORT;
+    for (let dy = 0; dy < st.airport.h; dy++) for (let dx = 0; dx < st.airport.w; dx++) st.reserved[idx(x0 + dx, y0 + dy)] = RESERVED_AIRPORT;
   }
   // The central park: two by two blocks on the main street, a village green at first.
   st.park = { x: C + 1, y: C + 1, w: 7, h: 7 };
@@ -497,6 +497,7 @@ function placeSpecial(st, spec, n) {
   if (spec.rail) return placeStation(st, spec, n);
   if (spec.airport) return placeAirport(st, spec);
   if (spec.dockGrow) return growDock(st, spec);
+  if (spec.terminal) return placeTerminal(st, spec, n);
   if (spec.reserved) {
     const { x, y, w, h } = st.park;
     // Placed first: addBuilding clears the trees on its footprint.
@@ -523,7 +524,7 @@ function placeSpecial(st, spec, n) {
     : null;
   const byPark = spec.place === 'park';                 // grows next to the central park
   const byPower = spec.place === 'power';               // on the power line, just outside town
-  const clearsSuburbs = !NOT_LANDMARK.has(spec.kind);   // landmarks may clear houses outside downtown
+  const clearsSuburbs = !NOT_LANDMARK.has(spec.kind) || spec.clears; // landmarks may clear houses outside downtown
   const want = target || byPark ? 0 : byPower ? reach(st.pop) + 4 : DIST_PREF[spec.place](st);
   const pk = st.park;
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
@@ -587,14 +588,18 @@ function placeSpecial(st, spec, n) {
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
       if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : 1); // rather open land than knocking houses down
-      if (spec.spread === 'rec') {                          // among the homes, well apart from other parks and fields
-        let gap = 20;
+      let recGap = 20;                                      // parks and fields: never in the industrial
+      if (REC.has(spec.kind)) {                             // quarter, never close to one another
+        if (inIndustrialZone(st, cx, cy)) continue;
         for (const o of st.buildings) {
           if (!REC.has(o.kind)) continue;
           const gx = Math.max(o.x - (x + w), x - (o.x + o.w), 0), gy = Math.max(o.y - (y + h), y - (o.y + o.h), 0);
-          gap = Math.min(gap, Math.max(gx, gy));
+          recGap = Math.min(recGap, Math.max(gx, gy));
         }
-        if (gap < REC_GAP) continue;                        // never close to another one
+        if (recGap < REC_GAP) continue;
+      }
+      if (spec.spread === 'rec') {                          // among the homes, well apart from other parks and fields
+        const gap = recGap;
         score = gap * 1.5 - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 1.5 - (d < R * 0.5 ? 4 : 0);
       } else if (spec.spread) {                             // as far as it can get from the others, within town
         let near = 40;
@@ -702,31 +707,37 @@ function buildRail(st) {
   return true;
 }
 
-// The airport site: the top-left tile (x0, y0) of a 7x7 square between lattice
-// lines, and f, the direction (in lattice steps) from its front towards the centre.
+// The airport site: 7 tiles wide and AIRPORT_DEPTH deep (towards the centre),
+// top-left tile (x0, y0), size w x h, and f, the direction (in lattice steps)
+// from its front towards the centre.
+const AIRPORT_DEPTH = 11;
 function pickAirportSite(st) {
   const alongH = st.railAxis === 'h';
   let best = null, bestScore = -Infinity;
-  for (let j0 = 1; j0 + 3 < NI; j0++) for (let i0 = 1; i0 + 3 < NI; i0++) {
-    const x0 = i0 * S + 1, y0 = j0 * S + 1, cx = x0 + 3, cy = y0 + 3, d = distC(cx, cy);
-    if (d < 38 || d > 48) continue;
-    const across = alongH ? [y0 - 1, y0 + 7] : [x0 - 1, x0 + 7];                  // across the railway
-    const along = alongH ? [x0 - 1, x0 + 7] : [y0 - 1, y0 + 7];
-    if (across[1] >= st.powerLine - 1) continue;                                   // beyond the power line
-    if (across[0] <= st.railLine + 1 && across[1] >= st.railLine - 1) continue;  // on the railway
-    if (st.hwLine > C ? along[1] >= st.hwLine - 1 : along[0] <= st.hwLine + 2) continue; // beyond the highway
-    let ok = true;
-    for (let y = y0 - 1; y <= y0 + 7 && ok; y++) for (let x = x0 - 1; x <= x0 + 7; x++) {
-      const t = idx(x, y);
-      if (st.water[t] || (st.reserved[t] && !onLattice(x, y))) { ok = false; break; }
+  for (const deepY of [true, false]) {
+    const w = deepY ? 7 : AIRPORT_DEPTH, h = deepY ? AIRPORT_DEPTH : 7;
+    for (let j0 = 1; j0 * S + h + 1 < N; j0++) for (let i0 = 1; i0 * S + w + 1 < N; i0++) {
+      const x0 = i0 * S + 1, y0 = j0 * S + 1, cx = x0 + (w - 1) / 2, cy = y0 + (h - 1) / 2, d = distC(cx, cy);
+      if (d < 40 || d > 52) continue;
+      if ((Math.abs(cy - C) >= Math.abs(cx - C)) !== deepY) continue;         // deep side points at the centre
+      const across = alongH ? [y0 - 1, y0 + h] : [x0 - 1, x0 + w];               // across the railway
+      const along = alongH ? [x0 - 1, x0 + w] : [y0 - 1, y0 + h];
+      if (across[1] >= st.powerLine - 1) continue;                               // beyond the power line
+      if (across[0] <= st.railLine + 1 && across[1] >= st.railLine - 1) continue; // on the railway
+      if (st.hwLine > C ? along[1] >= st.hwLine - 1 : along[0] <= st.hwLine + 2) continue; // beyond the highway
+      let ok = true;
+      for (let y = y0 - 1; y <= y0 + h && ok; y++) for (let x = x0 - 1; x <= x0 + w; x++) {
+        const t = idx(x, y);
+        if (st.water[t] || (st.reserved[t] && !onLattice(x, y))) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const score = -Math.abs(d - 46) + hash01(i0, j0, st.seed + 77) * 3;
+      if (score > bestScore) { bestScore = score; best = { x0, y0, w, h }; }
     }
-    if (!ok) continue;
-    const score = -Math.abs(d - 42) + hash01(i0, j0, st.seed + 77) * 3;
-    if (score > bestScore) { bestScore = score; best = { x0, y0 }; }
   }
   if (!best) return null;
-  const dx = C - (best.x0 + 3), dy = C - (best.y0 + 3);
-  best.f = Math.abs(dy) >= Math.abs(dx) ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
+  const dx = C - (best.x0 + (best.w - 1) / 2), dy = C - (best.y0 + (best.h - 1) / 2);
+  best.f = best.h > best.w ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
   return best;
 }
 
@@ -737,9 +748,9 @@ function placeAirport(st, spec) {
   if (!A) return true;
   const hs = spec.h, [fx, fy] = A.f;
   let x = A.x0, y = A.y0, w = 7, h = hs, rot = 0;
-  if (fy < 0) { y = A.y0 + 7 - hs; rot = 2; }
+  if (fy < 0) { y = A.y0 + AIRPORT_DEPTH - hs; rot = 2; }
   else if (fx > 0) { w = hs; h = 7; rot = 1; }
-  else if (fx < 0) { w = hs; h = 7; x = A.x0 + 7 - hs; rot = 3; }
+  else if (fx < 0) { w = hs; h = 7; x = A.x0 + AIRPORT_DEPTH - hs; rot = 3; }
   if (st.buildings.some((b) => b.kind === 'airport' && b.w * b.h >= w * h)) return true;
   const popBefore = st.pop, first = !st.buildings.some((o) => o.kind === 'airport');
   demolishFor(st, 'airport', x, y, w, h);
@@ -765,11 +776,11 @@ function airportRoad(st) {
   });
   let i, j;
   if (fx === 0) {
-    j = fy > 0 ? j0 + 2 : j0;
+    j = fy > 0 ? j0 + (AIRPORT_DEPTH + 1) / S : j0;
     for (let k = 0; k < 2; k++) if (!edgeLevel(st, 'h', i0 + k, j) && free('h', i0 + k, j)) buildEdge(st, 'h', i0 + k, j, R_PAVED);
     i = i0 + 1;
   } else {
-    i = fx > 0 ? i0 + 2 : i0;
+    i = fx > 0 ? i0 + (AIRPORT_DEPTH + 1) / S : i0;
     for (let k = 0; k < 2; k++) if (!edgeLevel(st, 'v', i, j0 + k) && free('v', i, j0 + k)) buildEdge(st, 'v', i, j0 + k, R_PAVED);
     j = j0 + 1;
   }
@@ -785,6 +796,44 @@ function airportRoad(st) {
     if (reached) return;
     i = ni; j = nj;
   }
+}
+
+// The rail terminal: 7 tiles along the railway by the 3 tiles of its block row,
+// at one end of the line (by the edge of the map). It clears what stands there
+// outside downtown (houses, farms, small industry, streets), keeping the homes.
+function placeTerminal(st, spec, n) {
+  if (st.railLo > 0 || st.railHi < N) return false;                       // wait for the line to be finished
+  const alongH = st.railAxis === 'h';
+  let best = null;
+  for (const a0 of [1, N - 8]) {
+    const [x, y, w, h] = alongH ? [a0, st.railLine - 1, 7, 3] : [st.railLine - 1, a0, 3, 7];
+    let ok = true, cost = 0;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+      const t = idx(x + dx, y + dy), o = st.owner[t];
+      if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && st.reserved[t] !== RESERVED_RAIL)) { ok = false; break; }
+      if (o >= 0) {
+        const k = st.buildings[o].kind;
+        if (!['house', 'farm', 'industry', 'big'].includes(k)) { ok = false; break; }
+        cost++;
+      }
+      if (st.road[t]) cost += 0.5;
+    }
+    if (ok && (!best || cost < best.cost)) best = { x, y, w, h, cost };
+  }
+  if (!best) return false;
+  const { x, y, w, h } = best;
+  const popBefore = st.pop, rehoused = demolishFor(st, '-', x, y, w, h);
+  clearStreets(st, x, y, w, h);
+  const towardsCentre = st.railLine < C;
+  const rot = alongH ? (towardsCentre ? 0 : 2) : (towardsCentre ? 1 : 3);
+  const b = {
+    id: 0, kind: 'railterminal', x, y, w, h, floors: 1, rot,
+    d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5), v: hash01(x, y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
+  };
+  if (rehoused) b.rehoused = rehoused;
+  addBuilding(st, b);
+  b.builtAt = popBefore;
+  return true;
 }
 
 // The dockyard: its first, 2x2 stage takes the middle of the waterfront of a 4x3
@@ -1127,7 +1176,7 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

@@ -67,7 +67,7 @@ export const SPECIALS = [
   { kind: 'mall',        at: 7000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true }, // may span an unbuilt road line
   { kind: 'park',        at: 8000,   w: 2, h: 2, place: 'mid', ground: 'park', spread: 'rec', replaces: 'rec-none' },
   // The dockyard opens 2x2 on a reserved 4x3 riverside site and later fills it (3x4).
-  { kind: 'port',        at: 9000,   w: 4, h: 3, place: 'mid', water: true, dock: true, big: true, rotatable: true },
+  { kind: 'port',        at: 9000,   w: 7, h: 3, place: 'mid', water: true, dock: true, big: true, rotatable: true },
   { kind: 'port',        at: 70000,  w: 4, h: 3, dockGrow: true },
   { kind: 'firestation', at: 12000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'hospital',    at: 13000,  w: 2, h: 2, place: 'mid' },
@@ -75,8 +75,8 @@ export const SPECIALS = [
   { kind: 'bigpark',     at: 20000,  w: 3, h: 3, place: 'mid', ground: 'park', trees: 'corners', spread: 'rec', replaces: 'rec-none' },
   // The airport grows in its reserved 7x7 site: airfield, airport, international airport.
   { kind: 'airport',     at: 24000,  w: 7, h: 3, airport: true, big: true },
-  { kind: 'airport',     at: 120000, w: 7, h: 5, airport: true, big: true },
-  { kind: 'airport',     at: 350000, w: 7, h: 7, airport: true, big: true },
+  { kind: 'airport',     at: 120000, w: 7, h: 7, airport: true, big: true },
+  { kind: 'airport',     at: 350000, w: 7, h: 11, airport: true, big: true },
   { kind: 'stadium',     at: 28000,  w: 3, h: 3, place: 'edge' },
   { kind: 'stadium',     at: 200000, w: 3, h: 3, place: 'edge' },
   { kind: 'tvtower',     at: 32000,  w: 1, h: 1, place: 'center' },
@@ -90,6 +90,7 @@ export const SPECIALS = [
   { kind: 'skyspire',     at: 400000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'university',  at: 70000,  w: 3, h: 3, place: 'mid', ground: 'lawn' },
   { kind: 'mall',        at: 90000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true }, // mega mall
+  { kind: 'mall',        at: 300000, w: 7, h: 7, place: 'mid', ground: 'plaza', big: true }, // shopping centre
   { kind: 'firestation', at: 120000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'police',      at: 150000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'hospital',    at: 250000, w: 2, h: 2, place: 'mid' },
@@ -133,17 +134,20 @@ export const SPECIALS = [
   // Two big parks the size of the central park (7x7), one of each per city.
   { kind: 'forestpark',    at: 30000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
   { kind: 'botanicgarden', at: 60000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
-  { kind: 'windfarm',      at: 100000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
-  // Space launch site and observatory: at the same time, at two ends of the industrial quarter.
-  { kind: 'launchsite',    at: 400000, w: 7, h: 3, place: 'industry', angle: 0.35, ground: 'lawn', big: true, rotatable: true, faceRoad: true },
-  { kind: 'observatory',   at: 400000, w: 7, h: 3, place: 'industry', angle: -0.35, ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  { kind: 'railterminal',  at: 250000, terminal: true },
+  // One or two major factories in the industrial quarter (not landmarks).
+  { kind: 'carplant',        at: 120000, w: 7, h: 3, place: 'industry', angle: 0.1, big: true, rotatable: true, faceRoad: true, clears: true },
+  { kind: 'aircraftfactory', at: 300000, w: 7, h: 3, place: 'industry', angle: -0.1, big: true, rotatable: true, faceRoad: true, clears: true },
+  // Space launch site and observatory: at the same time, side by side in the industrial quarter.
+  { kind: 'launchsite',    at: 400000, w: 7, h: 7, place: 'industry', angle: 0.12, ground: 'lawn', big: true },
+  { kind: 'observatory',   at: 400000, w: 7, h: 7, place: 'industry', angle: -0.12, ground: 'lawn', big: true },
   { kind: 'lakepark',      at: 90000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
   { kind: 'circus',        at: 10000,  w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'club',          at: 20000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
   { kind: 'karttrack',     at: 50000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
-  { kind: 'bigstadium',    at: 150000, w: 7, h: 3, place: 'edge', big: true, rotatable: true, faceRoad: true },
+  { kind: 'bigstadium',    at: 150000, w: 7, h: 7, place: 'edge', big: true },
   { kind: 'circuit',       at: 250000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
-  { kind: 'waterpark',     at: 120000, w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
+  { kind: 'waterpark',     at: 120000, w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
   // Sports fields: common, so not in the landmarks list.
   { kind: 'soccer',        at: 1500,   w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true, spread: 'rec', replaces: 'rec-none' },
   { kind: 'baseball',      at: 3000,   w: 2, h: 2, place: 'mid', ground: 'lawn', spread: 'rec', replaces: 'rec-none' },

@@ -22,11 +22,11 @@ const LANDMARK_NAMES = {
   bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
-  parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', botanicgarden: 'Botanical garden', windfarm: 'Wind farm', launchsite: 'Space launch site', observatory: 'Space observatory', circus: 'Circus',
+  parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', botanicgarden: 'Botanical garden', railterminal: 'Rail terminal', launchsite: 'Space launch site', observatory: 'Space observatory', circus: 'Circus',
 };
 const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
-const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour' }; // by lot area
-const AIRPORT_NAMES = { 21: 'Airfield', 35: 'Airport', 49: 'International airport' }; // by lot area
+const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour', 21: 'Harbour' }; // by lot area
+const AIRPORT_NAMES = { 21: 'Airfield', 35: 'Airport', 49: 'Airport', 77: 'International airport' }; // by lot area
 const landmarkName = (b) => b.kind === 'townhall' ? TOWNHALL_NAMES[b.w * b.h]
   : b.kind === 'airport' ? AIRPORT_NAMES[b.w * b.h]
   : b.kind === 'port' ? PORT_NAMES[b.w * b.h]
