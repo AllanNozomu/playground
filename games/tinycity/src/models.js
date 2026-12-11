@@ -1980,32 +1980,51 @@ function baseball(B, b) {
   B.box('plain', 0.025, 0.05, 0.025, 0.05, 0.014, hz + 0.02, '#f4f4f4');           // batter
 }
 
-// Bus station on 2x2 tiles: waiting hall at the back, a canopy over three bays, buses.
+// Bus station on 3x3 tiles: a terminal hall along the back, a long platform
+// under a sawtooth canopy, five bus bays (front, buses nose-in), a taxi rank
+// and an entrance plaza at the side.
 function busstation(B, b) {
   const v = b.v;
-  B.box('plain', 1.9, 0.012, 1.0, 0, 0, 0.45, '#5a5f66');                        // bus apron
-  B.box('wall', 1.7, FLOOR_H * 1.3, 0.55, 0, 0, -0.65, '#e4ddd0', { cell: 0.3, floorH: FLOOR_H * 1.3 });
-  B.box('glass', 1.2, FLOOR_H * 1.1, 0.04, 0, 0, -0.36, '#cfe6f2', { cell: 0.25, floorH: FLOOR_H * 1.1 });
-  B.box('plain', 1.76, 0.05, 0.6, 0, FLOOR_H * 1.3, -0.65, '#8a8f94');
-  B.box('plain', 0.5, 0.12, 0.03, 0, FLOOR_H * 1.3 + 0.05, -0.34, '#2f6db5');      // "BUS" sign
-  B.box('plain', 0.32, 0.05, 0.035, 0, FLOOR_H * 1.3 + 0.08, -0.33, '#f2f2ee');
-  // Platform and canopy.
-  B.box('plain', 1.8, 0.05, 0.16, 0, 0, -0.26, '#cbc4b6');
-  for (const x of [-0.85, -0.28, 0.28, 0.85]) B.box('plain', 0.03, 0.42, 0.03, x, 0.05, -0.24, '#5d6b78');
-  B.box('plain', 1.86, 0.03, 0.5, 0, 0.47, -0.05, pick(['#3a78c2', '#2e8b57', '#d9433a'], v));
-  // Buses nose-in at three bays, one bay sometimes empty.
-  const cols = ['#f2c43d', '#d9433a', '#3a78c2', '#2e8b57', '#f08a3c'];
-  for (let k = 0; k < 3; k++) {
-    if (k === 2 && (v & 1)) continue;
-    const x = -0.57 + k * 0.57, c = pick(cols, v, k * 4 + 1);
-    B.box('plain', 0.24, 0.2, 0.62, x, 0.03, 0.2, c);                               // body
-    B.box('plain', 0.245, 0.06, 0.56, x, 0.14, 0.22, '#2b3440');                    // window band
-    B.box('plain', 0.22, 0.02, 0.58, x, 0.23, 0.2, '#f2f2ee');                     // roof
-    for (const z of [0.0, 0.4]) for (const s of [-1, 1]) B.box('plain', 0.03, 0.06, 0.08, x + s * 0.12, 0, z, '#222');
+  B.box('plain', 2.9, 0.012, 1.55, 0, 0, 0.62, '#5a5f66');                       // bus apron
+  B.box('wall', 2.6, FLOOR_H * 2, 0.75, -0.1, 0, -1.0, '#e4ddd0', { cell: 0.3 });  // terminal hall
+  B.box('glass', 1.6, FLOOR_H * 1.5, 0.04, -0.1, 0, -0.61, '#cfe6f2', { cell: 0.25, floorH: FLOOR_H * 1.5 });
+  B.box('plain', 2.66, 0.06, 0.81, -0.1, FLOOR_H * 2, -1.0, '#8a8f94');
+  B.box('plain', 0.8, 0.16, 0.03, -0.1, FLOOR_H * 2 + 0.06, -0.6, '#2f6db5');        // sign
+  B.box('plain', 0.5, 0.06, 0.035, -0.1, FLOOR_H * 2 + 0.11, -0.585, '#f2f2ee');
+  B.box('plain', 0.4, 0.5, 0.4, 1.2, 0, -1.1, '#d8d0c2');                              // clock tower
+  B.box('plain', 0.44, 0.05, 0.44, 1.2, 0.5, -1.1, '#8a8f94');
+  B.add('plain', new THREE.CircleGeometry(0.1, 14), '#f4f1ea', 1.2, 0.38, -0.895);
+  // Platform with a sawtooth canopy.
+  B.box('plain', 2.7, 0.05, 0.28, -0.1, 0, -0.42, '#cbc4b6');
+  const roofCol = pick(['#3a78c2', '#2e8b57', '#d9433a'], v);
+  for (let k = 0; k < 5; k++) {
+    const x = -1.18 + k * 0.54;
+    B.box('plain', 0.03, 0.46, 0.03, x, 0.05, -0.32, '#5d6b78');
+    B.gable(0.54, 0.1, 0.62, x, 0.51, -0.2, roofCol);
+    B.box('plain', 0.2, 0.025, 0.06, x, 0.07, -0.48, '#8a6a48');                       // bench
   }
-  for (let k = 0; k < 4; k++) B.box('plain', 0.012, 0.004, 0.7, -0.855 + k * 0.57, 0.012, 0.25, '#f2f2ee'); // bay lines
-  B.cyl(0.012, 0.012, 0.4, 0.88, 0.012, 0.85, '#5d6b78', 6);                       // bus stop sign
-  B.box('plain', 0.12, 0.12, 0.02, 0.88, 0.4, 0.85, '#2f6db5');
+  // Five bays with buses nose-in.
+  const cols = ['#f2c43d', '#d9433a', '#3a78c2', '#2e8b57', '#f08a3c'];
+  for (let k = 0; k < 5; k++) {
+    const x = -1.18 + k * 0.54;
+    B.box('plain', 0.012, 0.004, 0.75, x - 0.27, 0.012, 0.15, '#f2f2ee');            // bay lines
+    if (((v >>> k) & 3) === 0) continue;                                            // an empty bay
+    const c = pick(cols, v, k * 4 + 1);
+    B.box('plain', 0.26, 0.21, 0.68, x, 0.03, 0.12, c);
+    B.box('plain', 0.265, 0.06, 0.62, x, 0.15, 0.14, '#2b3440');
+    B.box('plain', 0.24, 0.02, 0.64, x, 0.24, 0.12, '#f2f2ee');
+    for (const z of [-0.1, 0.34]) for (const s of [-1, 1]) B.box('plain', 0.03, 0.06, 0.08, x + s * 0.13, 0, z, '#222');
+  }
+  B.box('plain', 0.012, 0.004, 0.75, 1.52 - 0.27, 0.012, 0.15, '#f2f2ee');
+  for (let k = 0; k < 7; k++) B.box('plain', 0.14, 0.004, 0.025, -1.3 + k * 0.4, 0.012, 0.85, '#f2f2ee'); // lane dashes
+  // Taxi rank and entrance plaza on the right.
+  B.box('plain', 0.3, 0.014, 1.2, 1.32, 0, 0.55, '#cfcbc3');
+  for (const z of [0.25, 0.55, 0.85]) {
+    B.box('plain', 0.13, 0.06, 0.24, 1.32, 0.014, z, '#f2c43d');
+    B.box('plain', 0.11, 0.05, 0.12, 1.32, 0.074, z, '#2b3440');
+  }
+  B.cyl(0.012, 0.012, 0.4, 1.2, 0.012, 1.3, '#5d6b78', 6);                             // bus stop sign
+  B.box('plain', 0.14, 0.14, 0.02, 1.2, 0.4, 1.3, '#2f6db5');
 }
 
 // Floors decide the building type: cottage -> block -> apartment -> tower.
