@@ -46,6 +46,7 @@ h1, .tier, input#pop, .step, dd { font-family: 'Baloo 2', Nunito, system-ui, san
   display: grid; place-items: center; cursor: pointer;
 }
 .tool:hover { background: #e1ecf5; }
+.tool[aria-pressed="false"] { opacity: 0.45; }
 .tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .compass {
   width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center;
@@ -119,7 +120,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #2f7fd1; outline-
 @media (max-width: 600px) {
   .title { top: 12px; left: 14px; }
   .blurb { display: none; }
-  .tools { top: 12px; right: 10px; grid-template-columns: repeat(5, auto); padding: 6px; }
+  .tools { top: 12px; right: 10px; grid-template-columns: repeat(6, auto); padding: 6px; }
   .panel { bottom: 10px; padding: 12px 12px 10px; }
   .stats dd { font-size: 17px; }
   .title { top: 76px; }

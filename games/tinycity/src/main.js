@@ -96,6 +96,10 @@ $('rotL').addEventListener('click', () => rotate(-1));
 $('rotR').addEventListener('click', () => rotate(1));
 $('zoomIn').addEventListener('click', () => view.zoomBy(1.25));
 $('zoomOut').addEventListener('click', () => view.zoomBy(0.8));
+$('shadows').addEventListener('click', (e) => {
+  view.setShadows(!view.shadows);
+  e.currentTarget.setAttribute('aria-pressed', String(view.shadows));
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;

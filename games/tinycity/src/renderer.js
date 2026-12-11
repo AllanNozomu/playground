@@ -76,6 +76,7 @@ export class CityView {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
     this.renderer.shadowMap.enabled = true;
+    this.shadows = true;
     // The sun never moves, so shadows are only redrawn when the city changes.
     this.renderer.shadowMap.autoUpdate = false;
     this.needsRender = true;   // camera moved: redraw the view
@@ -113,6 +114,7 @@ export class CityView {
     const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
     sun.position.set(-60, 110, 45);
     sun.castShadow = true;
+    this.sun = sun;
     sun.shadow.mapSize.set(2048, 2048);
     const s = sun.shadow.camera;
     s.left = s.bottom = -N * 0.72; s.right = s.top = N * 0.72; s.near = 1; s.far = 320;
@@ -157,6 +159,23 @@ export class CityView {
     }
     this.animGroup = new THREE.Group();
     this.scene.add(this.animGroup);
+  }
+
+  // Turns shadows on or off. Off frees the shadow map's GPU memory and skips the
+  // extra shadow pass; three.js rebuilds the map when they come back on.
+  setShadows(on) {
+    this.shadows = on;
+    this.renderer.shadowMap.enabled = on;
+    this.sun.castShadow = on;
+    if (!on) {
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+    // Shadow code is compiled into the shaders, so every material needs rebuilding.
+    const mats = new Set(Object.values(this.mats));
+    this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m) mats.add(m); });
+    for (const m of mats) m.needsUpdate = true;
+    this.sceneChanged = true;
   }
 
   // ------------------------------------------------------------ camera & input
