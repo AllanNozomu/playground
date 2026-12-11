@@ -184,6 +184,27 @@ export const SPECIALS = [
   }
 }
 
+// Map types (plains, desert, snow, beach): buildings only some maps have, and
+// ones that make no sense on some. Added last, so plains maps grow as before.
+for (const sp of SPECIALS) {
+  if (sp.kind === 'forestpark') sp.not = ['desert'];
+  if (sp.kind === 'waterpark') sp.not = ['snow'];
+}
+SPECIALS.push(
+  // Desert: nodding-donkey oil pumps spread over the outskirts, and an oil refinery.
+  ...[800, 2500, 6000, 12000, 25000, 45000, 70000, 100000, 150000, 220000, 300000, 420000, 600000]
+    .map((at) => ({ kind: 'pumpjack', at, w: 1, h: 1, place: 'edge', spread: true, only: ['desert'] })),
+  { kind: 'oilrefinery', at: 120000, w: 7, h: 7, place: 'industry', angle: 0.5, big: true, ground: 'plaza', only: ['desert'] },
+  // Snow: a ski resort on the edge of town.
+  { kind: 'skiresort',   at: 50000,  w: 7, h: 7, place: 'edge', big: true, ground: 'lawn', only: ['snow'] },
+  // Beach: oil platforms out at sea, a marina and a seaport on the coast.
+  { kind: 'oilrig',      at: 20000,  w: 2, h: 2, offshore: true, only: ['beach'] },
+  { kind: 'oilrig',      at: 150000, w: 2, h: 2, offshore: true, only: ['beach'] },
+  { kind: 'oilrig',      at: 450000, w: 2, h: 2, offshore: true, only: ['beach'] },
+  { kind: 'marina',      at: 12000,  w: 3, h: 3, place: 'mid', water: true, sea: true, big: true, only: ['beach'] },
+  { kind: 'seaport',     at: 80000,  w: 7, h: 3, place: 'mid', water: true, sea: true, big: true, rotatable: true, only: ['beach'] },
+);
+
 // People housed per building.
 export function capacity(b) {
   if (b.kind === 'farm') return 5;

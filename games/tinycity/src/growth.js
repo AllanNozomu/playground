@@ -22,6 +22,9 @@ export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
 export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4;
 const RAIL_AT = 1500;          // population at which the railway starts being built
 const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4, RESERVED_AIRPORT = 5, RESERVED_DOCK = 6;
+const RESERVED_SEA = 7, RESERVED_BEACH = 8;
+export const BIOMES = ['plains', 'desert', 'snow', 'beach'];
+const SEA_DEPTH = 17;          // beach maps: tiles of sea along one edge
 const HIGHWAY_AT = 100000;     // population at which the highway starts being built
 const POWER_AT = 45000;        // population at which the power line starts being built
 const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
@@ -37,11 +40,13 @@ const onLattice = (x, y) => x % S === 0 || y % S === 0; // reserved for future r
 
 // ---------------------------------------------------------------- world setup
 
-function createWorld(seedText) {
+function createWorld(seedText, biome = 'plains') {
   const seed = hashString(String(seedText));
   const st = {
-    seed, step: 0, pop: 0, prevPop: -1, rng: (seed ^ 0x9e3779b9) >>> 0,
+    biome, seed, step: 0, pop: 0, prevPop: -1, rng: (seed ^ 0x9e3779b9) >>> 0,
     water: new Uint8Array(N * N),
+    sea: new Uint8Array(N * N),     // beach maps: the sea (part of water); never changes after setup
+    beach: new Uint8Array(N * N),   // beach maps: the sand along the sea
     road: new Uint8Array(N * N),
     ground: new Uint8Array(N * N),
     crop: new Uint8Array(N * N),
@@ -82,18 +87,27 @@ function createWorld(seedText) {
       st.water[idx(x, y)] = 1;
     }
   }
+  // Beach maps: the sea along the edge the river runs out to, with a wavy coast.
+  if (biome === 'beach') {
+    st.seaSide = hash01(seed, 12) < 0.5 ? -1 : 1;
+    const ph = hash01(seed, 13) * 10;
+    for (let a = 0; a < N; a++) {
+      const depth = SEA_DEPTH + Math.round(1.6 * Math.sin(a * 0.07 + ph) + Math.sin(a * 0.19 + ph * 2));
+      for (let k = 0; k < depth; k++) {
+        const b = st.seaSide > 0 ? N - 1 - k : k;
+        const [x, y] = vertical ? [a, b] : [b, a];
+        st.water[idx(x, y)] = 1;
+        st.sea[idx(x, y)] = 1;
+      }
+    }
+    st.seaVertical = vertical;                                  // the coast runs along x when the river is vertical
+  }
   // Smooth the banks: where the river steps sideways, the land tile in the inner
   // corner (water on two adjacent sides only) becomes half water, cut diagonally,
   // so the steps join up into a slanting bank. Nothing is built there.
-  const wet = (x, y) => inside(x, y) && st.water[idx(x, y)] === 1;
-  const shore = [];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (st.water[idx(x, y)]) continue;
-    const n = wet(x, y - 1), e = wet(x + 1, y), s = wet(x, y + 1), w = wet(x - 1, y);
-    if (n + e + s + w === 2 && n !== s) shore.push(idx(x, y));
-  }
-  for (const t of shore) st.water[t] = 2;
+  smoothShore(st);
 
+  if (biome === 'beach') markBeach(st);
   // Woods from value noise, kept away from the founding crossroads.
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const t = idx(x, y);
@@ -132,12 +146,14 @@ function createWorld(seedText) {
       const t = idx(x, y);
       if (onLattice(x, y) && hwCrossing(st, a)) continue;
       if (!st.reserved[t]) st.reserved[t] = RESERVED_HIGHWAY;
+      else if (st.reserved[t] === RESERVED_BEACH) st.reserved[t] = RESERVED_HIGHWAY;
     }
   }
   // The airport site: 7 x 11 tiles (two blocks by three) kept free out beyond the
   // edge of town, on the city side of the power line and the highway. The airport
   // grows inside it in three stages (7x3, 7x7, 7x11) and never moves.
-  st.airport = pickAirportSite(st);
+  st.airport = biome === 'beach' ? pickSeaAirport(st) || pickAirportSite(st) : pickAirportSite(st);
+  if (st.airport?.sea) smoothShore(st);
   if (st.airport) {
     const { x0, y0 } = st.airport;
     for (let dy = 0; dy < st.airport.h; dy++) for (let dx = 0; dx < st.airport.w; dx++) st.reserved[idx(x0 + dx, y0 + dy)] = RESERVED_AIRPORT;
@@ -486,14 +502,20 @@ function tryUpgrade(st, rng, tier, force) {
 }
 
 const REC_GAP = 5;            // clear tiles between neighbourhood parks and fields
-const REC = new Set(['park', 'playground', 'soccer', 'tennis', 'baseball', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden']);
+const REC = new Set(['park', 'playground', 'soccer', 'tennis', 'icerink', 'baseball', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden']);
 const DIST_PREF = {
   center: () => 0,
   mid: (st) => coreRadius(st.pop) * 0.8 + 3,
   edge: (st) => reach(st.pop) + 3,
 };
 
+// Some buildings are swapped for a local kind on other map types.
+const SWAP = { snow: { tennis: 'icerink' } };
+
 function placeSpecial(st, spec, n) {
+  const sw = SWAP[st.biome]?.[spec.kind];
+  if (sw) spec = { ...spec, kind: sw };
+  if (spec.offshore) return placeOffshore(st, spec, n);
   if (spec.rail) return placeStation(st, spec, n);
   if (spec.airport) return placeAirport(st, spec);
   if (spec.dockGrow) return growDock(st, spec);
@@ -563,7 +585,8 @@ function placeSpecial(st, spec, n) {
         const street = st.road[t] && spec.big && (clearsSuburbs || spec.grows) && between && !st.rail[t] && !st.highway[t] && !st.power[t] &&
           (distC(X, Y) > R || prev);
         if (street && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; }
-        if (st.water[t] || st.road[t] || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
+        const sand = spec.sea && st.reserved[t] === RESERVED_BEACH;              // a seaside building may use the beach
+        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
         if (st.owner[t] >= 0) {
           // A replacement may clear small houses and the building it replaces; any
           // landmark may clear small houses and farms outside downtown.
@@ -591,7 +614,7 @@ function placeSpecial(st, spec, n) {
           if (!inside(sx, sy)) continue;
           const t = idx(sx, sy);
           if (st.road[t] && !st.water[t]) { nearRoad = true; if (r % 2 === (w >= h ? 0 : 1)) nearLong = true; }
-          if (st.water[t] && !st.road[t]) wet[r]++;
+          if (st.water[t] && !st.road[t] && (!spec.sea || st.sea[t])) wet[r]++;
         }
       }
       if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
@@ -736,6 +759,105 @@ function buildRail(st) {
   st.railLo = Math.max(0, st.railLo);
   st.railHi = Math.min(N, st.railHi);
   return true;
+}
+
+// Offshore: an oil platform out at sea, at least three tiles from any land, well
+// apart from the others and from the airport.
+function placeOffshore(st, spec, n) {
+  const { w, h } = spec;
+  const others = st.buildings.filter((o) => o.kind === spec.kind);
+  let best = null, bestScore = -Infinity;
+  for (let y = 3; y + h + 3 <= N; y++) for (let x = 3; x + w + 3 <= N; x++) {
+    let ok = true;
+    for (let dy = -3; dy < h + 3 && ok; dy++) for (let dx = -3; dx < w + 3; dx++) {
+      const t = idx(x + dx, y + dy);
+      if (!inside(x + dx, y + dy)) continue;
+      if (!st.sea[t] || st.owner[t] >= 0) { ok = false; break; }
+    }
+    if (!ok) continue;
+    let near = 30;
+    for (const o of others) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
+    if (near < 10) continue;
+    const along = st.seaVertical ? x : y;
+    const score = near - Math.abs(along - C) * 0.15 + hash01(x, y, st.seed + n) * 4;
+    if (score > bestScore) { bestScore = score; best = { x, y }; }
+  }
+  if (!best) return false;
+  const b = {
+    id: 0, kind: spec.kind, x: best.x, y: best.y, w, h, floors: 1, rot: hash01(best.x, best.y, n) * 4 | 0,
+    d: distC(best.x, best.y), v: hash01(best.x, best.y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
+  };
+  const popBefore = st.pop;
+  addBuilding(st, b);
+  b.builtAt = popBefore;
+  return true;
+}
+
+// Diagonal banks: a land tile with water on two adjacent sides only becomes half
+// water, cut diagonally, so the steps of a bank join up into a slant.
+function smoothShore(st) {
+  const wet = (x, y) => inside(x, y) && st.water[idx(x, y)] === 1;
+  const shore = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (st.water[idx(x, y)]) continue;
+    const n = wet(x, y - 1), e = wet(x + 1, y), s = wet(x, y + 1), w = wet(x - 1, y);
+    if (n + e + s + w === 2 && n !== s) shore.push(idx(x, y));
+  }
+  for (const t of shore) { st.water[t] = 2; if (st.reserved[t] === RESERVED_BEACH) st.reserved[t] = 0; }
+}
+
+// Beach maps: the sea is kept free (reserved), and so is the sand along it: land
+// within two tiles of the sea, except road lines.
+function markBeach(st) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const t = idx(x, y);
+    if (st.sea[t]) { st.reserved[t] = RESERVED_SEA; continue; }
+    if (st.water[t] === 1) continue;
+    let near = false;
+    for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (inside(x + dx, y + dy) && st.sea[idx(x + dx, y + dy)]) { near = true; break; }
+    if (!near) continue;
+    st.beach[t] = 1;
+    if (!onLattice(x, y) && !st.water[t]) st.reserved[t] = RESERVED_BEACH;
+  }
+}
+
+// Beach maps: the airport is built on land reclaimed from the sea, 7 x 11 tiles
+// reaching out from the beach, away from the river mouth and the highway.
+function pickSeaAirport(st) {
+  const along = st.seaVertical;                    // coast along x
+  const w = along ? 7 : 11, h = along ? 11 : 7;
+  let best = null, bestScore = -Infinity;
+  for (let j0 = 0; j0 * S + 1 + h < N + 1; j0++) for (let i0 = 0; i0 * S + 1 + w < N + 1; i0++) {
+    const x0 = i0 * S + 1, y0 = j0 * S + 1;
+    if (x0 + w > N || y0 + h > N) continue;
+    let sea = 0, ok = true;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+      const t = idx(x0 + dx, y0 + dy);
+      if (st.water[t] && !st.sea[t] && st.water[t] === 1) { ok = false; break; }      // the river
+      if (st.sea[t]) sea++; else if (!st.beach[t] && !onLattice(x0 + dx, y0 + dy)) { ok = false; break; }
+    }
+    if (!ok || sea < w * h * 0.6) continue;
+    const pos = along ? x0 + 3 : y0 + 3;           // along the coast
+    let river = Infinity;
+    for (let a = 0; a < N; a++) { const t = along ? idx(a, st.seaSide > 0 ? N - SEA_DEPTH - 6 : SEA_DEPTH + 6) : idx(st.seaSide > 0 ? N - SEA_DEPTH - 6 : SEA_DEPTH + 6, a); if (st.water[t]) river = Math.min(river, Math.abs(a - pos)); }
+    if (river < 12) continue;
+    const lo = along ? x0 : y0, hi = lo + (along ? w : h);
+    if (hi >= st.hwLine - 2 && lo <= st.hwLine + 3) continue;
+    const score = -Math.abs(Math.abs(pos - C) - 26) + sea * 0.05 + hash01(i0, j0, st.seed + 78) * 3;
+    if (score > bestScore) { bestScore = score; best = { x0, y0, w, h }; }
+  }
+  if (!best) return null;
+  const { x0, y0 } = best;
+  for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) {       // reclaim it, with a rim
+    if (!inside(x, y)) continue;
+    const t = idx(x, y);
+    st.water[t] = 0; st.sea[t] = 0; st.beach[t] = 0;
+    if (st.reserved[t] === RESERVED_SEA || st.reserved[t] === RESERVED_BEACH) st.reserved[t] = 0;
+  }
+  const dx = C - (x0 + (w - 1) / 2), dy = C - (y0 + (h - 1) / 2);
+  best.f = h > w ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
+  best.sea = true;
+  return best;
 }
 
 // The airport site: 7 tiles wide and AIRPORT_DEPTH deep (towards the centre),
@@ -947,6 +1069,7 @@ function buildHighway(st) {
     if (a < 0 || a >= N) continue;
     for (let o = 0; o < 2; o++) {
       const t = st.railAxis === 'h' ? idx(st.hwLine + o, a) : idx(a, st.hwLine + o);
+      if (st.sea[t]) continue;                          // it ends at the coast
       st.highway[t] = 1;
       st.trees[t] = 0;
       if (st.ground[t] === G_FIELD) st.ground[t] = G_GRASS;
@@ -1152,6 +1275,7 @@ function step(st) {
   for (let i = 0; i < SPECIALS.length; i++) {
     const spec = SPECIALS[i];
     if (st.specialDone[i] || st.pop < spec.at || st.step < st.specialRetry[i]) continue;
+    if ((spec.only && !spec.only.includes(st.biome)) || spec.not?.includes(st.biome)) { st.specialDone[i] = 1; continue; } // not on this map type
     if (placeSpecial(st, spec, i)) { st.specialDone[i] = 1; done = true; }
     else st.specialRetry[i] = st.step + (30 << Math.min(6, st.specialFails[i]++)); // back off
     break;
@@ -1194,9 +1318,10 @@ function step(st) {
 // ---------------------------------------------------------------- public API
 
 export class City {
-  constructor(seed) {
+  constructor(seed, biome = 'plains') {
     this.seed = String(seed);
-    this.st = createWorld(this.seed);
+    this.biome = BIOMES.includes(biome) ? biome : 'plains';
+    this.st = createWorld(this.seed, this.biome);
     this.snaps = [clone(this.st)];
     this.snapEvery = SNAP_EVERY;
   }
@@ -1235,7 +1360,7 @@ export class City {
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
 const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

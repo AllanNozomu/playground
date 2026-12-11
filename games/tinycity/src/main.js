@@ -1,4 +1,5 @@
-import { City, cityStats, isLandmark } from './growth.js';
+import { City, cityStats, isLandmark, BIOMES } from './growth.js';
+import { setBiome } from './models.js';
 import { CityView } from './renderer.js';
 import { ModelPreview } from './preview.js';
 import { TIERS, tierIndex, reach } from './tiers.js';
@@ -10,7 +11,7 @@ const MAX_POP = 1_000_000;
 const $ = (id) => document.getElementById(id);
 const ui = {
   pop: $('pop'), slider: $('slider'), minus: $('minus'), plus: $('plus'),
-  seed: $('seed'), newSeed: $('newSeed'), compass: $('compass'),
+  seed: $('seed'), newSeed: $('newSeed'), biome: $('biome'), compass: $('compass'),
   tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
   sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
   landmarks: $('landmarks'), landmarksBtn: $('landmarksBtn'), landmarkList: $('landmarkList'), landmarkNone: $('landmarkNone'),
@@ -23,6 +24,7 @@ const LANDMARK_NAMES = {
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', botanicgarden: 'Botanical garden', railterminal: 'Rail terminal', ballpark: 'Ballpark', launchsite: 'Space launch site', observatory: 'Space observatory', circus: 'Circus',
+  oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
 };
 const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
 const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour', 21: 'Harbour' }; // by lot area
@@ -43,7 +45,11 @@ T.webgl = performance.now() - tv;
 const params = new URLSearchParams(location.search);
 let seed = params.get('seed') || store.get('seed', 'meadowbrook');
 let pop = clampPop(Number(params.get('pop') || store.get('pop', 40)));
-let city = new City(seed);
+// Map type: plains, desert, snow or beach (?biome=desert), remembered like the seed.
+let biome = params.get('biome') || store.get('biome', 'plains');
+if (!BIOMES.includes(biome)) biome = 'plains';
+setBiome(biome);
+let city = new City(seed, biome);
 
 function clampPop(n) {
   return Number.isFinite(n) ? Math.min(MAX_POP, Math.max(1, Math.round(n))) : 1;
@@ -111,7 +117,7 @@ function newCity(s) {
   seed = s.trim() || 'meadowbrook';
   ui.seed.value = seed;
   store.set('seed', seed);
-  city = new City(seed);
+  city = new City(seed, biome);
   closeLandmark(); // building ids belong to the old map
   view.reset();
   render();
@@ -128,6 +134,14 @@ ui.slider.addEventListener('input', () => setPop(fromSlider(Number(ui.slider.val
 ui.minus.addEventListener('click', () => setPop(pop - stepSize()));
 ui.plus.addEventListener('click', () => setPop(pop + stepSize()));
 ui.seed.addEventListener('change', () => newCity(ui.seed.value));
+ui.biome.value = biome;
+ui.biome.addEventListener('change', () => {
+  biome = BIOMES.includes(ui.biome.value) ? ui.biome.value : 'plains';
+  store.set('biome', biome);
+  setBiome(biome);   // models are rebuilt (snow on the roofs)
+  view.reset();
+  newCity(seed);
+});
 ui.newSeed.addEventListener('click', () => {
   const syll = ['ash', 'brook', 'by', 'den', 'ford', 'ham', 'ley', 'mere', 'mill', 'port', 'ton', 'vale', 'wick', 'wood', 'stone', 'field'];
   const r = () => syll[Math.floor(Math.random() * syll.length)];

@@ -22,6 +22,7 @@ const HALF = N / 2;
 const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
 const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
 const GRAVEL = '#b8b2a5', COBBLE = '#a8957c', OLD_TOWN_R = 10;
+const pick3 = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];
 const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
 const PAVED_LOT = new Set(['store', 'plaza', 'townhall', 'station', 'hospital', 'stadium', 'tvtower', 'school', 'church',
   'firestation', 'police', 'clinic', 'mall', 'port', 'big', 'library', 'watertower', 'lighthouse']);
@@ -354,6 +355,22 @@ export class CityView {
     this.syncBuildings(st);
   }
 
+  // Desert maps: land within two tiles of the river stays green.
+  oasisMap(st) {
+    if (this.oasisFor === st.water) return this.oasis;
+    const m = new Uint8Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!st.water[x + y * N]) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < N && ny < N) m[nx + ny * N] = 1;
+      }
+    }
+    this.oasisFor = st.water;
+    this.oasis = m;
+    return m;
+  }
+
   syncGround(st) {
     const tiles = new Writer(this.tiles), water = new Writer(this.water), shores = new Writer(this.shores);
     const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && st.water[x + y * N] === 1;
@@ -373,6 +390,30 @@ export class CityView {
     const B = st.buildings;
     const col = new THREE.Color();
     const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : st.road[x + y * N]);
+    const biome = st.biome || 'plains';
+    const oasis = biome === 'desert' ? this.oasisMap(st) : null;     // green banks along the desert river
+    // Open land: grass, desert sand (green by the river), snow, or beach sand by the sea.
+    const landCol = (x, y, t, h) => {
+      if (biome === 'desert' && !oasis[t]) return col.setHSL(0.11 + (h - 0.5) * 0.02, 0.42, 0.68 + ((x + y) % 2) * 0.01 + h * 0.025);
+      if (biome === 'snow') return col.setHSL(0.58, 0.2, 0.9 + ((x + y) % 2) * 0.008 + h * 0.02);
+      if (biome === 'beach' && st.beach[t]) return col.setHSL(0.12, 0.55, 0.8 + h * 0.03);
+      return col.setHSL(0.24 + (h - 0.5) * 0.03, 0.5, 0.5 + ((x + y) % 2) * 0.012 + h * 0.025);
+    };
+    // Trees: cacti in the desert (palms by the river), palms on the beach, snowy pines.
+    const cactus = (px, pz, s) => {
+      trunks.put(px, 0.2 * s, pz, 1.7 * s, 2.0 * s, 1.7 * s, '#4f8f4a');
+      props.put(px + 0.07 * s, 0.2 * s, pz, 0.09 * s, 0.035 * s, 0.035 * s, '#4f8f4a');
+      props.put(px + 0.11 * s, 0.26 * s, pz, 0.035 * s, 0.13 * s, 0.035 * s, '#4f8f4a');
+      props.put(px - 0.06 * s, 0.14 * s, pz, 0.07 * s, 0.03 * s, 0.03 * s, '#4f8f4a');
+      props.put(px - 0.09 * s, 0.19 * s, pz, 0.03 * s, 0.1 * s, 0.03 * s, '#4f8f4a');
+    };
+    const palm = (px, pz, s, hs) => {
+      trunks.put(px, 0.27 * s, pz, 0.7 * s, 2.7 * s, 0.7 * s, '#8a6a48', 0, 0, 0.08);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + hs * 3;
+        props.put(px + 0.02 * s + Math.cos(a) * 0.1 * s, 0.53 * s, pz - Math.sin(a) * 0.1 * s, 0.24 * s, 0.014, 0.065 * s, i % 2 ? '#4f9a3e' : '#5aa845', a, 0, -0.35);
+      }
+    };
 
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const t = x + y * N;
@@ -382,11 +423,11 @@ export class CityView {
 
       if (st.water[t]) {
         tiles.put(wx, -0.25 + 0.04, wz, 1, 0.08, 1, '#c9b98f');
-        water.put(wx, -0.08, wz, 1, 1, 1, h < 0.5 ? '#4aa3df' : '#47a0dc');
+        water.put(wx, -0.08, wz, 1, 1, 1, st.sea[t] ? (h < 0.5 ? '#2f8fd6' : '#2d8bd2') : biome === 'snow' ? (h < 0.5 ? '#a9d9ef' : '#b4def2') : h < 0.5 ? '#4aa3df' : '#47a0dc');
         if (st.water[t] === 2) {                       // diagonal shore: grass on the dry half
           const n = open(x, y - 1), e = open(x + 1, y);
           const turn = n ? (e ? 0 : 1) : (e ? 3 : 2);  // which corner is dry (see the prism)
-          col.setHSL(0.24 + (h - 0.5) * 0.03, 0.5, 0.5 + ((x + y) % 2) * 0.012 + h * 0.025);
+          landCol(x, y, t, h);
           shores.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex(), (turn * Math.PI) / 2);
         }
       } else {
@@ -395,11 +436,11 @@ export class CityView {
         if (rl >= 2) col.set('#cfcbc3');
         else if (g === G_FIELD && st.crop[t] === PASTURE) col.setHSL(0.25, 0.55, 0.56 + h * 0.03);
         else if (g === G_FIELD && st.crop[t] === ORCHARD) col.setHSL(0.24, 0.45, 0.44 + h * 0.03);
-        else if (g === G_FIELD) col.set(h < 0.5 ? '#a47a4c' : '#9c7347');
-        else if (g === G_PARK) col.setHSL(0.27, 0.5, 0.5 + h * 0.04);
+        else if (g === G_FIELD) col.set(biome === 'snow' ? (h < 0.5 ? '#e4ded3' : '#ded8cc') : h < 0.5 ? '#a47a4c' : '#9c7347');
+        else if (g === G_PARK) { if (biome === 'snow') col.setHSL(0.58, 0.18, 0.86 + h * 0.03); else col.setHSL(0.27, 0.5, 0.5 + h * 0.04); }
         else if (g === G_PLAZA || (o && (PAVED_LOT.has(o.kind) || (o.kind === 'house' && (o.floors >= 3 || o.comm))))) col.set(h < 0.5 ? '#d8d1c3' : '#d3ccbd');
         else if (o && INDUSTRIAL_LOT.has(o.kind)) col.set(h < 0.5 ? '#b8b3a8' : '#b3aea3');
-        else col.setHSL(0.24 + (h - 0.5) * 0.03, 0.5, 0.5 + ((x + y) % 2) * 0.012 + h * 0.025);
+        else landCol(x, y, t, h);
         tiles.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex());
       }
 
@@ -507,7 +548,7 @@ export class CityView {
         if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
       } else if (!st.water[t] && st.ground[t] === G_FIELD) {
         const alongX = hash01(st.crop[t], Math.floor(x / 3), Math.floor(y / 3)) < 0.5;
-        const cc = CROP_COL[crop % 4];
+        const cc = biome === 'snow' ? '#f2f5f8' : CROP_COL[crop % 4];
         for (let k = 0; k < 4; k++) {
           const o = -0.33 + k * 0.22;
           crops.put(wx + (alongX ? 0 : o), 0.04, wz + (alongX ? o : 0), alongX ? 0.86 : 0.1, 0.08, alongX ? 0.1 : 0.86, cc);
@@ -521,6 +562,14 @@ export class CityView {
         const pz = wz + (nt === 1 ? (hz - 0.5) * 0.4 : (hz - 0.5) * 0.75);
         const s = 0.8 + hs * 0.6;
         const park = st.ground[t] === G_PARK;
+        if (biome === 'desert' && !oasis[t] && !park) { if (k === 0 && hs < 0.55) cactus(px, pz, s); continue; }
+        if ((biome === 'desert' && hs < 0.6) || (biome === 'beach' && (st.beach[t] || hs < 0.3))) { palm(px, pz, s, hs); continue; }
+        if (biome === 'snow') {
+          trunks.put(px, 0.1 * s, pz, s, s, s, '#6a4a30');
+          pines.put(px, 0.45 * s, pz, s, s, s, hs < 0.5 ? '#2f5d3a' : '#35663f');
+          pines.put(px, 0.6 * s, pz, 0.62 * s, 0.4 * s, 0.62 * s, '#f4f8fb');
+          continue;
+        }
         trunks.put(px, 0.1 * s, pz, s, s, s, '#7a5634');
         if (!park && hs < 0.35) {
           pines.put(px, 0.2 * s + 0.25 * s, pz, s, s, s, hs < 0.17 ? '#2f6b3a' : '#3b7a44');
@@ -528,6 +577,15 @@ export class CityView {
           col.setHSL(0.26 + (hx - 0.5) * 0.08, 0.5, 0.32 + hz * 0.1);
           crowns.put(px, 0.2 * s + 0.16 * s, pz, s, s * 1.1, s, col.getHex(), hx * 6);
         }
+      }
+      const free = !st.water[t] && !rl && !nt;
+      if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
+        const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
+        const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);
+        props.put(px, 0.13, pz, 0.014, 0.26, 0.014, '#e8e8e8');                              // umbrella
+        pines.put(px, 0.29, pz, 1.45, 0.16, 1.45, c);
+        props.put(px + Math.cos(r) * 0.14, 0.004, pz - Math.sin(r) * 0.14, 0.2, 0.006, 0.1, pick3(['#e2574c', '#3a78c2', '#f2c43d', '#9b6fd1'], x + y * 3), r); // towel
+        if (hash01(x, y, 211) < 0.6) props.put(px - Math.cos(r) * 0.12, 0.04, pz + Math.sin(r) * 0.12, 0.18, 0.014, 0.08, '#f4f4f4', r, 0, 0.3); // deck chair
       }
     }
     // Riverside houses: some have a wooden deck over the water, a few a rowing boat.

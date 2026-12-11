@@ -86,7 +86,7 @@ dd { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
   font-size: 13px; color: #2f4256; max-width: calc(50vw - 250px);
 }
 .seed label { display: flex; align-items: center; gap: 6px; font-weight: 700; }
-.seed input {
+.seed input, .seed select {
   width: 150px; font: 600 16px Nunito, sans-serif; padding: 8px 10px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--card); color: var(--ink);
 }
@@ -96,7 +96,7 @@ dd { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
 }
 .hint { width: 100%; opacity: 0.8; }
 
-button:focus-visible, input:focus-visible { outline: 3px solid #2f7fd1; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #2f7fd1; outline-offset: 2px; }
 
 .landmarks {
   position: fixed; top: 150px; left: 18px; width: 240px; max-height: calc(100vh - 150px - 120px); /* room for the map row below */
