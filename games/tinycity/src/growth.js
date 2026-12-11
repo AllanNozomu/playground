@@ -591,7 +591,7 @@ function placeStation(st, spec, n) {
 // Downtown redevelopment: a 2x2 corner of a block, or a whole 3x3 block, of ordinary
 // buildings is replaced by one hotel, office tower or business centre housing more people.
 function redevelop(st, rng, tier) {
-  const size = tier >= 5 && rng.next() < 0.4 ? 3 : 2;
+  const size = tier >= 5 && rng.next() < 0.06 ? 3 : 2; // whole-block business centres stay rare
   const R = coreRadius(st.pop);
   let best = null, bestScore = -Infinity;
   for (let k = 0; k < 12; k++) {
