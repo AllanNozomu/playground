@@ -485,6 +485,7 @@ function tryUpgrade(st, rng, tier, force) {
   return true;
 }
 
+const REC = new Set(['park', 'playground', 'soccer', 'tennis', 'baseball', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden']);
 const DIST_PREF = {
   center: () => 0,
   mid: (st) => coreRadius(st.pop) * 0.8 + 3,
@@ -521,6 +522,7 @@ function placeSpecial(st, spec, n) {
     : null;
   const byPark = spec.place === 'park';                 // grows next to the central park
   const byPower = spec.place === 'power';               // on the power line, just outside town
+  const clearsSuburbs = !NOT_LANDMARK.has(spec.kind);   // landmarks may clear houses outside downtown
   const want = target || byPark ? 0 : byPower ? reach(st.pop) + 4 : DIST_PREF[spec.place](st);
   const pk = st.park;
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
@@ -530,13 +532,21 @@ function placeSpecial(st, spec, n) {
       let ok = true, trees = 0, houses = 0;
       for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
         const t = idx(x + dx, y + dy);
+        // A big landmark outside downtown may take over streets and roads (never the
+        // railway, the highway, the power line or bridges); they count like houses.
+        const street = st.road[t] && spec.big && clearsSuburbs && !st.rail[t] && !st.highway[t] && !st.power[t] &&
+          distC(x + dx, y + dy) > R;
+        if (street && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; }
         if (st.water[t] || st.road[t] || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
         if (st.owner[t] >= 0) {
-          // A replacement may clear small houses and the building it replaces.
+          // A replacement may clear small houses and the building it replaces; any
+          // landmark may clear small houses and farms outside downtown.
           const o = st.buildings[st.owner[t]];
           const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
-          const clearable = spec.replaces && ((o.kind === 'house' && o.w === 1 && o.h === 1) ||
-            ((o.kind === spec.replaces || o.kind === 'big') && within));
+          const suburb = clearsSuburbs && distC(x + dx, y + dy) > R;
+          const small = o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb));
+          const clearable = (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
+            (spec.replaces && (o.kind === spec.replaces || (o.kind === 'big' && !spec.spread)) && within));
           if (!clearable) { ok = false; break; }
           houses += o.kind === 'big' ? 3 : 1;
         }
@@ -574,8 +584,12 @@ function placeSpecial(st, spec, n) {
         const lo = st.railAxis === 'h' ? y : x, hi = lo + (st.railAxis === 'h' ? h : w) - 1;
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
-      if (!byPark && spec.replaces) score -= houses * 0.5;  // rather open land than knocking houses down
-      if (spec.spread) {                                    // as far as it can get from the others, within town
+      if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : 1); // rather open land than knocking houses down
+      if (spec.spread === 'rec') {                          // among the homes, away from other parks and fields
+        let near = 14;
+        for (const o of st.buildings) if (REC.has(o.kind)) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
+        score = near - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 1.5 - (d < R * 0.5 ? 4 : 0);
+      } else if (spec.spread) {                             // as far as it can get from the others, within town
         let near = 40;
         for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
         score = near - Math.max(0, d - reach(st.pop)) * 3 - houses;
@@ -586,7 +600,7 @@ function placeSpecial(st, spec, n) {
         const rot = spec.water ? wetSide
           : spec.faceRoad ? facing(st, x, y, w, h, w >= h ? [0, 2] : [1, 3]) // front on a long side, towards the street
           : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
-        best = { x, y, w, h, rot };
+        best = { x, y, w, h, rot, houses };
       }
     }
   }
@@ -594,7 +608,8 @@ function placeSpecial(st, spec, n) {
   if (spec.dock) return openDock(st, spec, best, n);
   const { x, y, w, h, rot } = best;
   const popBefore = st.pop;
-  const rehoused = spec.replaces ? demolishFor(st, spec.replaces, x, y, w, h) : 0;
+  const rehoused = spec.replaces || best.houses ? demolishFor(st, spec.replaces || '-', x, y, w, h) : 0;
+  if (best.houses) clearStreets(st, x, y, w, h);
   const b = {
     id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot,
     d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5),
@@ -617,6 +632,17 @@ function placeSpecial(st, spec, n) {
   return true;
 }
 
+// Takes the streets off a landmark's lot: the road tiles inside it and every
+// lattice edge that runs through it (so they are never paved over it again).
+function clearStreets(st, x, y, w, h) {
+  const inLot = ([tx, ty]) => tx >= x && ty >= y && tx < x + w && ty < y + h;
+  for (let j = 0; j < NI; j++) for (let i = 0; i < NI; i++) for (const dir of ['h', 'v']) {
+    const arr = dir === 'h' ? st.hEdge : st.vEdge;
+    if (arr[i + j * NI] && edgeTiles(dir, i, j).some(inLot)) arr[i + j * NI] = 0;
+  }
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) st.road[idx(x + dx, y + dy)] = 0;
+}
+
 // Clears the footprint (small houses, big buildings inside it) and takes down
 // every building of kind `old`, the one being replaced. Land left outside the
 // footprint is freed for new houses. Returns the homes lost, which the new
@@ -627,7 +653,10 @@ function demolishFor(st, old, x, y, w, h) {
   const knock = (b) => { lost += capacity(b); st.pop -= capacity(b); b.kind = 'gone'; };
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
     const o = st.owner[idx(x + dx, y + dy)];
-    if (o >= 0 && (st.buildings[o].kind === 'house' || st.buildings[o].kind === 'big')) knock(st.buildings[o]);
+    if (o < 0) continue;
+    const ob = st.buildings[o];
+    if (ob.kind === 'farm') st.farmCount--;
+    if (ob.kind === 'house' || ob.kind === 'big' || ob.kind === 'farm') knock(ob);
   }
   for (const b of st.buildings) {
     if (b.kind !== old) continue;
@@ -756,6 +785,8 @@ function airportRoad(st) {
 // can later grow to the whole site in place. st.dock is replaced, never changed.
 function openDock(st, spec, site, n) {
   const { x, y, w, h, rot } = site;
+  const before = st.pop, rehoused = site.houses ? demolishFor(st, '-', x, y, w, h) : 0;  // the site may take houses and streets
+  if (site.houses) clearStreets(st, x, y, w, h);
   const bx = rot === 1 ? x + w - 2 : rot === 3 ? x : x + 1;
   const by = rot === 0 ? y + h - 2 : rot === 2 ? y : y + 1;
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
@@ -765,23 +796,23 @@ function openDock(st, spec, site, n) {
     st.trees[idx(tx, ty)] = 0;
   }
   st.dock = { x, y, w, h, rot };
-  return addDock(st, bx, by, 2, 2, rot, n);
+  return addDock(st, bx, by, 2, 2, rot, n, rehoused, before);
 }
 
 function growDock(st, spec) {
   const D = st.dock;
   if (!D || st.buildings.some((b) => b.kind === 'port' && b.w * b.h >= D.w * D.h)) return true;
-  demolishFor(st, 'port', D.x, D.y, D.w, D.h);
+  const before = st.pop, lost = demolishFor(st, 'port', D.x, D.y, D.w, D.h);
   for (let dy = 0; dy < D.h; dy++) for (let dx = 0; dx < D.w; dx++) st.reserved[idx(D.x + dx, D.y + dy)] = 0;
-  return addDock(st, D.x, D.y, D.w, D.h, D.rot, 1);
+  return addDock(st, D.x, D.y, D.w, D.h, D.rot, 1, lost, before);
 }
 
-function addDock(st, x, y, w, h, rot, n) {
-  const popBefore = st.pop;
+function addDock(st, x, y, w, h, rot, n, rehoused = 0, popBefore = st.pop) {
   const b = {
     id: 0, kind: 'port', x, y, w, h, floors: 1, rot,
     d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5), v: hash01(x, y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
   };
+  if (rehoused) b.rehoused = rehoused;
   addBuilding(st, b);
   b.builtAt = popBefore;
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) st.ground[idx(x + dx, y + dy)] = G_PLAZA;
@@ -1089,7 +1120,7 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

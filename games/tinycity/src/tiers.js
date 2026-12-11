@@ -81,9 +81,8 @@ export const SPECIALS = [
   { kind: 'stadium',     at: 200000, w: 3, h: 3, place: 'edge' },
   { kind: 'tvtower',     at: 32000,  w: 1, h: 1, place: 'center' },
   // The power plant stands on the power line just outside town, moving out as the city grows.
-  { kind: 'powerplant',  at: 45000,  w: 2, h: 2, place: 'power', replaces: 'powerplant' },
-  { kind: 'powerplant',  at: 150000, w: 3, h: 3, place: 'power', replaces: 'powerplant' },
-  { kind: 'powerplant',  at: 400000, w: 3, h: 3, place: 'power', replaces: 'powerplant' },
+  { kind: 'powerplant',  at: 45000,  w: 3, h: 3, place: 'power', replaces: 'powerplant', big: true },
+  { kind: 'powerplant',  at: 200000, w: 7, h: 3, place: 'power', replaces: 'powerplant', big: true, rotatable: true },
   { kind: 'park',        at: 60000,  w: 2, h: 2, place: 'mid', ground: 'park' },
   // Signature towers: one of each, the city's skyline icons.
   { kind: 'needle',       at: 90000,  w: 1, h: 1, place: 'mid' },
@@ -134,6 +133,8 @@ export const SPECIALS = [
   // Two big parks the size of the central park (7x7), one of each per city.
   { kind: 'forestpark',    at: 30000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
   { kind: 'botanicgarden', at: 60000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
+  { kind: 'windfarm',      at: 100000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
+  { kind: 'spacecenter',   at: 400000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'lakepark',      at: 90000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
   { kind: 'circus',        at: 10000,  w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'club',          at: 20000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
@@ -154,6 +155,23 @@ export const SPECIALS = [
   { kind: 'busstation',    at: 6000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true },
   { kind: 'busstation',    at: 60000,  w: 3, h: 3, place: 'mid', ground: 'plaza', big: true },
 ];
+
+// Neighbourhood parks, playgrounds and sports fields (at most 2x2), added as the
+// town grows and spread out over the area where people live: each one as far as
+// it can get from the others. 'rec' marks them for that placement.
+{
+  const kinds = [
+    { kind: 'playground', w: 1, h: 1, ground: 'lawn' },
+    { kind: 'park',       w: 2, h: 2, ground: 'park' },
+    { kind: 'soccer',     w: 2, h: 1, ground: 'lawn', rotatable: true },
+    { kind: 'tennis',     w: 2, h: 1, ground: 'lawn', rotatable: true },
+    { kind: 'playground', w: 1, h: 1, ground: 'lawn' },
+    { kind: 'baseball',   w: 2, h: 2, ground: 'lawn' },
+  ];
+  for (let i = 0, at = 2000; at <= 800000; i++, at = Math.round(at * 1.17)) {
+    SPECIALS.push({ ...kinds[i % kinds.length], at, place: 'mid', spread: 'rec', replaces: 'rec-none' });
+  }
+}
 
 // People housed per building.
 export function capacity(b) {

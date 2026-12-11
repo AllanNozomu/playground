@@ -1285,9 +1285,37 @@ function airfield(B) {
   plane(B, -1.6, -0.85, Math.PI / 2, 1.1);
 }
 
+// Big power station on 7x3 tiles: four huge cooling towers, a turbine hall,
+// two tall chimneys, a coal yard with a conveyor and a transformer yard.
+function powerstation(B, b) {
+  const v = b.v;
+  B.box('plain', 7, 0.01, 3, 0, 0, 0, '#a9a59c');
+  for (let k = 0; k < 4; k++) {                                                    // cooling towers along the back
+    const x = -2.7 + k * 1.25, z = -0.55;
+    B.cyl(0.42, 0.58, 0.95, x, 0, z, '#d9d6cf', 20);
+    B.cyl(0.46, 0.42, 0.7, x, 0.95, z, '#d9d6cf', 20);
+    B.cyl(0.42, 0.42, 0.02, x, 1.65, z, '#6d6a66', 20);
+    if ((v >>> k) & 1) for (let p = 0; p < 3; p++) B.sphere(0.3 - p * 0.05, x + p * 0.12, 1.85 + p * 0.25, z, '#f2f2f0'); // steam
+  }
+  B.box('plain', 2.6, 0.7, 0.8, 1.6, 0, 0.9, '#8d98a3');                            // turbine hall
+  B.box('plain', 2.64, 0.06, 0.84, 1.6, 0.7, 0.9, '#5f6a74');
+  B.box('plain', 1.0, 1.0, 0.7, 0.0, 0, 0.9, '#7f8a95');                            // boiler house
+  B.box('plain', 1.04, 0.06, 0.74, 0.0, 1.0, 0.9, '#5f6a74');
+  for (const x of [-0.65, -0.3]) {
+    B.cyl(0.1, 0.13, 2.6, x, 0, 0.9, '#c9c4bb', 12);
+    for (let k = 0; k < 2; k++) B.cyl(0.105, 0.105, 0.14, x, 2.0 + k * 0.3, 0.9, '#c94a3a', 12);
+  }
+  for (let k = 0; k < 3; k++) B.cyl(0.3 - k * 0.08, 0.36 - k * 0.08, 0.2, -2.6 + k * 0.05, k * 0.2, 0.9, '#2b2b2b', 10); // coal heap
+  B.beam(-2.2, 0.55, 0.9, -0.5, 0.95, 0.9, 0.05, '#7a7f84');                          // conveyor
+  B.box('plain', 1.3, 0.012, 0.6, 3.0, 0, 0.95, '#9a9a92');                             // transformer yard
+  for (let i = 0; i < 4; i++) B.box('plain', 0.16, 0.16, 0.14, 2.55 + i * 0.3, 0.012, 0.85, '#6f7a84');
+  for (const x of [2.5, 3.0, 3.5]) { B.box('plain', 0.03, 0.5, 0.03, x, 0, 1.15, '#9aa3ab'); B.box('plain', 0.35, 0.02, 0.02, x, 0.48, 1.15, '#9aa3ab'); }
+}
+
 // Power plant: cooling towers, a turbine hall and a chimney; the 3x3 one has
 // three bigger towers, two chimneys and a transformer yard.
 function powerplant(B, b) {
+  if (b.w * b.h >= 21) return powerstation(B, b);
   const big = b.w >= 3, k = big ? 1.35 : 1;
   const towers = big ? [[-0.85, -0.75], [0.1, -0.8], [1.0, -0.7]] : [[-0.45, -0.4], [0.4, -0.45]];
   for (const [x, z] of towers) {
@@ -1352,12 +1380,12 @@ function pipeRack(B, x1, z1, x2, z2, y) {
 }
 const IND_TRUCKS = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#f2f2f2'];
 function windTurbine(B, x, z, h, L, spin) {
-  B.cyl(0.03 * h, 0.06 * h, h, x, 0, z, '#f2f3f4', 10);
-  B.box('plain', 0.08 * h, 0.07 * h, 0.16 * h, x, h, z - 0.02 * h, '#e8eaec');
-  B.sphere(0.035 * h, x, h + 0.035 * h, z + 0.07 * h, '#e8eaec');
+  B.cyl(0.04, 0.075, h, x, 0, z, '#f2f3f4', 10);
+  B.box('plain', 0.12, 0.12, 0.28, x, h - 0.02, z - 0.02, '#e8eaec');
+  B.sphere(0.04, x, h + 0.04, z + 0.09, '#e8eaec');
   for (let k = 0; k < 3; k++) {
     const a = spin + (k / 3) * Math.PI * 2;
-    B.beam(x, h + 0.035 * h, z + 0.08 * h, x + Math.cos(a) * L, h + 0.035 * h + Math.sin(a) * L, z + 0.08 * h, 0.014 * h, '#f4f5f6', 3);
+    B.beam(x, h + 0.04, z + 0.1, x + Math.cos(a) * L, h + 0.04 + Math.sin(a) * L, z + 0.1, 0.05, '#f4f5f6', 4);
   }
 }
 function solarRows(B, x0, z0, w, d, rows) {
@@ -1370,7 +1398,7 @@ function solarRows(B, x0, z0, w, d, rows) {
 }
 
 function industry2(B, b) {
-  const v = b.v, type = (v >>> 3) % 8;
+  const v = b.v, t16 = (v >>> 3) % 16, type = t16 === 6 ? 6 : t16 % 6;          // 1 in 16 is a solar farm
   if (type === 6) {                                                               // solar farm
     B.box('plain', 1.9, 0.01, 1.9, 0, 0, 0, '#a9b59a');
     solarRows(B, 0, -0.15, 1.8, 1.5, 6);
@@ -1476,7 +1504,7 @@ function industry3(B, b) {
 function industry(B, b) {
   if (b.w >= 3) return industry3(B, b);
   if (b.w >= 2) return industry2(B, b);
-  const v = b.v, kind8 = v % 8, type = kind8 >= 6 ? kind8 - 2 : v % 4;   // 1 in 8 solar, 1 in 8 wind
+  const v = b.v, type = v % 24 === 0 ? 4 : v % 4;                             // 1 in 24 small lots is solar
   if (type === 4) {                                                             // solar panels
     solarRows(B, 0, -0.05, 0.84, 0.8, 3);
     B.box('plain', 0.14, 0.12, 0.1, 0.33, 0, 0.42, '#d8d6d0');
@@ -2376,6 +2404,26 @@ function racecourse(B, b) {
 }
 
 // Soccer pitch on 2x1 tiles: striped grass, white lines, goals, benches, players.
+// Tennis courts on 2x1 tiles: two hard courts side by side, fenced, with a bench.
+function tennis(B, b) {
+  const v = b.v, surf = pick(['#3f7fb5', '#c9673f', '#4f8f5a'], v), line = '#f4f4f4';
+  B.box('plain', 1.9, 0.012, 0.9, 0, 0, 0, '#5f8f4a');
+  for (const x of [-0.47, 0.47]) {
+    B.box('plain', 0.86, 0.016, 0.8, x, 0, 0, surf);
+    for (const s of [-1, 1]) {
+      B.box('plain', 0.012, 0.004, 0.66, x + s * 0.35, 0.016, 0, line);
+      B.box('plain', 0.012, 0.004, 0.5, x + s * 0.2, 0.016, 0, line);
+    }
+    B.box('plain', 0.7, 0.004, 0.012, x, 0.016, -0.33, line);
+    B.box('plain', 0.7, 0.004, 0.012, x, 0.016, 0.33, line);
+    B.box('plain', 0.4, 0.004, 0.012, x, 0.016, 0, line);
+    B.box('plain', 0.012, 0.05, 0.72, x, 0.016, 0, '#f4f4f4');                       // net (across the court's width)
+  }
+  for (const [x, z, w, d] of [[0, -0.43, 1.86, 0.01], [0, 0.43, 1.86, 0.01], [-0.93, 0, 0.01, 0.86], [0.93, 0, 0.01, 0.86]])
+    B.box('plain', w, 0.12, d, x, 0, z, '#3f6b4a');                                   // fence
+  B.box('plain', 0.18, 0.04, 0.05, 0, 0, 0.38, '#7a5a40');
+}
+
 function soccer(B, b) {
   const v = b.v, line = '#f4f4f4', L = 1.76, Dp = 0.8;
   for (let k = 0; k < 8; k++) B.box('plain', L / 8, 0.014, Dp, -L / 2 + L / 16 + k * (L / 8), 0, 0, k % 2 ? '#5fa83f' : '#6cb548');
@@ -2909,6 +2957,106 @@ function mansion(B, b) {
   }
 }
 
+// Wind farm on 7x7 tiles: big turbines in staggered rows over open grassland,
+// gravel service tracks, a substation and a small visitor centre.
+function windfarm(B, b) {
+  const v = b.v, rnd = parkRnd(v);
+  B.box('plain', 7, 0.008, 7, 0, 0, 0, '#86b85c');
+  const spots = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) spots.push([-2.6 + c * 1.75 + (r % 2) * 0.85, -2.5 + r * 2.0]);
+  drawPath(B, [[-3.3, -2.5], [3.3, -2.5]], 0.14, '#cdbf9a', 0.004);
+  drawPath(B, [[-3.3, -0.5], [3.3, -0.5]], 0.14, '#cdbf9a', 0.004);
+  drawPath(B, [[-3.3, 1.5], [3.3, 1.5]], 0.14, '#cdbf9a', 0.004);
+  drawPath(B, [[0.1, -2.5], [0.1, 3.5]], 0.16, '#cdbf9a', 0.004);
+  spots.forEach(([x, z], i) => {
+    if (Math.abs(x) > 3.3) return;
+    B.cyl(0.2, 0.2, 0.02, x, 0, z, '#bdb5a6', 10);
+    windTurbine(B, x, z, 3.2, 1.05, rnd(i, 3) * 6.28);
+  });
+  B.box('plain', 0.9, 0.01, 0.6, 1.6, 0, 2.7, '#a9a59c');                          // substation
+  for (let k = 0; k < 3; k++) B.box('plain', 0.18, 0.2, 0.14, 1.3 + k * 0.3, 0.01, 2.6, '#6f7a84');
+  for (const x of [1.25, 1.95]) { B.box('plain', 0.03, 0.5, 0.03, x, 0, 2.9, '#9aa3ab'); B.box('plain', 0.3, 0.02, 0.02, x, 0.48, 2.9, '#9aa3ab'); }
+  B.box('wall', 0.8, 0.3, 0.45, -1.0, 0, 2.9, '#e8e4da', { cell: 0.18, floorH: 0.3 }); // visitor centre
+  B.box('plain', 0.84, 0.04, 0.5, -1.0, 0.3, 2.9, '#3f6b4a');
+  for (let k = 0; k < 6; k++) { const x = -3 + rnd(k, 8) * 1.2, z = 2.3 + rnd(k, 9) * 1; parkTree(B, x, z, rnd(k, 10), 1.1, rnd(k, 11) < 0.4); }
+}
+
+// Space centre on 7x7 tiles: a launch pad with a rocket and its service tower,
+// the tall vehicle assembly building and the crawlerway to the pad, a field of
+// big radio dishes, fuel spheres, mission control and a visitor centre.
+function dish(B, x, z, r, aim) {
+  B.cyl(r * 0.25, r * 0.32, r * 0.5, x, 0, z, '#d8d6d0', 12);                       // pedestal
+  for (const s of [-1, 1]) B.box('plain', r * 0.08, r * 0.55, r * 0.08, x + s * r * 0.2, r * 0.5, z, '#c9c6bf'); // yoke
+  B.cyl(r, r * 0.18, r * 0.42, x, r * 0.85, z, '#f2f3f4', 24);                       // the dish, open to the sky
+  B.cyl(r * 0.92, r * 0.92, 0.01, x, r * 1.26, z, '#c9ced4', 24);
+  for (let k = 0; k < 3; k++) {                                                     // feed on a tripod
+    const a = (k / 3) * Math.PI * 2 + aim;
+    B.beam(x + Math.cos(a) * r * 0.85, r * 1.24, z + Math.sin(a) * r * 0.85, x, r * 1.9, z, r * 0.02, '#9aa3ab', 3);
+  }
+  B.cyl(r * 0.07, r * 0.07, r * 0.16, x, r * 1.86, z, '#5d6b78', 8);
+}
+function rocket(B, x, z, h, lying) {
+  const r = h * 0.05;
+  if (lying) {                                                                      // on display, on its side
+    B.beam(x - h / 2, r + 0.05, z, x + h / 2, r + 0.05, z, r, '#f4f4f4', 12);
+    B.beam(x + h / 2, r + 0.05, z, x + h / 2 + h * 0.12, r + 0.05, z, r * 0.4, '#d9302a', 12);
+    return;
+  }
+  B.cyl(r, r, h * 0.62, x, 0, z, '#f4f4f4', 14);
+  B.cyl(r * 1.01, r * 1.01, h * 0.04, x, h * 0.3, z, '#1b2128', 14);
+  B.cyl(r * 0.85, r, h * 0.2, x, h * 0.62, z, '#f4f4f4', 14);
+  B.cyl(r * 0.86, r * 0.86, h * 0.03, x, h * 0.74, z, '#d9302a', 14);
+  B.pyramid(r * 0.85, h * 0.18, x, h * 0.82, z, '#f4f4f4', 14);
+  for (const s of [-1, 1]) {                                                         // boosters
+    B.cyl(r * 0.5, r * 0.55, h * 0.42, x + s * r * 1.5, 0, z, '#e8e4da', 10);
+    B.pyramid(r * 0.5, h * 0.08, x + s * r * 1.5, h * 0.42, z, '#e8e4da', 10);
+  }
+}
+function spacecenter(B, b) {
+  const v = b.v, conc = '#cfcbc3';
+  B.box('plain', 7, 0.008, 7, 0, 0, 0, '#9cb879');
+  // Launch pad, back right, with the rocket and its service tower.
+  const lx = 2.0, lz = -2.0;
+  B.cyl(1.05, 1.15, 0.08, lx, 0, lz, conc, 24);
+  B.box('plain', 0.3, 0.085, 1.2, lx, 0, lz + 0.2, '#55595f');                       // flame trench
+  rocket(B, lx, lz, 3.4, false);
+  const tx = lx + 0.55, top = 3.9;
+  for (const dx of [-0.15, 0.15]) for (const dz of [-0.15, 0.15]) B.box('plain', 0.03, top, 0.03, tx + dx, 0.08, lz + dz, '#c94a3a');
+  for (let k = 1; k < 13; k++) {
+    const y = 0.08 + k * top / 13;
+    B.box('plain', 0.32, 0.02, 0.02, tx, y, lz - 0.15, '#c94a3a'); B.box('plain', 0.32, 0.02, 0.02, tx, y, lz + 0.15, '#c94a3a');
+    B.box('plain', 0.02, 0.02, 0.32, tx - 0.15, y, lz, '#c94a3a'); B.box('plain', 0.02, 0.02, 0.32, tx + 0.15, y, lz, '#c94a3a');
+  }
+  for (const y of [1.2, 2.4]) B.box('plain', 0.4, 0.04, 0.06, lx + 0.3, y, lz, '#8d949b');   // access arms
+  for (const [x, z] of [[lx - 1.0, lz - 0.9], [lx + 1.0, lz - 0.9], [lx - 1.0, lz + 0.9], [lx + 1.0, lz + 0.9]]) B.cyl(0.015, 0.03, 4.3, x, 0, z, '#9aa3ab', 5); // lightning masts
+  for (const [x, z] of [[lx - 1.35, lz + 0.2], [lx + 1.35, lz + 0.2]]) { B.sphere(0.25, x, 0.32, z, '#eceae4'); for (const s of [-1, 1]) B.box('plain', 0.03, 0.15, 0.03, x + s * 0.15, 0, z, '#8d949b'); }
+  // Vehicle assembly building and the crawlerway out to the pad.
+  B.box('plain', 1.3, 2.2, 1.0, -1.6, 0, -2.4, '#eeeeea');
+  B.box('plain', 1.32, 0.05, 1.02, -1.6, 2.2, -2.4, '#9aa3ab');
+  B.box('plain', 0.4, 1.8, 0.012, -1.6, 0, -1.895, '#7a8590');                         // big door
+  B.box('plain', 0.3, 0.4, 0.012, -2.05, 1.6, -1.895, '#2f6db5');                       // flag
+  B.box('plain', 0.3, 0.2, 0.013, -2.05, 1.4, -1.895, '#d9302a');
+  drawPath(B, [[-1.6, -1.85], [-1.6, -1.2], [0.3, -1.2], [1.4, -1.6], [lx, lz + 0.4]], 0.36, '#c8bfa8', 0.004);
+  B.box('plain', 0.5, 0.12, 0.4, -0.6, 0.004, -1.2, '#7a8590');                        // crawler
+  // Antenna field, left: one big dish and two smaller ones.
+  dish(B, -2.4, 0.2, 0.75, 0.3);
+  dish(B, -1.0, 0.6, 0.45, 1.2);
+  dish(B, -2.6, 1.9, 0.45, 2.0);
+  drawPath(B, [[-3.3, 1.1], [0.0, 1.1]], 0.12, '#c8bfa8', 0.004);
+  // Mission control and the visitor centre along the front.
+  B.box('glass', 1.6, 0.5, 0.6, 1.2, 0, 1.4, '#bcd6ea', { cell: 0.18, floorH: 0.25 });
+  B.box('plain', 1.64, 0.05, 0.64, 1.2, 0.5, 1.4, '#e8ecef');
+  B.cyl(0.25, 0.3, 0.15, 1.2, 0.55, 1.4, '#e8ecef', 16);
+  B.sphere(0.25, 1.2, 0.7, 1.4, '#cfe0ee');
+  B.box('wall', 1.4, 0.32, 0.5, -1.2, 0, 2.95, '#e8e4da', { cell: 0.18, floorH: 0.32 });
+  B.box('plain', 1.44, 0.04, 0.54, -1.2, 0.32, 2.95, '#2f6db5');
+  rocket(B, 1.0, 2.75, 1.6, true);
+  rocket(B, 2.6, 2.6, 1.2, false);                                                      // a smaller rocket on show
+  B.box('plain', 1.6, 0.012, 0.6, 1.2, 0, 2.2, '#8d9198');                              // car park
+  for (let k = 0; k < 8; k++) B.box('plain', 0.08, 0.05, 0.12, 0.6 + k * 0.17, 0.012, 2.2, pick(BRIGHT, v + k, 2));
+  drawPath(B, [[0, 3.5], [0, 1.2], [0.3, -1.2]], 0.22, '#5d6168', 0.004);
+}
+
 // Circus on 3x2 tiles: a striped big top with flags, a small side tent, the
 // performers' caravans, an animal wagon, a ticket booth and strings of lights.
 function circus(B, b) {
@@ -3045,7 +3193,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, windfarm, spacecenter,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
