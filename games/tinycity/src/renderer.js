@@ -511,6 +511,37 @@ export class CityView {
         }
       }
     }
+    // Transmission line: a pylon every third tile of the power corridor (not on
+    // roads or water), four wires strung between neighbours.
+    if (st.power && st.powerLine !== undefined) {
+      const alongX = st.railAxis === 'h';
+      const pylons = [];
+      for (let k = 0; k < N; k++) {
+        const x = alongX ? k : st.powerLine, y = alongX ? st.powerLine : k, t = x + y * N;
+        if (!st.power[t] || st.water[t] || st.road[t] || k % 3 !== 1) continue;
+        pylons.push(k);
+      }
+      const at3 = (k, al, ac, py, lAl, hgt, lAc, color) => {
+        const c = k - HALF + 0.5 + al, o = st.powerLine - HALF + 0.5 + ac;
+        if (alongX) props.put(c, py, o, lAl, hgt, lAc, color);
+        else props.put(o, py, c, lAc, hgt, lAl, color);
+      };
+      const steel = '#8d949b', wire = '#3a3f45';
+      for (const k of pylons) {
+        for (const s of [-1, 1]) for (const d of [-1, 1]) at3(k, s * 0.1, d * 0.1, 0.2, 0.03, 0.4, 0.03, steel); // legs
+        at3(k, 0, 0, 0.4, 0.14, 0.03, 0.22, steel);
+        at3(k, 0, 0, 0.66, 0.05, 0.52, 0.05, steel);                                // mast
+        at3(k, 0, 0, 0.76, 0.04, 0.03, 0.62, steel);                                // lower arm
+        at3(k, 0, 0, 0.9, 0.04, 0.03, 0.42, steel);                                 // upper arm
+        at3(k, 0, 0, 0.97, 0.03, 0.08, 0.03, steel);
+      }
+      for (let i = 0; i + 1 < pylons.length; i++) {
+        const k1 = pylons[i], k2 = pylons[i + 1];
+        if (k2 - k1 > 9) continue;                                                  // a gap in the line
+        const mid = (k1 + k2) / 2 - k1, len = k2 - k1;
+        for (const [ac, py] of [[-0.29, 0.745], [0.29, 0.745], [-0.19, 0.885], [0.19, 0.885]]) at3(k1, mid, ac, py, len, 0.008, 0.008, wire);
+      }
+    }
     Object.assign(this, {
       tiles: tiles.done(), water: water.done(), roads: roads.done(), marks: marks.done(), bridges: bridges.done(),
       rails: rails.done(), props: props.done(), crops: crops.done(), crowns: crowns.done(), pines: pines.done(), trunks: trunks.done(),

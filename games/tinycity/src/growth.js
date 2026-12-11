@@ -21,7 +21,9 @@ export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4, R_HIGHWAY =
 const RING = 10;               // ring road: lattice lines this many nodes from the centre
 const HIGHWAY_POP = 150000;
 const RAIL_AT = 1500;          // population at which the railway starts being built
-const RESERVED_RAIL = 1, RESERVED_PARK = 2;
+const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3;
+const POWER_AT = 45000;        // population at which the power line starts being built
+const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
 
 const SNAP_EVERY = 400;
 const MAX_SNAPS = 24;          // past this, every other snapshot is dropped and the spacing doubles
@@ -57,6 +59,7 @@ function createWorld(seedText) {
     farRetry: 0,      // same, for opening streets near the edge of town
     reserved: new Uint8Array(N * N), // land kept free: the rail corridor and the central park
     rail: new Uint8Array(N * N),
+    power: new Uint8Array(N * N), // transmission line tiles (pylons and wires)
     industryAngle: hash01(seed, 7) * Math.PI * 2,
   };
 
@@ -95,6 +98,14 @@ function createWorld(seedText) {
     const [x, y] = st.railAxis === 'h' ? [a, st.railLine] : [st.railLine, a];
     if (!onLattice(x, y)) st.reserved[idx(x, y)] = RESERVED_RAIL;
   }
+  // The power corridor runs parallel to the railway, through the middle of a row of
+  // blocks out in what become the suburbs.
+  st.powerLine = C + POWER_OFF;
+  st.powerLo = st.powerHi = C;
+  for (let a = 0; a < N; a++) {
+    const [x, y] = st.railAxis === 'h' ? [a, st.powerLine] : [st.powerLine, a];
+    if (!onLattice(x, y) && !st.reserved[idx(x, y)]) st.reserved[idx(x, y)] = RESERVED_POWER;
+  }
   // The central park: two by two blocks on the main street, a village green at first.
   st.park = { x: C + 1, y: C + 1, w: 7, h: 7 };
   for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) {
@@ -118,7 +129,7 @@ function clone(st) {
     hEdge: st.hEdge.slice(), vEdge: st.vEdge.slice(),
     buildings: st.buildings.map((b) => ({ ...b })),
     specialDone: st.specialDone.slice(), specialRetry: st.specialRetry.slice(), specialFails: st.specialFails.slice(),
-    reserved: st.reserved.slice(), rail: st.rail.slice(),
+    reserved: st.reserved.slice(), rail: st.rail.slice(), power: st.power.slice(),
     lots: st.lots.slice(),
   };
 }
@@ -471,13 +482,14 @@ function placeSpecial(st, spec, n) {
     return true;
   }
   // A later, bigger version may already stand (this one kept failing): skip it.
-  if (spec.replaces && st.buildings.some((b) => b.kind === spec.replaces && b.w * b.h >= spec.w * spec.h)) return true;
+  if (spec.replaces && st.buildings.some((b) => b.kind === spec.replaces && b.w * b.h > spec.w * spec.h)) return true;
   const R = coreRadius(st.pop);
   const target = spec.place === 'industry'
     ? [C + Math.cos(st.industryAngle) * (R + 6), C + Math.sin(st.industryAngle) * (R + 6)]
     : null;
   const byPark = spec.place === 'park';                 // grows next to the central park
-  const want = target || byPark ? 0 : DIST_PREF[spec.place](st);
+  const byPower = spec.place === 'power';               // on the power line, just outside town
+  const want = target || byPark ? 0 : byPower ? reach(st.pop) + 4 : DIST_PREF[spec.place](st);
   const pk = st.park;
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
   let best = null, bestScore = -Infinity;
@@ -525,7 +537,11 @@ function placeSpecial(st, spec, n) {
         const gy = Math.max(pk.y - (y + h), y - (pk.y + pk.h), 0);
         score = -(gx + gy) * 6 - Math.hypot(cx - (pk.x + pk.w / 2 - 0.5), cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - houses * 0.1;
       }
-      else if (spec.replaces) score -= houses * 0.5;        // rather open land than knocking houses down
+      if (byPower) {
+        const lo = st.railAxis === 'h' ? y : x, hi = lo + (st.railAxis === 'h' ? h : w) - 1;
+        score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
+      }
+      if (!byPark && spec.replaces) score -= houses * 0.5;  // rather open land than knocking houses down
       score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
       if (score > bestScore) {
         bestScore = score;
@@ -607,6 +623,23 @@ function buildRail(st) {
   }
   st.railLo = Math.max(0, st.railLo);
   st.railHi = Math.min(N, st.railHi);
+  return true;
+}
+
+// String the next stretch of the power line, working outward from the middle.
+function buildPower(st) {
+  if (st.powerLo <= 0 && st.powerHi >= N) return false;
+  const west = st.powerHi >= N || (st.powerLo > 0 && C - st.powerLo <= st.powerHi - C);
+  for (let k = 0; k < S; k++) {
+    const a = west ? --st.powerLo : st.powerHi++;
+    if (a < 0 || a >= N) continue;
+    const t = st.railAxis === 'h' ? idx(a, st.powerLine) : idx(st.powerLine, a);
+    st.power[t] = 1;
+    st.trees[t] = 0;
+    if (st.ground[t] === G_FIELD) st.ground[t] = G_GRASS;
+  }
+  st.powerLo = Math.max(0, st.powerLo);
+  st.powerHi = Math.min(N, st.powerHi);
   return true;
 }
 
@@ -712,6 +745,7 @@ function step(st) {
     break;
   }
   if (!done && st.pop >= RAIL_AT && rng.next() < 0.3) done = buildRail(st);
+  if (!done && st.pop >= POWER_AT && rng.next() < 0.3) done = buildPower(st);
   if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
   if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
   if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < (st.pop < 10000 ? 0.4 : 0.2)) done = newFarm(st, rng, tier);

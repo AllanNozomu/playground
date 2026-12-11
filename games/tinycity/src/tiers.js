@@ -74,7 +74,10 @@ export const SPECIALS = [
   { kind: 'airport',     at: 24000,  w: 7, h: 3, place: 'edge', big: true, rotatable: true },
   { kind: 'stadium',     at: 28000,  w: 3, h: 3, place: 'edge' },
   { kind: 'tvtower',     at: 32000,  w: 1, h: 1, place: 'center' },
-  { kind: 'powerplant',  at: 45000,  w: 2, h: 2, place: 'industry' },
+  // The power plant stands on the power line just outside town, moving out as the city grows.
+  { kind: 'powerplant',  at: 45000,  w: 2, h: 2, place: 'power', replaces: 'powerplant' },
+  { kind: 'powerplant',  at: 150000, w: 3, h: 3, place: 'power', replaces: 'powerplant' },
+  { kind: 'powerplant',  at: 400000, w: 3, h: 3, place: 'power', replaces: 'powerplant' },
   { kind: 'park',        at: 60000,  w: 2, h: 2, place: 'mid', ground: 'park' },
   // Signature towers: one of each, the city's skyline icons.
   { kind: 'needle',       at: 90000,  w: 1, h: 1, place: 'mid' },

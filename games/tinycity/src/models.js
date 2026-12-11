@@ -1036,16 +1036,30 @@ function airport(B) {
   plane(B, -1.6, -0.85, Math.PI / 2, 1.1);
 }
 
-function powerplant(B) {
-  for (const [x, z] of [[-0.45, -0.4], [0.4, -0.45]]) {
-    B.cyl(0.3, 0.42, 0.7, x, 0, z, '#d9d6cf', 16);
-    B.cyl(0.33, 0.3, 0.5, x, 0.7, z, '#d9d6cf', 16);
-    B.cyl(0.3, 0.3, 0.02, x, 1.2, z, '#6d6a66', 16);
+// Power plant: cooling towers, a turbine hall and a chimney; the 3x3 one has
+// three bigger towers, two chimneys and a transformer yard.
+function powerplant(B, b) {
+  const big = b.w >= 3, k = big ? 1.35 : 1;
+  const towers = big ? [[-0.85, -0.75], [0.1, -0.8], [1.0, -0.7]] : [[-0.45, -0.4], [0.4, -0.45]];
+  for (const [x, z] of towers) {
+    B.cyl(0.3 * k, 0.42 * k, 0.7 * k, x, 0, z, '#d9d6cf', 16);
+    B.cyl(0.33 * k, 0.3 * k, 0.5 * k, x, 0.7 * k, z, '#d9d6cf', 16);
+    B.cyl(0.3 * k, 0.3 * k, 0.02, x, 1.2 * k, z, '#6d6a66', 16);
   }
-  B.box('plain', 1.1, 0.45, 0.55, -0.1, 0, 0.5, '#8d98a3');
-  B.box('plain', 1.12, 0.05, 0.57, -0.1, 0.45, 0.5, '#5f6a74');
-  B.cyl(0.07, 0.09, 1.6, 0.7, 0, 0.55, '#c9c4bb', 10);
-  B.cyl(0.075, 0.075, 0.1, 0.7, 1.45, 0.55, '#c94a3a', 10);
+  const hz = big ? 0.55 : 0.5;
+  B.box('plain', big ? 1.6 : 1.1, 0.45, 0.55, big ? -0.5 : -0.1, 0, hz, '#8d98a3');
+  B.box('plain', big ? 1.62 : 1.12, 0.05, 0.57, big ? -0.5 : -0.1, 0.45, hz, '#5f6a74');
+  for (const x of big ? [0.55, 0.8] : [0.7]) {
+    B.cyl(0.07 * k, 0.09 * k, 1.6 * k, x, 0, hz + 0.05, '#c9c4bb', 10);
+    B.cyl(0.075 * k, 0.075 * k, 0.1, x, 1.6 * k - 0.15, hz + 0.05, '#c94a3a', 10);
+  }
+  if (!big) return;
+  B.box('plain', 0.9, 0.012, 0.5, 0.95, 0, 1.1, '#9a9a92');                        // transformer yard
+  for (let i = 0; i < 3; i++) B.box('plain', 0.14, 0.14, 0.12, 0.7 + i * 0.25, 0.012, 1.0, '#6f7a84');
+  for (const x of [0.7, 1.2]) {
+    B.box('plain', 0.03, 0.4, 0.03, x, 0, 1.25, '#9aa3ab');
+    B.box('plain', 0.3, 0.02, 0.02, x, 0.38, 1.25, '#9aa3ab');
+  }
 }
 
 function university(B) {
