@@ -152,8 +152,7 @@ function createWorld(seedText, biome = 'plains') {
   // The airport site: 7 x 11 tiles (two blocks by three) kept free out beyond the
   // edge of town, on the city side of the power line and the highway. The airport
   // grows inside it in three stages (7x3, 7x7, 7x11) and never moves.
-  st.airport = biome === 'beach' ? pickSeaAirport(st) || pickAirportSite(st) : pickAirportSite(st);
-  if (st.airport?.sea) smoothShore(st);
+  st.airport = pickAirportSite(st);
   if (st.airport) {
     const { x0, y0 } = st.airport;
     for (let dy = 0; dy < st.airport.h; dy++) for (let dx = 0; dx < st.airport.w; dx++) st.reserved[idx(x0 + dx, y0 + dy)] = RESERVED_AIRPORT;
@@ -764,8 +763,9 @@ function buildRail(st) {
 // Offshore: an oil platform out at sea, at least three tiles from any land, well
 // apart from the others and from the airport.
 function placeOffshore(st, spec, n) {
-  const { w, h } = spec;
-  const others = st.buildings.filter((o) => o.kind === spec.kind);
+  // Ships lie along the coast, 3x1; platforms keep well apart, ships a little less.
+  const [w, h] = spec.ship && !st.seaVertical ? [spec.h, spec.w] : [spec.w, spec.h];
+  const others = st.buildings.filter((o) => o.kind === 'oilrig' || o.kind === 'ship');
   let best = null, bestScore = -Infinity;
   for (let y = 3; y + h + 3 <= N; y++) for (let x = 3; x + w + 3 <= N; x++) {
     let ok = true;
@@ -777,15 +777,19 @@ function placeOffshore(st, spec, n) {
     if (!ok) continue;
     let near = 30;
     for (const o of others) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
-    if (near < 10) continue;
+    if (near < (spec.ship ? 6 : 10)) continue;
     const along = st.seaVertical ? x : y;
     const score = near - Math.abs(along - C) * 0.15 + hash01(x, y, st.seed + n) * 4;
     if (score > bestScore) { bestScore = score; best = { x, y }; }
   }
   if (!best) return false;
+  const turn = hash01(best.x, best.y, n) < 0.5 ? 0 : 2;
+  let v = hash01(best.x, best.y, st.seed + n) * (1 << 30) | 0;
+  if (spec.ship) v = (v & ~1) | (spec.tanker ? 1 : 0);                // odd: an oil tanker, even: a container ship
   const b = {
-    id: 0, kind: spec.kind, x: best.x, y: best.y, w, h, floors: 1, rot: hash01(best.x, best.y, n) * 4 | 0,
-    d: distC(best.x, best.y), v: hash01(best.x, best.y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
+    id: 0, kind: spec.kind, x: best.x, y: best.y, w, h, floors: 1,
+    rot: spec.ship ? (w > h ? turn : turn + 1) : hash01(best.x, best.y, n) * 4 | 0,
+    d: distC(best.x, best.y), v, amb: 1, comm: false,
   };
   const popBefore = st.pop;
   addBuilding(st, b);
@@ -819,45 +823,6 @@ function markBeach(st) {
     st.beach[t] = 1;
     if (!onLattice(x, y) && !st.water[t]) st.reserved[t] = RESERVED_BEACH;
   }
-}
-
-// Beach maps: the airport is built on land reclaimed from the sea, 7 x 11 tiles
-// reaching out from the beach, away from the river mouth and the highway.
-function pickSeaAirport(st) {
-  const along = st.seaVertical;                    // coast along x
-  const w = along ? 7 : 11, h = along ? 11 : 7;
-  let best = null, bestScore = -Infinity;
-  for (let j0 = 0; j0 * S + 1 + h < N + 1; j0++) for (let i0 = 0; i0 * S + 1 + w < N + 1; i0++) {
-    const x0 = i0 * S + 1, y0 = j0 * S + 1;
-    if (x0 + w > N || y0 + h > N) continue;
-    let sea = 0, ok = true;
-    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
-      const t = idx(x0 + dx, y0 + dy);
-      if (st.water[t] && !st.sea[t] && st.water[t] === 1) { ok = false; break; }      // the river
-      if (st.sea[t]) sea++; else if (!st.beach[t] && !onLattice(x0 + dx, y0 + dy)) { ok = false; break; }
-    }
-    if (!ok || sea < w * h * 0.6) continue;
-    const pos = along ? x0 + 3 : y0 + 3;           // along the coast
-    let river = Infinity;
-    for (let a = 0; a < N; a++) { const t = along ? idx(a, st.seaSide > 0 ? N - SEA_DEPTH - 6 : SEA_DEPTH + 6) : idx(st.seaSide > 0 ? N - SEA_DEPTH - 6 : SEA_DEPTH + 6, a); if (st.water[t]) river = Math.min(river, Math.abs(a - pos)); }
-    if (river < 12) continue;
-    const lo = along ? x0 : y0, hi = lo + (along ? w : h);
-    if (hi >= st.hwLine - 2 && lo <= st.hwLine + 3) continue;
-    const score = -Math.abs(Math.abs(pos - C) - 26) + sea * 0.05 + hash01(i0, j0, st.seed + 78) * 3;
-    if (score > bestScore) { bestScore = score; best = { x0, y0, w, h }; }
-  }
-  if (!best) return null;
-  const { x0, y0 } = best;
-  for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) {       // reclaim it, with a rim
-    if (!inside(x, y)) continue;
-    const t = idx(x, y);
-    st.water[t] = 0; st.sea[t] = 0; st.beach[t] = 0;
-    if (st.reserved[t] === RESERVED_SEA || st.reserved[t] === RESERVED_BEACH) st.reserved[t] = 0;
-  }
-  const dx = C - (x0 + (w - 1) / 2), dy = C - (y0 + (h - 1) / 2);
-  best.f = h > w ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
-  best.sea = true;
-  return best;
 }
 
 // The airport site: 7 tiles wide and AIRPORT_DEPTH deep (towards the centre),
@@ -1360,7 +1325,7 @@ export class City {
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
 const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

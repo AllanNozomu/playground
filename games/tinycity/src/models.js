@@ -68,6 +68,31 @@ function paint(geo, color) {
   return geo;
 }
 
+// People: one standard size everywhere (about 0.1 tall, a third of a floor):
+// legs, body and head, standing on y. Seated people (in stands) show body and head.
+const SHIRTS = ['#e2574c', '#3a78c2', '#f2c43d', '#3aa776', '#f08a3c', '#9b6fd1', '#f2f2ee', '#2b3440'];
+const SKIN = ['#f2d6b8', '#e0b48a', '#c99a72', '#8d5a3a', '#5e3b25'];
+const LEGS = ['#2b3440', '#3a3f45', '#4a5a7a', '#6b4f3a'];
+const hashN = (n, s) => (Math.imul(n ^ Math.imul(s + 1, 2654435761), 40503) >>> 0);
+function person(B, x, z, n, y = 0, shirt) {
+  n >>>= 0;
+  B.box('plain', 0.022, 0.04, 0.014, x, y, z, LEGS[n & 3]);
+  B.box('plain', 0.026, 0.035, 0.016, x, y + 0.04, z, shirt || SHIRTS[hashN(n, 1) % SHIRTS.length]);
+  B.box('plain', 0.017, 0.017, 0.017, x, y + 0.075, z, SKIN[hashN(n, 2) % SKIN.length]);
+}
+function seated(B, x, z, n, y) {
+  n >>>= 0;
+  B.box('plain', 0.026, 0.03, 0.02, x, y, z, SHIRTS[hashN(n, 1) % SHIRTS.length]);
+  B.box('plain', 0.017, 0.017, 0.017, x, y + 0.03, z, SKIN[hashN(n, 2) % SKIN.length]);
+}
+// n people standing at hashed spots in a w x h box centred on (cx, cz).
+function crowd(B, n, v, cx, cz, w, h, y = 0, shirt) {
+  for (let k = 0; k < n; k++) {
+    const hx = (hashN(v, k * 2 + 11) % 1000) / 1000 - 0.5, hz = (hashN(v, k * 2 + 12) % 1000) / 1000 - 0.5;
+    person(B, cx + hx * w, cz + hz * h, v + k * 31, y, typeof shirt === 'function' ? shirt(k) : shirt);
+  }
+}
+
 class Builder {
   constructor() { this.parts = { plain: [], wall: [], glass: [] }; this.turn = 0; this.dz = 0; this.sc = 1; } // turn: rotates every part added about the lot centre; dz shifts them
 
@@ -828,7 +853,8 @@ function hospital(B) {
   B.box('plain', 0.4, 0.05, 0.25, 0.1, FLOOR_H, 0.37, '#d0d6da');
 }
 
-function stadium(B) {
+function stadium(B, b) {
+  crowd(B, 22, b ? b.v : 1, 0, 0, 1.3, 0.75, 0.03, (k) => (k % 2 ? '#d9302a' : '#2f6db5'));   // two teams
   B.box('plain', 1.9, 0.02, 1.3, 0, 0, 0, '#c4543f');            // track
   B.box('plain', 1.5, 0.03, 0.9, 0, 0, 0, '#4fa24a');            // pitch
   B.box('plain', 0.02, 0.035, 0.9, 0, 0, 0, '#f4f4f4');
@@ -872,6 +898,7 @@ function bigstadium(B, b) {
     B.box('plain', 0.015, 0.026, 0.35, s * 0.7, 0, 0, '#f4f4f4');
     B.box('plain', 0.03, 0.08, 0.16, s * 0.91, 0, 0, '#f4f4f4');                  // goals
   }
+  if (!b.bowlOnly) crowd(B, 22, v, 0, 0, 1.6, 0.8, 0.026, (k) => (k % 2 ? '#d9302a' : '#f2f2ee'));
   B.cyl(0.12, 0.12, 0.024, 0, 0, 0, '#f4f4f4', 16);
   B.cyl(0.11, 0.11, 0.026, 0, 0, 0, '#4fa24a', 16);
   // Four tiers of stands, each higher than the one inside it, with the crowd.
@@ -921,6 +948,8 @@ function grandStadium(B, b) {
   B.sc = 1.45;
   bigstadium(B, { ...b, bowlOnly: true });
   B.sc = 1;
+  crowd(B, 22, v, 0, 0, 1.6 * 1.45, 0.8 * 1.45, 0.026 * 1.45, (k) => (k % 2 ? '#d9302a' : '#f2f2ee')); // players, standard size
+  crowd(B, 16, v + 9, 0, 3.0, 5.5, 0.6);                                              // fans on the plaza
   B.box('plain', 0.22, 0.24, 0.22, 0, 0, 2.95, '#bdb5a6');                          // statue
   B.cyl(0.035, 0.06, 0.28, 0, 0.24, 2.95, '#8a7a5a', 6);
   B.sphere(0.06, 0, 0.58, 2.95, '#8a7a5a');
@@ -1566,6 +1595,20 @@ function ballpark(B, b) {
     }
   }
   B.box('plain', 0.9, 0.22, 0.3, hx, 0.48, hz + 1.12, '#3a3f45');                 // press box over the top tier
+  const team = pick(['#f2f2ee', '#2f6db5', '#c22f2f'], v, 4);
+  for (const [x, z] of [[0, 0.9], [0, 2.0], [0.62, 1.22], [-0.62, 1.22], [0.25, 0.5], [-0.3, 0.55], [0, -0.3], [1.3, 0.0], [-1.3, 0.0]]) person(B, hx + x, z, v + x * 99, 0.02, team); // fielders
+  person(B, hx + 0.08, hz + 0.02, v + 5, 0.02, '#2b3440');                           // batter
+  for (let t = 0; t < 3; t++) {                                                        // the crowd on the stands
+    const o = 0.32 + t * 0.3, hgt = 0.12 + t * 0.18;
+    for (const s of [-1, 1]) {
+      const a = s > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, dx = Math.cos(a), dz = Math.sin(a), nx = s * Math.SQRT1_2, nz = Math.SQRT1_2;
+      for (let i = 0; i < 24; i++) {
+        if (hashN(v, i * 7 + t * 3 + s) % 5 === 0) continue;
+        const tm = 0.6 + i * 0.09;
+        seated(B, hx + dx * tm + nx * o, hz + dz * tm + nz * o, v + i * 13 + t, hgt);
+      }
+    }
+  }
   B.box('plain', 1.6, 0.9, 0.12, 0, 0, -2.25, '#2b2f35');                            // scoreboard
   B.box('plain', 1.4, 0.6, 0.01, 0, 0.22, -2.185, '#3a6a4a');
   for (const [x, z] of [[-2.9, -0.3], [2.9, -0.3], [-2.6, 2.8], [2.6, 2.8]]) {       // light towers
@@ -2906,6 +2949,7 @@ function tennis(B, b) {
   for (const [x, z, w, d] of [[0, -0.43, 1.86, 0.01], [0, 0.43, 1.86, 0.01], [-0.93, 0, 0.01, 0.86], [0.93, 0, 0.01, 0.86]])
     B.box('plain', w, 0.12, d, x, 0, z, '#3f6b4a');                                   // fence
   B.box('plain', 0.18, 0.04, 0.05, 0, 0, 0.38, '#7a5a40');
+  for (const x of [-0.47, 0.47]) for (const s of [-1, 1]) if (hashN(v, x * 10 + s) % 4) person(B, x + s * 0.25, (hashN(v, s + 5) % 100) / 400 - 0.12, v + x * 7 + s, 0.016, '#f2f2ee');
 }
 
 function soccer(B, b) {
@@ -2932,7 +2976,7 @@ function soccer(B, b) {
   const rnd = (k, s) => ((Math.imul(v ^ Math.imul(k + 1, 2654435761), 40503 + s * 2) >>> 8) % 1000) / 1000;
   for (let k = 0; k < 10; k++) {
     const x = (rnd(k, 1) - 0.5) * (L - 0.3), z = (rnd(k, 2) - 0.5) * (Dp - 0.2);
-    B.box('plain', 0.025, 0.05, 0.025, x, 0.014, z, kits[k % 2]);
+    person(B, x, z, v + k, 0.014, kits[k % 2]);
   }
   B.sphere(0.012, 0.05, 0.026, 0.02, '#f4f4f4');                                 // ball
 }
@@ -2968,9 +3012,9 @@ function baseball(B, b) {
   }
   const team = pick(BRIGHT, v, 5);
   for (const [x, z] of [[0, hz - 0.31], [0.31, hz - 0.36], [-0.31, hz - 0.36], [0.12, hz - 0.58], [0, hz - 1.0], [0.45, hz - 0.85], [-0.45, hz - 0.85]]) {
-    B.box('plain', 0.025, 0.05, 0.025, x, 0.014, z, team);
+    person(B, x, z, v + x * 77 + z * 13, 0.014, team);
   }
-  B.box('plain', 0.025, 0.05, 0.025, 0.05, 0.014, hz + 0.02, '#f4f4f4');           // batter
+  person(B, 0.05, hz + 0.02, v + 3, 0.014, '#f4f4f4');                              // batter
 }
 
 // Racing circuit on 7x7 tiles (as big as the central park): a long main
@@ -3834,41 +3878,73 @@ function seaport(B, b) {
   for (let k = 0; k < 5; k++) truck(B, -3.0 + k * 0.8, -1.15, Math.PI / 2, pick(IND_TRUCKS, v + k, 4));
 }
 
+// Beach: a ship at sea on 3x1 tiles, bow to +x: a container ship (stacks of
+// containers, bridge at the stern) or an oil tanker (red deck, pipes, domes).
+function ship(B, b) {
+  const v = b.v, tanker = (v & 1) === 1, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
+  const hull = tanker ? pick(['#2b2f35', '#7a2a2a', '#2f4f6f'], v, 2) : pick(['#2f4f6f', '#3a3f45', '#6a2a2a'], v, 2);
+  B.box('plain', 2.5, 0.16, 0.5, -0.1, -0.12, 0, hull);                                  // hull
+  B.box('plain', 2.5, 0.05, 0.5, -0.1, -0.17, 0, '#a3322a');                              // red below the waterline
+  for (let k = 0; k < 4; k++) B.box('plain', 0.12, 0.16 - k * 0.02, 0.44 - k * 0.1, 1.21 + k * 0.08, -0.12 + k * 0.01, 0, hull); // bow
+  B.box('plain', 2.45, 0.012, 0.46, -0.1, 0.04, 0, tanker ? '#8a3a32' : '#5d6168');         // deck
+  B.box('plain', 0.45, 0.4, 0.44, -1.1, 0.05, 0, '#f2f2ee');                                // bridge house at the stern
+  B.box('glass', 0.46, 0.06, 0.45, -1.1, 0.36, 0, '#2b3440');
+  B.box('plain', 0.12, 0.2, 0.12, -1.25, 0.45, 0, pick(['#d9302a', '#2f6db5', '#f2c43d'], v, 3)); // funnel
+  if (tanker) {
+    B.box('plain', 2.0, 0.03, 0.04, 0.15, 0.06, 0, '#c9b03a');                           // pipe run
+    for (let k = 0; k < 4; k++) B.cyl(0.08, 0.08, 0.05, -0.5 + k * 0.45, 0.05, 0.12 * (k % 2 ? 1 : -1), '#d8d6d0', 10);
+    B.box('plain', 0.05, 0.25, 0.05, 0.3, 0.05, 0, '#e0a030');                            // manifold crane
+    B.beam(0.3, 0.3, 0, 0.6, 0.35, 0.18, 0.015, '#e0a030', 4);
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const hgt = 1 + ((v >>> (i * 3)) % 3);
+      for (let k = 0; k < hgt; k++) B.box('plain', 0.26, 0.09, 0.42, -0.65 + i * 0.28, 0.05 + k * 0.09, 0, cc[(i * 3 + k + v) % cc.length]);
+    }
+  }
+  B.box('plain', 0.5, 0.004, 0.08, -1.6, -0.06, 0, '#e8f4fa');                              // wake
+}
+
 // Snow: ski resort on 7x7 tiles: a snowy mountain with pistes, pine woods,
 // a chairlift up to a summit restaurant, the base lodge, skiers and a car park.
 function skiresort(B, b) {
   const v = b.v, snow = '#f4f7fa';
   B.box('plain', 7, 0.01, 7, 0, 0, 0, '#eef2f6');
-  B.pyramid(3.3, 2.6, 0, 0, -0.9, '#e8eef4', 7);                                          // the mountain
-  B.pyramid(2.0, 1.2, -1.2, 0.6, -1.6, snow, 6);
-  for (const [x, z, r] of [[1.0, -0.1, 0.18], [-0.3, 0.5, 0.2], [0.6, 0.9, 0.16]]) B.cyl(r, r, 0.01, x, 1.0 - z * 0.4, z, '#ffffff', 8);
+  B.pyramid(3.3, 2.6, 0, 0, -0.9, '#e8eef4', 24);                                         // the mountain
+  B.pyramid(2.0, 1.2, -1.2, 0.6, -1.6, snow, 24);                                         // and a second peak
+  // The height of the slopes at (x, z), so trees, pylons and skiers stand on them.
+  const ground = (x, z) => Math.max(0, 2.6 * (1 - Math.hypot(x, z + 0.9) / 3.3),
+    Math.hypot(x + 1.2, z + 1.6) < 2 ? 0.6 + 1.2 * (1 - Math.hypot(x + 1.2, z + 1.6) / 2) : 0);
+  for (const [x, z, r] of [[1.0, -0.1, 0.18], [-0.3, 0.5, 0.2], [0.6, 0.9, 0.16]]) B.cyl(r, r, 0.01, x, ground(x, z) - 0.004, z, '#ffffff', 8);
   for (let i = 0; i < 26; i++) {                                                          // pine woods on the slopes
     const a = (i / 26) * Math.PI * 2 + 0.3, r = 2.2 + ((i * 37) % 9) / 10;
     const x = Math.cos(a) * r, z = -0.9 + Math.sin(a) * r;
     if (z > 1.6 || Math.abs(x) > 3.3 || z < -3.4) continue;
-    const y = Math.max(0, 2.6 * (1 - Math.hypot(x, z + 0.9) / 3.3));
-    B.pyramid(0.16, 0.42, x, y, z, '#2f5d3a', 6);
-    B.pyramid(0.09, 0.16, x, y + 0.28, z, snow, 6);
+    const y = ground(x, z);
+    B.cyl(0.02, 0.025, 0.08, x, y, z, '#6a4a30', 5);                                      // trunk on the slope
+    B.pyramid(0.16, 0.42, x, y + 0.06, z, '#2f5d3a', 6);
+    B.pyramid(0.09, 0.16, x, y + 0.34, z, snow, 6);
   }
   for (let k = 0; k <= 5; k++) {                                                          // chairlift
-    const t = k / 5, x = 1.8 - t * 1.6, z = 2.4 - t * 3.0, y = 2.6 * (1 - Math.hypot(x, z + 0.9) / 3.3);
+    const t = k / 5, x = 1.8 - t * 1.6, z = 2.4 - t * 3.0, y = ground(x, z);
     B.box('plain', 0.04, 0.45, 0.04, x, Math.max(0, y), z, '#5d6b78');
     if (k < 5) {
-      const x2 = 1.8 - (t + 0.2) * 1.6, z2 = 2.4 - (t + 0.2) * 3.0, y2 = 2.6 * (1 - Math.hypot(x2, z2 + 0.9) / 3.3);
+      const x2 = 1.8 - (t + 0.2) * 1.6, z2 = 2.4 - (t + 0.2) * 3.0, y2 = ground(x2, z2);
       B.beam(x, Math.max(0, y) + 0.45, z, x2, Math.max(0, y2) + 0.45, z2, 0.008, '#2b2b2b', 3);
       B.box('plain', 0.08, 0.06, 0.06, (x + x2) / 2, (Math.max(0, y) + Math.max(0, y2)) / 2 + 0.32, (z + z2) / 2, pick(BRIGHT, v + k, 1));
     }
   }
-  B.box('wall', 0.5, 0.25, 0.4, 0.2, 2.15, -0.6, '#8a5a3a', { cell: 0.15, floorH: 0.25 }); // summit restaurant
-  B.gable(0.56, 0.18, 0.46, 0.2, 2.4, -0.6, snow);
+  const ry = ground(0.2, -0.6) - 0.04;
+  B.box('wall', 0.5, 0.25, 0.4, 0.2, ry, -0.6, '#8a5a3a', { cell: 0.15, floorH: 0.25 }); // summit restaurant
+  B.gable(0.56, 0.18, 0.46, 0.2, ry + 0.25, -0.6, snow);
   B.box('wall', 1.4, 0.4, 0.7, -1.6, 0, 2.5, '#8a5a3a', { cell: 0.2, floorH: 0.2 });       // base lodge
   B.gable(1.5, 0.4, 0.8, -1.6, 0.4, 2.5, snow);
   B.box('plain', 0.3, 0.18, 0.3, 1.8, 0, 2.4, '#5d6b78');                                  // lift station
   for (let k = 0; k < 14; k++) {                                                           // skiers
     const t = ((k * 53) % 100) / 100, a = -0.6 + ((k * 31) % 12) / 10;
-    const x = Math.cos(a + 1.6) * 3.0 * t * 0.9, z = -0.9 + 3.2 * t * 0.9, y = Math.max(0, 2.6 * (1 - Math.hypot(x, z + 0.9) / 3.3));
-    B.box('plain', 0.05, 0.1, 0.05, x, y, z, pick(BRIGHT, v + k, 3));
+    const x = Math.cos(a + 1.6) * 3.0 * t * 0.9, z = -0.9 + 3.2 * t * 0.9, y = ground(x, z);
+    person(B, x, z, v + k, y, pick(BRIGHT, v + k, 3));
   }
+  crowd(B, 8, v, -0.8, 1.9, 2.4, 0.5);                                                       // by the lodge
   carPark(B, 0.3, 3.0, 2.4, 0.6, v);
 }
 
@@ -3881,8 +3957,7 @@ function icerink(B, b) {
   for (const s of [-1, 1]) { B.box('plain', 1.52, 0.07, 0.025, 0, 0, s * 0.37, '#f4f4f4'); B.box('plain', 0.025, 0.07, 0.74, s * 0.76, 0, 0, '#f4f4f4'); }
   for (let k = 0; k < 7; k++) {                                                            // skaters
     const a = k / 7 * Math.PI * 2 + (v % 7), x = Math.cos(a) * 0.5, z = Math.sin(a) * 0.22;
-    B.box('plain', 0.045, 0.1, 0.045, x, 0.02, z, pick(BRIGHT, v + k, 5));
-    B.sphere(0.022, x, 0.14, z, '#f2d6b8');
+    person(B, x, z, v + k, 0.02, pick(BRIGHT, v + k, 5));
   }
   B.box('plain', 0.18, 0.16, 0.16, 0.88, 0, -0.32, '#8a5a3a');                              // hut
   B.gable(0.22, 0.08, 0.2, 0.88, 0.16, -0.32, '#f4f7fa');
@@ -3909,6 +3984,12 @@ export function setBiome(name) {
   biome = name;
   cache.clear();
 }
+
+// People walking about in parks and public places (how many, by kind).
+const VISITORS = {
+  park: 3, bigpark: 5, centralpark: 14, forestpark: 8, lakepark: 10, botanicgarden: 8, playground: 3, plaza: 6,
+  market: 6, zoo: 14, amusementpark: 18, waterpark: 14, baseball: 0, busstation: 4, circus: 5, cemetery: 2, museum: 2,
+};
 
 // Snow maps: parks get snowmen (how many, by kind).
 const SNOWMEN = { park: 2, bigpark: 3, centralpark: 4, playground: 1, forestpark: 3, lakepark: 3, botanicgarden: 2, plaza: 1 };
@@ -3970,9 +4051,10 @@ export function getModel(b) {
       stadium, ballpark, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship,
     })[b.kind]?.(B, vb);
   }
+  if (VISITORS[b.kind]) crowd(B, VISITORS[b.kind], vb.v, 0, 0, b.w - 0.5, b.h - 0.5, 0.016);
   if (biome === 'snow' && SNOWMEN[b.kind]) snowmen(B, vb, SNOWMEN[b.kind]);
   m = B.build();
   if (biome === 'snow') snowOn(m);

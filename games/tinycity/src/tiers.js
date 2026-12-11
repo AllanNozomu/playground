@@ -201,6 +201,9 @@ SPECIALS.push(
   { kind: 'oilrig',      at: 20000,  w: 2, h: 2, offshore: true, only: ['beach'] },
   { kind: 'oilrig',      at: 150000, w: 2, h: 2, offshore: true, only: ['beach'] },
   { kind: 'oilrig',      at: 450000, w: 2, h: 2, offshore: true, only: ['beach'] },
+  // Ships at sea as the port town grows: container ships and oil tankers in turn.
+  ...[30000, 60000, 100000, 160000, 250000, 350000, 500000, 700000]
+    .map((at, i) => ({ kind: 'ship', at, w: 3, h: 1, offshore: true, ship: true, tanker: i % 2 === 1, only: ['beach'] })),
   { kind: 'marina',      at: 12000,  w: 3, h: 3, place: 'mid', water: true, sea: true, big: true, only: ['beach'] },
   { kind: 'seaport',     at: 80000,  w: 7, h: 3, place: 'mid', water: true, sea: true, big: true, rotatable: true, only: ['beach'] },
 );

@@ -23,6 +23,18 @@ const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
 const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
 const GRAVEL = '#b8b2a5', COBBLE = '#a8957c', OLD_TOWN_R = 10;
 const pick3 = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];
+// Street life colours, and the one person size used everywhere (about 0.1 tall).
+const CAR_COLS = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#f2c43d', '#9aa0a6', '#4caf7a', '#7a4fa0'];
+const BUS_COLS = ['#f2c43d', '#d9433a', '#3a78c2', '#2e8b57'];
+const SHIRTS = ['#e2574c', '#3a78c2', '#f2c43d', '#3aa776', '#f08a3c', '#9b6fd1', '#f2f2ee', '#2b3440'];
+const SKIN = ['#f2d6b8', '#e0b48a', '#c99a72', '#8d5a3a', '#5e3b25'];
+const BRIGHT_HELMET = ['#d9302a', '#f2f2ee', '#2b2b2b', '#3a78c2'];
+// put(along, across, y-centre, lenAlong, height, lenAcross, colour): legs, body, head.
+function personAt(put, a, c, base, n) {
+  put(a, c, base + 0.02, 0.014, 0.04, 0.022, ['#2b3440', '#3a3f45', '#4a5a7a', '#6b4f3a'][n & 3]);
+  put(a, c, base + 0.0575, 0.016, 0.035, 0.026, pick3(SHIRTS, n * 7 + 3));
+  put(a, c, base + 0.0835, 0.017, 0.017, 0.017, pick3(SKIN, n * 3 + 1));
+}
 const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
 const PAVED_LOT = new Set(['store', 'plaza', 'townhall', 'station', 'hospital', 'stadium', 'tvtower', 'school', 'church',
   'firestation', 'police', 'clinic', 'mall', 'port', 'big', 'library', 'watertower', 'lighthouse']);
@@ -511,6 +523,33 @@ export class CityView {
               }
             }
           }
+          // Street life, standing still: cars, buses and motorcycles in the lanes,
+          // people on the sidewalks. Busier on bigger roads; not one per inhabitant.
+          const busy = rl === 1 ? 0.05 : rl === 2 ? 0.2 : 0.32;
+          if (hash01(x, y, 301) < busy) {
+            const lane = hash01(x, y, 302) < 0.5 ? 1 : -1, ac = lane * wRoad * 0.24, kind = hash01(x, y, 304);
+            const al = (hash01(x, y, 303) - 0.5) * 0.45;
+            if (rl >= 2 && kind < 0.08) {                                                 // bus
+              piece(props, al * 0.3, ac, top + 0.06, 0.44, 0.1, 0.1, pick3(BUS_COLS, x + y));
+              piece(props, al * 0.3, ac, top + 0.08, 0.445, 0.03, 0.104, '#2b3440');
+              piece(props, al * 0.3, ac, top + 0.112, 0.4, 0.006, 0.09, '#f2f2ee');
+            } else if (kind < 0.22) {                                                     // motorcycle and rider
+              piece(props, al, ac, top + 0.018, 0.08, 0.025, 0.018, '#2b2b2b');
+              piece(props, al, ac, top + 0.045, 0.02, 0.03, 0.026, pick3(SHIRTS, x * 3 + y));
+              piece(props, al, ac, top + 0.07, 0.019, 0.019, 0.019, pick3(BRIGHT_HELMET, x + y * 5));
+            } else {                                                                      // car
+              piece(props, al, ac, top + 0.024, 0.17, 0.04, 0.085, pick3(CAR_COLS, x * 5 + y));
+              piece(props, al - 0.01, ac, top + 0.056, 0.09, 0.028, 0.075, '#2b3440');
+            }
+          }
+          if (rl >= 2) {
+            const walk = (wRoad / 2 + 0.5) / 2, n = hash01(x, y, 305) < (rl >= 3 ? 0.45 : 0.25) ? 1 + (hash01(x, y, 306) < 0.4) : 0;
+            for (let i = 0; i < n; i++) {
+              const sd = hash01(x, y, 307 + i) < 0.5 ? 1 : -1;
+              personAt((a, c, py, lA, h, lC, col) => piece(props, a, c, py, lA, h, lC, col),
+                (hash01(x, y, 309 + i) - 0.5) * 0.8, sd * walk + (hash01(x, y, 311 + i) - 0.5) * 0.08, top - 0.012, x * 7 + y * 3 + i);
+            }
+          }
         }
       }
 
@@ -585,6 +624,11 @@ export class CityView {
         props.put(px, 0.13, pz, 0.014, 0.26, 0.014, '#e8e8e8');                              // umbrella
         pines.put(px, 0.29, pz, 1.45, 0.16, 1.45, c);
         props.put(px + Math.cos(r) * 0.14, 0.004, pz - Math.sin(r) * 0.14, 0.2, 0.006, 0.1, pick3(['#e2574c', '#3a78c2', '#f2c43d', '#9b6fd1'], x + y * 3), r); // towel
+        if (hash01(x, y, 212) < 0.5) {                                                    // someone on the beach
+          const qx = px + Math.cos(r + 1.5) * 0.16, qz = pz - Math.sin(r + 1.5) * 0.16;
+          if (hash01(x, y, 213) < 0.5) personAt((a, c, py, lA, h, lC, col) => props.put(qx + a, py, qz + c, lA, h, lC, col), 0, 0, 0, x + y * 11);
+          else { props.put(qx, 0.01, qz, 0.026, 0.016, 0.075, pick3(SHIRTS, x + y), r); props.put(qx + Math.sin(r) * 0.045, 0.012, qz + Math.cos(r) * 0.045, 0.017, 0.017, 0.017, pick3(SKIN, x * 3 + y), r); } // sunbathing
+        }
         if (hash01(x, y, 211) < 0.6) props.put(px - Math.cos(r) * 0.12, 0.04, pz + Math.sin(r) * 0.12, 0.18, 0.014, 0.08, '#f4f4f4', r, 0, 0.3); // deck chair
       }
     }
