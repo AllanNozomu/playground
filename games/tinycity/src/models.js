@@ -3553,8 +3553,47 @@ function circus(B, b) {
 // Bus station on 3x3 tiles: a terminal hall along the back, a long platform
 // under a sawtooth canopy, five bus bays (front, buses nose-in), a taxi rank
 // and an entrance plaza at the side.
+// Bus station: a 2x1 depot with a shelter, the 3x3 station below, or a 7x3 bus
+// terminal (the 3x3 station on the right, joined by a long canopied concourse
+// with more bays, and a bus garage on the left).
 function busstation(B, b) {
-  const v = b.v;
+  const v = b.v, area = b.w * b.h;
+  if (area <= 2) {
+    B.box('plain', 2, 0.012, 1, 0, 0, 0, '#5a5f66');
+    B.box('wall', 0.7, FLOOR_H, 0.45, -0.55, 0, -0.2, '#e4ddd0', { cell: 0.25 });
+    B.box('plain', 0.74, 0.04, 0.49, -0.55, FLOOR_H, -0.2, '#8a8f94');
+    B.box('plain', 0.5, 0.1, 0.02, -0.55, FLOOR_H - 0.12, 0.035, '#2f6db5');
+    B.box('glass', 0.8, 0.3, 0.02, 0.45, 0, -0.35, '#cfe6f2');                       // shelter
+    B.box('plain', 0.9, 0.03, 0.3, 0.45, 0.3, -0.25, pick(['#3a78c2', '#2e8b57', '#d9433a'], v));
+    B.box('plain', 0.5, 0.025, 0.08, 0.45, 0.07, -0.3, '#8a6a48');
+    B.box('plain', 0.7, 0.21, 0.26, 0.4, 0.03, 0.2, pick(['#f2c43d', '#d9433a', '#3a78c2'], v), {});   // a bus
+    B.box('plain', 0.62, 0.06, 0.265, 0.42, 0.15, 0.2, '#2b3440');
+    return;
+  }
+  if (area >= 21 && !b.core) {
+    B.box('plain', 7, 0.012, 3, 0, 0, 0, '#cfcbc3');
+    placed(B, 2, 0, 0, () => busstation(B, { ...b, w: 3, h: 3, core: true }));
+    B.box('plain', 3.2, 0.012, 1.55, -1.3, 0, 0.62, '#5a5f66');                     // more bays
+    B.box('plain', 3.0, 0.05, 0.3, -1.3, 0, -0.42, '#cbc4b6');
+    for (let k = 0; k < 7; k++) B.box('plain', 0.03, 0.5, 0.03, -2.7 + k * 0.47, 0.05, -0.3, '#5d6b78');
+    B.box('glass', 3.2, 0.03, 0.75, -1.3, 0.55, -0.35, '#cfe2ef');                    // long canopy
+    const cols = ['#f2c43d', '#d9433a', '#3a78c2', '#2e8b57', '#f08a3c'];
+    for (let k = 0; k < 6; k++) {
+      const x = -2.7 + k * 0.54;
+      B.box('plain', 0.012, 0.004, 0.75, x - 0.27, 0.012, 0.15, '#f2f2ee');
+      if (((v >>> (k + 7)) & 3) === 0) continue;
+      B.box('plain', 0.26, 0.21, 0.68, x, 0.03, 0.12, pick(cols, v, k * 3 + 2));
+      B.box('plain', 0.265, 0.06, 0.62, x, 0.15, 0.14, '#2b3440');
+    }
+    B.box('wall', 2.2, 0.5, 0.65, -2.3, 0, -1.1, '#c9c2b4', { cell: 0.3, floorH: 0.5 });   // concourse hall
+    B.box('plain', 2.24, 0.05, 0.69, -2.3, 0.5, -1.1, '#8a8f94');
+    B.box('plain', 0.012, 0.3, 0.5, -3.41, 0, -1.1, '#2b2b2b');
+    B.box('plain', 0.9, 0.42, 0.65, -0.4, 0, -1.1, '#7d8790');                       // bus garage
+    B.gable(0.94, 0.15, 0.69, -0.4, 0.42, -1.1, '#58626b');
+    for (let k = 0; k < 2; k++) B.box('plain', 0.3, 0.3, 0.01, -0.6 + k * 0.4, 0, -0.77, '#2b2b2b');
+    return;
+  }
+  if (b.core) B.box('plain', 3, 0.012, 3, 0, 0, 0, '#cfcbc3');
   B.box('plain', 2.9, 0.012, 1.55, 0, 0, 0.62, '#5a5f66');                       // bus apron
   B.box('wall', 2.6, FLOOR_H * 2, 0.75, -0.1, 0, -1.0, '#e4ddd0', { cell: 0.3 });  // terminal hall
   B.box('glass', 1.6, FLOOR_H * 1.5, 0.04, -0.1, 0, -0.61, '#cfe6f2', { cell: 0.25, floorH: FLOOR_H * 1.5 });

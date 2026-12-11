@@ -534,9 +534,23 @@ function placeSpecial(st, spec, n) {
   const marks = amen.filter((o) => !NOT_LANDMARK.has(o.kind));
   const isMark = clearsSuburbs && !REC.has(spec.kind) && !target && !byPark && !byPower && !spec.spread;
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
+  // A growing building (the bus station) grows in place: the new lot takes in the
+  // old one; only if that cannot be done anywhere does it move.
+  const prev = spec.grows && !spec.anywhere ? st.buildings.find((o) => o.kind === spec.kind) : null;
   let best = null, bestScore = -Infinity;
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
+      // Lots longer than a block start where a block starts, so a 7-tile side spans
+      // two blocks and the one road between them, never parts of two roads.
+      if ((w > 3 && x % S !== 1) || (h > 3 && y % S !== 1)) continue;
+      if (prev && (prev.x < x || prev.y < y || prev.x + prev.w > x + w || prev.y + prev.h > y + h)) continue;
+      if (spec.grows && spec.big && (x % S !== 1 || y % S !== 1)) continue;   // whole blocks
+      // A small stage opens only where its final 7x3 lot will fit.
+      if (spec.grows && (!st.busSite || spec.anywhere) && w * h < 21 && !spec.loose &&
+        !pickBusSite(st, { x, y, w, h, kind: spec.kind })) continue;
+      const bs = st.busSite;                                // the bus station's future lot: kept for it
+      if (bs && spec.grows && !spec.anywhere && (x < bs.x || y < bs.y || x + w > bs.x + bs.w || y + h > bs.y + bs.h)) continue;
+      if (bs && !spec.grows && x < bs.x + bs.w && bs.x < x + w && y < bs.y + bs.h && bs.y < y + h) continue;
       let ok = true, trees = 0, houses = 0;
       for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
         const t = idx(x + dx, y + dy);
@@ -546,8 +560,8 @@ function placeSpecial(st, spec, n) {
         // smaller lots never remove roads. Such tiles count like houses.
         const X = x + dx, Y = y + dy;
         const between = (w > 3 && X % S === 0 && X > x && X < x + w - 1) || (h > 3 && Y % S === 0 && Y > y && Y < y + h - 1);
-        const street = st.road[t] && spec.big && clearsSuburbs && between && !st.rail[t] && !st.highway[t] && !st.power[t] &&
-          distC(X, Y) > R;
+        const street = st.road[t] && spec.big && (clearsSuburbs || spec.grows) && between && !st.rail[t] && !st.highway[t] && !st.power[t] &&
+          (distC(X, Y) > R || prev);
         if (street && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; }
         if (st.water[t] || st.road[t] || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
         if (st.owner[t] >= 0) {
@@ -557,7 +571,7 @@ function placeSpecial(st, spec, n) {
           const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
           const suburb = clearsSuburbs && distC(x + dx, y + dy) > R;
           const small = o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb));
-          const plant = suburb && spec.place === 'industry' && o.kind === 'industry' && within; // in the industrial quarter
+          const plant = (suburb && spec.place === 'industry' || spec.grows) && o.kind === 'industry' && within; // in the industrial quarter
           const clearable = plant || (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
             (spec.replaces && (o.kind === spec.replaces || (o.kind === 'big' && !spec.spread)) && within));
           if (!clearable) { ok = false; break; }
@@ -629,6 +643,8 @@ function placeSpecial(st, spec, n) {
       }
     }
   }
+  if (!best && spec.grows && !spec.anywhere) return placeSpecial(st, { ...spec, anywhere: true }, n);
+  if (!best && spec.grows && !spec.loose) return placeSpecial(st, { ...spec, anywhere: true, loose: true }, n);
   if (!best) return false;
   if (spec.dock) return openDock(st, spec, best, n);
   const { x, y, w, h, rot } = best;
@@ -643,6 +659,8 @@ function placeSpecial(st, spec, n) {
   if (rehoused) b.rehoused = rehoused;
   addBuilding(st, b);
   b.builtAt = popBefore;
+  const bs = st.busSite;
+  if (spec.grows && !(bs && x >= bs.x && y >= bs.y && x + w <= bs.x + bs.w && y + h <= bs.y + bs.h)) st.busSite = pickBusSite(st, b);
   const g = spec.ground;
   if (g) {
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
@@ -811,6 +829,30 @@ function airportRoad(st) {
   }
 }
 
+// The bus station's final 7x3 lot, chosen when it first opens: its block and a
+// neighbouring one with the road between, free of landmarks, railway, highway,
+// power line and water. Other landmarks keep off it so the station can grow in place.
+function pickBusSite(st, b) {
+  if (b.w * b.h >= 21) return { x: b.x, y: b.y, w: b.w, h: b.h };
+  const bx = b.x - ((b.x - 1) % S), by = b.y - ((b.y - 1) % S);
+  let best = null, bestCost = Infinity;
+  for (const [x, y, w, h] of [[bx, by, 7, 3], [bx - S, by, 7, 3], [bx, by, 3, 7], [bx, by - S, 3, 7]]) {
+    if (x < 0 || y < 0 || x + w > N || y + h > N) continue;
+    let ok = true, cost = 0;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+      const t = idx(x + dx, y + dy), o = st.owner[t];
+      if (st.water[t] || st.rail[t] || st.highway[t] || st.power[t] || st.reserved[t]) { ok = false; break; }
+      if (o < 0) continue;
+      const k = st.buildings[o].kind;
+      if (k === 'big') cost += 2;
+      else if (k === 'house' || k === 'industry') cost += 1;
+      else if (k !== b.kind) { ok = false; break; }
+    }
+    if (ok && cost < bestCost) { bestCost = cost; best = { x, y, w, h }; }
+  }
+  return best;
+}
+
 // The rail terminal: 7x7 tiles astride the railway (3 rows either side of it),
 // at one end of the line (by the edge of the map). It clears what stands there
 // outside downtown (houses, farms, small industry, streets), keeping the homes.
@@ -873,6 +915,7 @@ function growDock(st, spec) {
   if (!D || st.buildings.some((b) => b.kind === 'port' && b.w * b.h >= D.w * D.h)) return true;
   const before = st.pop, lost = demolishFor(st, 'port', D.x, D.y, D.w, D.h);
   for (let dy = 0; dy < D.h; dy++) for (let dx = 0; dx < D.w; dx++) st.reserved[idx(D.x + dx, D.y + dy)] = 0;
+  clearStreets(st, D.x, D.y, D.w, D.h);                 // the road between the two blocks it now joins
   return addDock(st, D.x, D.y, D.w, D.h, D.rot, 1, lost, before);
 }
 
@@ -1067,6 +1110,8 @@ function buildMansion(st, rng) {
     const bi = Math.floor((C + Math.cos(a) * r) / S), bj = Math.floor((C + Math.sin(a) * r) / S);
     const x = bi * S + 1 + rng.int(2), y = bj * S + 1 + rng.int(2);
     if (x < 1 || y < 1 || x + 2 >= N || y + 2 >= N) continue;
+    const bs = st.busSite;                                   // kept for the bus station
+    if (bs && x < bs.x + bs.w && bs.x < x + 2 && y < bs.y + bs.h && bs.y < y + 2) continue;
     const ids = new Set();
     let ok = true;
     for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 2; dx++) {

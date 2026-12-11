@@ -160,8 +160,10 @@ export const SPECIALS = [
   { kind: 'baseball',      at: 60000,  w: 2, h: 2, place: 'mid', ground: 'lawn', spread: 'rec', replaces: 'rec-none' },
   { kind: 'soccer',        at: 150000, w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true, spread: 'rec', replaces: 'rec-none' },
   // Bus stations (at most two).
-  { kind: 'busstation',    at: 6000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true },
-  { kind: 'busstation',    at: 60000,  w: 3, h: 3, place: 'mid', ground: 'plaza', big: true },
+  // One bus station, growing in place: a 2x1 bus depot, a 3x3 station, a 7x3 bus terminal.
+  { kind: 'busstation',    at: 1500,   w: 2, h: 1, place: 'mid', ground: 'plaza', rotatable: true, faceRoad: true, grows: true, replaces: 'busstation' },
+  { kind: 'busstation',    at: 6000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true, grows: true, replaces: 'busstation' },
+  { kind: 'busstation',    at: 60000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true, grows: true, replaces: 'busstation' },
 ];
 
 // Neighbourhood parks, playgrounds and sports fields (at most 2x2), added as the
