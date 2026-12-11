@@ -1324,9 +1324,39 @@ function pipeRack(B, x1, z1, x2, z2, y) {
   for (let k = 0; k <= n; k++) B.box('plain', 0.02, y, 0.02, x1 + (x2 - x1) * k / n, 0, z1 + (z2 - z1) * k / n, '#8d949b');
 }
 const IND_TRUCKS = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#f2f2f2'];
+function windTurbine(B, x, z, h, L, spin) {
+  B.cyl(0.03 * h, 0.06 * h, h, x, 0, z, '#f2f3f4', 10);
+  B.box('plain', 0.08 * h, 0.07 * h, 0.16 * h, x, h, z - 0.02 * h, '#e8eaec');
+  B.sphere(0.035 * h, x, h + 0.035 * h, z + 0.07 * h, '#e8eaec');
+  for (let k = 0; k < 3; k++) {
+    const a = spin + (k / 3) * Math.PI * 2;
+    B.beam(x, h + 0.035 * h, z + 0.08 * h, x + Math.cos(a) * L, h + 0.035 * h + Math.sin(a) * L, z + 0.08 * h, 0.014 * h, '#f4f5f6', 3);
+  }
+}
+function solarRows(B, x0, z0, w, d, rows) {
+  for (let r = 0; r < rows; r++) {
+    const z = z0 - d / 2 + (r + 0.5) * d / rows;
+    B.box('plain', w, 0.025, d / rows * 0.6, x0, 0.07, z, '#24385a', { rot: 0 });
+    B.box('plain', w, 0.004, d / rows * 0.6, x0, 0.096, z, '#3d5f8f');
+    for (let k = 0; k < Math.max(2, Math.round(w / 0.35)); k++) B.box('plain', 0.015, 0.07, 0.015, x0 - w / 2 + 0.05 + k * (w - 0.1) / Math.max(1, Math.round(w / 0.35) - 1), 0, z, '#8d949b');
+  }
+}
 
 function industry2(B, b) {
-  const v = b.v, type = (v >>> 3) % 6;
+  const v = b.v, type = (v >>> 3) % 8;
+  if (type === 6) {                                                               // solar farm
+    B.box('plain', 1.9, 0.01, 1.9, 0, 0, 0, '#a9b59a');
+    solarRows(B, 0, -0.15, 1.8, 1.5, 6);
+    B.box('plain', 0.3, 0.2, 0.2, 0.7, 0, 0.8, '#d8d6d0');
+    B.box('plain', 0.2, 0.15, 0.15, 0.25, 0, 0.8, '#8d949b');
+    return;
+  }
+  if (type === 7) {                                                               // pair of big wind turbines
+    windTurbine(B, -0.45, -0.35, 2.6, 0.9, (v & 7) * 0.4);
+    windTurbine(B, 0.5, 0.4, 2.3, 0.8, (v & 7) * 0.4 + 1);
+    B.box('plain', 0.3, 0.2, 0.25, 0.6, 0, -0.6, '#d8d6d0');
+    return;
+  }
   if (type === 0) {                                                               // one giant oil tank
     bigTank(B, -0.1, -0.1, 0.78, 0.6);
     B.box('plain', 1.9, 0.08, 0.08, 0, 0.04, 0.85, '#9aa3ab');
@@ -1419,7 +1449,17 @@ function industry3(B, b) {
 function industry(B, b) {
   if (b.w >= 3) return industry3(B, b);
   if (b.w >= 2) return industry2(B, b);
-  const v = b.v, type = v % 4;
+  const v = b.v, kind8 = v % 8, type = kind8 >= 6 ? kind8 - 2 : v % 4;   // 1 in 8 solar, 1 in 8 wind
+  if (type === 4) {                                                             // solar panels
+    solarRows(B, 0, -0.05, 0.84, 0.8, 3);
+    B.box('plain', 0.14, 0.12, 0.1, 0.33, 0, 0.42, '#d8d6d0');
+    return;
+  }
+  if (type === 5) {                                                             // a wind turbine
+    windTurbine(B, 0, 0, 1.9, 0.62, (v >> 3 & 7) * 0.5);
+    B.box('plain', 0.18, 0.12, 0.14, 0.28, 0, 0.32, '#d8d6d0');
+    return;
+  }
   if (type === 0) {                                                             // warehouse
     B.box('plain', 0.86, 0.38, 0.62, 0, 0, -0.06, pick(['#a8b0b8', '#b9a99a', '#9fb0a6'], v, 3));
     B.gable(0.88, 0.1, 0.64, 0, 0.38, -0.06, '#6d7780');
@@ -1679,6 +1719,13 @@ function playground(B, b) {
 }
 
 function watertower(B, b) {
+  if ((b.v >>> 4) % 3 === 0) {                                                  // modern concrete tower
+    B.cyl(0.08, 0.1, 0.95, 0, 0, 0, '#d4d0c8', 12);
+    B.cyl(0.33, 0.1, 0.26, 0, 0.95, 0, '#d4d0c8', 18);
+    B.cyl(0.33, 0.33, 0.12, 0, 1.21, 0, pick(['#d4d0c8', '#7fa7c9', '#e1d5b8'], b.v), 18);
+    B.cyl(0.25, 0.33, 0.05, 0, 1.33, 0, '#bdb8af', 18);
+    return;
+  }
   const leg = '#8c8f94';
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const at = (k, y) => { const t = y / 0.72; return [corners[k][0] * (0.25 - 0.08 * t), corners[k][1] * (0.25 - 0.08 * t)]; };
@@ -2639,6 +2686,74 @@ function forestpark(B, b) {
   }
 }
 
+// Botanical garden on 7x7 tiles: a Victorian glass palm house with a dome, rows
+// of greenhouses, formal flower beds, a rose garden, a lily pond, a Japanese
+// garden with a red bridge, a cactus garden, paths and trees.
+function botanicgarden(B, b) {
+  const v = b.v, rnd = parkRnd(v), path = '#e4d6b0';
+  B.box('plain', 7, 0.01, 7, 0, 0, 0, '#74a852');
+  drawPath(B, [[0, 3.5], [0, -0.6]], 0.3, path, 0.004);                            // main avenue
+  drawPath(B, [[-3.3, 0.9], [3.3, 0.9]], 0.24, path, 0.004);
+  B.cyl(0.55, 0.55, 0.014, 0, 0, 0.9, path, 20);
+  B.cyl(0.25, 0.28, 0.08, 0, 0, 0.9, '#bdb5a6', 14);                                // fountain
+  B.cyl(0.22, 0.22, 0.02, 0, 0.07, 0.9, '#5aa6d6', 14);
+  B.cyl(0.03, 0.04, 0.22, 0, 0.08, 0.9, '#cfc8ba', 6);
+  // Palm house at the back: a long glass hall with a central dome.
+  B.box('plain', 3.4, 0.06, 1.1, 0, 0, -2.3, '#cfc8ba');
+  B.box('glass', 3.2, 0.42, 0.9, 0, 0.06, -2.3, '#cfe6ee', { cell: 0.2, floorH: 0.21 });
+  B.beam(-1.6, 0.48, -2.3, 1.6, 0.48, -2.3, 0.44, '#d9eef4', 10);                     // barrel roof
+  B.cyl(0.6, 0.6, 0.42, 0, 0.06, -2.3, '#cfe6ee', 20, 'glass');
+  B.sphere(0.62, 0, 0.62, -2.3, '#d9eef4');
+  B.cyl(0.02, 0.02, 0.2, 0, 1.2, -2.3, '#5d6b78', 6);
+  for (let k = 0; k < 9; k++) B.box('plain', 0.015, 0.5, 0.92, -1.6 + k * 0.4, 0.06, -2.3, '#f4f4f4'); // white ribs
+  // Greenhouse rows at the back corners.
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const x = s * 2.75, z = -3.0 + k * 0.42;
+    B.box('glass', 0.9, 0.18, 0.3, x, 0, z, '#d9eef4', { cell: 0.15, floorH: 0.18 });
+    B.gable(0.92, 0.1, 0.32, x, 0.18, z, '#e8f4f8', Math.PI / 2);
+  }
+  // Formal flower beds either side of the avenue.
+  for (const s of [-1, 1]) for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+    const x = s * (0.65 + c * 0.6), z = 1.65 + r * 0.55;
+    B.box('plain', 0.45, 0.03, 0.35, x, 0, z, '#5f8f3e');
+    for (let i = 0; i < 6; i++) B.box('plain', 0.05, 0.05, 0.25, x - 0.18 + i * 0.07, 0.02, z, pick(BLOOMS, v + r * 7 + c * 3 + (s > 0 ? 11 : 0), i % 2));
+  }
+  // Rose garden (right middle).
+  const rx = 2.1, rz = -0.2;
+  B.cyl(0.85, 0.85, 0.012, rx, 0, rz, path, 24);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; flowerBed(B, rx + Math.cos(a) * 0.55, rz + Math.sin(a) * 0.55, 0.17, v + i); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; B.box('plain', 0.025, 0.3, 0.025, rx + Math.cos(a) * 0.2, 0, rz + Math.sin(a) * 0.2, '#f4f4f4'); }
+  B.cyl(0.25, 0.25, 0.02, rx, 0.3, rz, '#f4f4f4', 6);                                  // pergola
+  B.pyramid(0.24, 0.12, rx, 0.32, rz, '#c9576b', 6);
+  // Lily pond with a Japanese garden (left middle): red bridge, stone lantern, maples.
+  const px = -2.0, pz = -0.3;
+  for (const [x, z, r] of [[px, pz, 0.6], [px + 0.5, pz + 0.3, 0.4], [px - 0.4, pz + 0.35, 0.35]]) { B.cyl(r + 0.06, r + 0.06, 0.02, x, 0, z, '#bdb5a6', 18); B.cyl(r, r, 0.026, x, 0, z, '#3f8fb9', 18); }
+  for (let k = 0; k < 9; k++) B.cyl(0.05, 0.05, 0.006, px - 0.4 + rnd(k, 1) * 0.9, 0.026, pz - 0.3 + rnd(k, 2) * 0.8, '#5aa04a', 8);
+  B.beam(px - 0.15, 0.03, pz - 0.7, px + 0.15, 0.12, pz - 0.05, 0.06, '#c0392b', 4);    // arched bridge (simplified)
+  B.beam(px + 0.15, 0.12, pz - 0.05, px + 0.35, 0.03, pz + 0.55, 0.06, '#c0392b', 4);
+  B.box('plain', 0.08, 0.16, 0.08, px - 0.85, 0, pz - 0.55, '#a9a59c');                 // stone lantern
+  B.pyramid(0.09, 0.06, px - 0.85, 0.16, pz - 0.55, '#8d8a83', 4);
+  for (const [x, z] of [[px - 0.9, pz + 0.2], [px + 0.9, pz - 0.45], [px - 0.2, pz + 0.95]]) { B.cyl(0.02, 0.025, 0.14, x, 0, z, '#6b4428', 5); B.sphere(0.16, x, 0.25, z, '#c9473a'); }
+  // Cactus garden (front left corner).
+  B.box('plain', 1.2, 0.012, 1.0, -2.6, 0, 2.7, '#e3cf9c');
+  for (let k = 0; k < 9; k++) {
+    const x = -3.05 + rnd(k, 5) * 0.95, z = 2.3 + rnd(k, 6) * 0.8, h = 0.12 + rnd(k, 7) * 0.2;
+    B.cyl(0.03, 0.035, h, x, 0, z, '#4f8a4a', 6);
+    if (k % 2) B.beam(x, h * 0.55, z, x + 0.06, h * 0.75, z, 0.018, '#4f8a4a', 6);
+  }
+  for (let k = 0; k < 4; k++) B.sphere(0.05, -2.2 + k * 0.12, 0.03, 3.05, '#5e8f50');
+  // Entrance gate and ticket kiosk.
+  for (const s of [-1, 1]) B.box('plain', 0.1, 0.4, 0.1, s * 0.3, 0, 3.35, '#f2ede2');
+  B.box('plain', 0.72, 0.1, 0.06, 0, 0.32, 3.35, '#3f6b4a');
+  B.box('plain', 0.25, 0.2, 0.2, 0.7, 0, 3.2, '#f2ede2');
+  B.pyramid(0.2, 0.12, 0.7, 0.2, 3.2, '#3f6b4a', 4);
+  // Specimen trees wherever there's room.
+  const free = (x, z) => Math.abs(x) > 0.3 && Math.abs(z - 0.9) > 0.25 && !(Math.abs(x) < 1.8 && z < -1.6) &&
+    !(Math.abs(x) > 2.2 && z < -1.7) && !(Math.abs(x) < 1.4 && z > 1.3) && Math.hypot(x - rx, z - rz) > 0.95 &&
+    Math.hypot(x - px, z - pz) > 1.15 && !(x < -1.9 && z > 2.1) && Math.hypot(x, z - 0.9) > 0.65 && Math.abs(z - 0.9) > 0.2;
+  plantWoods(B, rnd, free, 0.55, 0.35);
+}
+
 // Lake park on 7x7 tiles: a natural, irregular lake with an island, reeds,
 // boats and ducks, ringed by a running track with runners, an outdoor gym and
 // benches, all inside thick woods.
@@ -2863,7 +2978,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, circus,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus,
     })[b.kind]?.(B, vb);
   }
   m = B.build();

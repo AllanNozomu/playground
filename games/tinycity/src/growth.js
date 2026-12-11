@@ -575,6 +575,11 @@ function placeSpecial(st, spec, n) {
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
       if (!byPark && spec.replaces) score -= houses * 0.5;  // rather open land than knocking houses down
+      if (spec.spread) {                                    // as far as it can get from the others, within town
+        let near = 40;
+        for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
+        score = near - Math.max(0, d - reach(st.pop)) * 3 - houses;
+      }
       score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
       if (score > bestScore) {
         bestScore = score;
@@ -1043,7 +1048,7 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {
