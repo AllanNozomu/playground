@@ -530,16 +530,16 @@ export class CityView {
             const lane = hash01(x, y, 302) < 0.5 ? 1 : -1, ac = lane * wRoad * 0.24, kind = hash01(x, y, 304);
             const al = (hash01(x, y, 303) - 0.5) * 0.45;
             if (rl >= 2 && kind < 0.08) {                                                 // bus
-              piece(props, al * 0.3, ac, top + 0.06, 0.44, 0.1, 0.1, pick3(BUS_COLS, x + y));
-              piece(props, al * 0.3, ac, top + 0.08, 0.445, 0.03, 0.104, '#2b3440');
-              piece(props, al * 0.3, ac, top + 0.112, 0.4, 0.006, 0.09, '#f2f2ee');
+              piece(props, al * 0.3, ac, top + 0.07, 0.5, 0.13, 0.14, pick3(BUS_COLS, x + y));
+              piece(props, al * 0.3, ac, top + 0.095, 0.505, 0.035, 0.144, '#2b3440');
+              piece(props, al * 0.3, ac, top + 0.137, 0.46, 0.006, 0.12, '#f2f2ee');
             } else if (kind < 0.22) {                                                     // motorcycle and rider
               piece(props, al, ac, top + 0.018, 0.08, 0.025, 0.018, '#2b2b2b');
               piece(props, al, ac, top + 0.045, 0.02, 0.03, 0.026, pick3(SHIRTS, x * 3 + y));
               piece(props, al, ac, top + 0.07, 0.019, 0.019, 0.019, pick3(BRIGHT_HELMET, x + y * 5));
             } else {                                                                      // car
-              piece(props, al, ac, top + 0.024, 0.17, 0.04, 0.085, pick3(CAR_COLS, x * 5 + y));
-              piece(props, al - 0.01, ac, top + 0.056, 0.09, 0.028, 0.075, '#2b3440');
+              piece(props, al, ac, top + 0.0275, 0.24, 0.055, 0.13, pick3(CAR_COLS, x * 5 + y));  // the standard car
+              piece(props, al, ac, top + 0.0775, 0.12, 0.045, 0.11, '#2b3440');
             }
           }
           if (rl >= 2) {
@@ -740,7 +740,10 @@ export class CityView {
       seg(k, 0, 0.05, 0.07, 0.06, '#c9c5bc');                                       // centre barrier
       if (hc[k] > 0.04 || hc[k + 1] > 0.04) for (const s of [-1, 1]) seg(k, s * 0.97, 0.06, 0.03, 0.07, '#d8d4cc'); // railings
       const r = (k * 2654435761 >>> 0) % 7;
-      if (r < 2) seg(k, (r ? 1 : -1) * 0.45, 0.06, 0.2, 0.07, carCols[(k * 7) % carCols.length], 0.35, 0.65); // a car in one lane
+      if (r < 2) {                                                                  // a car in one lane
+        seg(k, (r ? 1 : -1) * 0.45, 0.0525, 0.13, 0.055, carCols[(k * 7) % carCols.length], 0.38, 0.62);
+        seg(k, (r ? 1 : -1) * 0.45, 0.1025, 0.11, 0.045, '#2b3440', 0.44, 0.56);
+      }
     }
     for (let k = 0; k < N; k++) {
       if (!built(k)) continue;

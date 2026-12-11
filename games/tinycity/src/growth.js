@@ -561,9 +561,10 @@ function placeSpecial(st, spec, n) {
   let best = null, bestScore = -Infinity;
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
-      // Lots longer than a block start where a block starts, so a 7-tile side spans
-      // two blocks and the one road between them, never parts of two roads.
-      if ((w > 3 && x % S !== 1) || (h > 3 && y % S !== 1)) continue;
+      // Lots as long as a block start where a block starts: a 3-tile side fills one
+      // block, a 7-tile side spans two blocks and the one road between them (so a
+      // 7x3 covers at most 3 road tiles, a 7x7 a cross), never parts of two roads.
+      if ((w >= 3 && x % S !== 1) || (h >= 3 && y % S !== 1)) continue;
       if (prev && (prev.x < x || prev.y < y || prev.x + prev.w > x + w || prev.y + prev.h > y + h)) continue;
       if (spec.grows && spec.big && (x % S !== 1 || y % S !== 1)) continue;   // whole blocks
       // A small stage opens only where its final 7x3 lot will fit.
@@ -585,7 +586,7 @@ function placeSpecial(st, spec, n) {
           (distC(X, Y) > R || prev);
         if (street && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; }
         const sand = spec.sea && st.reserved[t] === RESERVED_BEACH;              // a seaside building may use the beach
-        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
+        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (onLattice(X, Y) && !between)) { ok = false; break; }
         if (st.owner[t] >= 0) {
           // A replacement may clear small houses and the building it replaces; any
           // landmark may clear small houses and farms outside downtown.
@@ -948,19 +949,25 @@ function placeTerminal(st, spec, n) {
   const alongH = st.railAxis === 'h';
   let best = null;
   for (const a0 of [1, N - 8]) {
-    const [x, y, w, h] = alongH ? [a0, st.railLine - 3, 7, 7] : [st.railLine - 3, a0, 7, 7];
-    let ok = true, cost = 0;
-    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
-      const t = idx(x + dx, y + dy), o = st.owner[t];
-      if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && st.reserved[t] !== RESERVED_RAIL)) { ok = false; break; }
-      if (o >= 0) {
-        const k = st.buildings[o].kind;
-        if (!['house', 'farm', 'industry', 'big'].includes(k)) { ok = false; break; }
-        cost++;
+    // Astride the railway on whole blocks: the two blocks (and the road between)
+    // that hold the line, so it takes a cross of roads like any 7x7.
+    const first = st.railLine - 3 - (((st.railLine - 4) % S) + S) % S;  // the block start at or before railLine - 3
+    for (const c0 of [first, first + S]) {
+      if (st.railLine < c0 || st.railLine > c0 + 6) continue;          // the line must run through it
+      const [x, y, w, h] = alongH ? [a0, c0, 7, 7] : [c0, a0, 7, 7];
+      let ok = true, cost = 0;
+      for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+        const t = idx(x + dx, y + dy), o = st.owner[t];
+        if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && st.reserved[t] !== RESERVED_RAIL)) { ok = false; break; }
+        if (o >= 0) {
+          const k = st.buildings[o].kind;
+          if (!['house', 'farm', 'industry', 'big'].includes(k)) { ok = false; break; }
+          cost++;
+        }
+        if (st.road[t]) cost += 0.5;
       }
-      if (st.road[t]) cost += 0.5;
+      if (ok && (!best || cost < best.cost)) best = { x, y, w, h, cost };
     }
-    if (ok && (!best || cost < best.cost)) best = { x, y, w, h, cost };
   }
   if (!best) return false;
   const { x, y, w, h } = best;

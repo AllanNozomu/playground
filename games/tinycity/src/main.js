@@ -1,4 +1,4 @@
-import { City, cityStats, isLandmark, BIOMES } from './growth.js';
+import { City, cityStats, isLandmark, BIOMES, N } from './growth.js';
 import { setBiome } from './models.js';
 import { CityView } from './renderer.js';
 import { ModelPreview } from './preview.js';
@@ -154,6 +154,39 @@ const rotate = (d) => { view.rotate(d); ui.compass.textContent = DIRS[view.view]
 $('rotL').addEventListener('click', () => rotate(-1));
 $('rotR').addEventListener('click', () => rotate(1));
 $('zoomIn').addEventListener('click', () => view.zoomBy(1.25));
+// Bug button: copies what it takes to see the same spot again (map, terrain,
+// inhabitants, the tile in the middle of the screen, zoom, direction, the open
+// landmark) and a link that opens it there.
+const tileAt = () => [Math.floor(view.target.x + N / 2), Math.floor(view.target.z + N / 2)];
+function showView(x, y, z, d) {                     // from link parameters ?x=&y=&zoom=&dir=
+  if (Number.isFinite(x) && Number.isFinite(y)) view.target.set(Math.min(N - 1, Math.max(0, x)) - N / 2 + 0.5, 0, Math.min(N - 1, Math.max(0, y)) - N / 2 + 0.5);
+  if (Number.isFinite(z)) view.zoom = Math.min(7, Math.max(0.3, z));
+  const k = DIRS.indexOf(d);
+  if (k > 0) { view.view = k; view.yaw = view.yawTo = Math.PI / 4 + k * Math.PI / 2; ui.compass.textContent = d; }
+  view.needsRender = true;
+}
+$('bugBtn').addEventListener('click', async () => {
+  const [x, y] = tileAt(), dir = DIRS[view.view], zoom = Math.round(view.zoom * 100) / 100;
+  const q = new URLSearchParams({ seed, biome, pop: String(pop), x: String(x), y: String(y), zoom: String(zoom), dir });
+  const b = selected !== null && view.st ? view.st.buildings.find((o) => o.id === selected) : null;
+  const lines = [
+    'TinyCity bug report',
+    `Map: ${seed}`, `Terrain: ${biome}`, `Inhabitants: ${pop}`,
+    `View: tile ${x},${y} · zoom ${zoom} · facing ${dir}`,
+    ...(b ? [`Landmark: ${b.kind} ${b.w}x${b.h} at ${b.x},${b.y}`] : []),
+    `Link: ${location.origin}${location.pathname}?${q}`,
+  ];
+  const text = lines.join('\n');
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+  }
+  const note = Object.assign(document.createElement('div'), { className: 'copied', textContent: ok ? 'Bug details copied: paste them in your report' : 'Could not copy' });
+  document.body.append(note);
+  setTimeout(() => { note.style.opacity = '0'; setTimeout(() => note.remove(), 400); }, 1800);
+  if (!ok) console.log(text);
+});
 $('zoomOut').addEventListener('click', () => view.zoomBy(0.8));
 // Clicking a landmark highlights it in the city and shows it in a window.
 let selected = null; // id of the landmark shown, or null
@@ -216,6 +249,7 @@ ui.seed.value = seed;
 ui.pop.value = pop;
 ui.slider.value = toSlider(pop);
 view.zoom = Math.max(0.35, Math.min(1.8, 22 / (reach(pop) + 8)));
+showView(Number(params.get('x') ?? NaN), Number(params.get('y') ?? NaN), Number(params.get('zoom') ?? NaN), params.get('dir'));
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 (async () => {
   ui.loading.textContent = 'Building the city…';

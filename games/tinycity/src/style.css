@@ -46,6 +46,11 @@ h1, .tier, input#pop, .step, dd { font-family: 'Baloo 2', Nunito, system-ui, san
   display: grid; place-items: center; cursor: pointer;
 }
 .tool:hover { background: #e1ecf5; }
+.copied {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 50;
+  background: #263238; color: #fff; padding: 8px 14px; border-radius: 10px; font: 600 14px Nunito, sans-serif;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); pointer-events: none; transition: opacity 0.3s;
+}
 .tool[aria-pressed="false"] { opacity: 0.45; }
 .tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .compass {
