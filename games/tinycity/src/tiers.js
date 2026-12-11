@@ -1,0 +1,99 @@
+// Population thresholds and what each stage of the city unlocks.
+
+export const TIERS = [
+  { min: 0,      name: 'Hamlet',     blurb: 'A handful of farms along a dirt road.' },
+  { min: 100,    name: 'Village',    blurb: 'A paved main street, a church and two-storey houses.' },
+  { min: 500,    name: 'Town',       blurb: 'Three-storey blocks, a town hall, a school and shops.' },
+  { min: 2000,   name: 'Small city', blurb: 'Apartments, offices, a station and an industrial zone.' },
+  { min: 10000,  name: 'City',       blurb: 'Avenues, a commercial core, a hospital and a stadium.' },
+  { min: 50000,  name: 'Metropolis', blurb: 'Skyscrapers crowd a dense downtown.' },
+];
+
+export function tierIndex(pop) {
+  let t = 0;
+  for (let i = 0; i < TIERS.length; i++) if (pop >= TIERS[i].min) t = i;
+  return t;
+}
+
+// Tallest building allowed anywhere in the city at this population.
+export function tierMaxFloors(pop) {
+  if (pop < 100) return 1;
+  if (pop < 500) return 2;
+  if (pop < 2000) return 3;
+  if (pop < 10000) return 6;
+  if (pop < 50000) return 15;
+  const t = Math.min(1, (Math.log10(pop) - Math.log10(50000)) / (6 - Math.log10(50000)));
+  return Math.round(15 + t * 65); // up to 80 floors at 1M
+}
+
+// Radius (in tiles) of the dense area: height falls off beyond the core.
+export function coreRadius(pop) {
+  return Math.min(40, 5 + Math.sqrt(pop) / 14);
+}
+
+// How far from the centre new buildings may go before the town densifies instead.
+export function reach(pop) {
+  return 6 + 0.13 * Math.sqrt(pop);
+}
+
+// Chance per step that growth upgrades an existing building instead of adding one.
+export const UPGRADE_CHANCE = [0, 0.3, 0.45, 0.45, 0.4, 0.4];
+
+// One-off landmarks, each unlocked at a population (`at`), w x h tiles.
+// place: centre of town, mid-town, the edge of town, or the industrial quarter.
+// big: may span future road lines. water: must sit on the river and faces it.
+// rotatable: may be turned 90 degrees to fit. ground: paving or lawn under it.
+export const SPECIALS = [
+  { kind: 'well',        at: 25,     w: 1, h: 1, place: 'center' },
+  { kind: 'church',      at: 130,    w: 1, h: 1, place: 'center' },
+  { kind: 'store',       at: 180,    w: 1, h: 1, place: 'center' },
+  { kind: 'plaza',       at: 350,    w: 1, h: 1, place: 'center', ground: 'plaza' },
+  { kind: 'townhall',    at: 650,    w: 1, h: 1, place: 'center' },
+  { kind: 'firestation', at: 750,    w: 1, h: 1, place: 'mid' },
+  { kind: 'school',      at: 1000,   w: 1, h: 1, place: 'mid' },
+  { kind: 'police',      at: 1300,   w: 1, h: 1, place: 'mid' },
+  { kind: 'centralpark', at: 800,    w: 7, h: 7, reserved: true },
+  { kind: 'park',        at: 1400,   w: 2, h: 2, place: 'mid', ground: 'park' },
+  { kind: 'clinic',      at: 2200,   w: 1, h: 1, place: 'mid' },
+  { kind: 'factory',     at: 2500,   w: 1, h: 1, place: 'industry' },
+  { kind: 'factory',     at: 3200,   w: 1, h: 1, place: 'industry' },
+  // Railway stations, the first on the line near the centre, the rest further out.
+  { kind: 'station',     at: 3000,   rail: true },
+  { kind: 'station',     at: 12000,  rail: true },
+  { kind: 'station',     at: 30000,  rail: true },
+  { kind: 'station',     at: 70000,  rail: true },
+  { kind: 'station',     at: 150000, rail: true },
+  { kind: 'station',     at: 300000, rail: true },
+  { kind: 'station',     at: 600000, rail: true },
+  { kind: 'mall',        at: 7000,   w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'park',        at: 8000,   w: 2, h: 2, place: 'mid', ground: 'park' },
+  { kind: 'port',        at: 9000,   w: 2, h: 2, place: 'mid', water: true, ground: 'plaza' },
+  { kind: 'firestation', at: 12000,  w: 1, h: 1, place: 'mid' },
+  { kind: 'hospital',    at: 13000,  w: 2, h: 2, place: 'mid' },
+  { kind: 'police',      at: 16000,  w: 1, h: 1, place: 'mid' },
+  { kind: 'bigpark',     at: 20000,  w: 3, h: 3, place: 'mid', ground: 'park' },
+  { kind: 'airport',     at: 24000,  w: 7, h: 3, place: 'edge', big: true, rotatable: true },
+  { kind: 'stadium',     at: 28000,  w: 3, h: 3, place: 'edge' },
+  { kind: 'tvtower',     at: 32000,  w: 1, h: 1, place: 'center' },
+  { kind: 'powerplant',  at: 45000,  w: 2, h: 2, place: 'industry' },
+  { kind: 'park',        at: 60000,  w: 2, h: 2, place: 'mid', ground: 'park' },
+  // Signature towers: one of each, the city's skyline icons.
+  { kind: 'needle',       at: 90000,  w: 1, h: 1, place: 'mid' },
+  { kind: 'latticetower', at: 160000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'skyspire',     at: 400000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'university',  at: 70000,  w: 3, h: 3, place: 'mid', ground: 'lawn' },
+  { kind: 'mall',        at: 90000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'firestation', at: 120000, w: 1, h: 1, place: 'mid' },
+  { kind: 'police',      at: 150000, w: 1, h: 1, place: 'mid' },
+  { kind: 'hospital',    at: 250000, w: 2, h: 2, place: 'mid' },
+];
+
+// People housed per building.
+export function capacity(b) {
+  if (b.kind === 'farm') return 5;
+  if (b.kind === 'big') return b.floors * 22 * b.w * b.h; // hotels, offices, business centres
+  if (b.kind !== 'house') return 0;
+  const f = b.floors;
+  const perFloor = f <= 2 ? 4 : f <= 5 ? 8 : f <= 12 ? 14 : 26;
+  return f * perFloor;
+}

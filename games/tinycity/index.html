@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TinyCity</title>
+  <meta name="claude:search" content="A toy 3D city generator seen from a fixed isometric angle. Type a number of inhabitants and the town grows or shrinks a little at a time, from a rural hamlet of farms to a metropolis of skyscrapers. Rotate the diorama in four 90 degree views, zoom and pan. Similar to classic park-builder views and population-driven mini city toys.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fonts load without blocking: the city must never wait on a font server. -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="src/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="3D view of the city"></canvas>
+
+  <header class="title">
+    <h1>TinyCity</h1>
+    <p class="tier"><span id="tierName">Hamlet</span></p>
+    <p id="tierBlurb" class="blurb">A handful of farms along a dirt road.</p>
+  </header>
+
+  <div class="tools" role="toolbar" aria-label="View">
+    <button id="rotL" class="tool" title="Rotate left (Q)" aria-label="Rotate left">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>
+    </button>
+    <div class="compass" aria-live="polite"><span id="compass">N</span></div>
+    <button id="rotR" class="tool" title="Rotate right (E)" aria-label="Rotate right">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>
+    </button>
+    <button id="zoomIn" class="tool" title="Zoom in (+)" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button id="zoomOut" class="tool" title="Zoom out (−)" aria-label="Zoom out">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+    </button>
+  </div>
+
+  <section class="panel" aria-label="Population">
+    <div class="poprow">
+      <button id="minus" class="step" aria-label="Fewer inhabitants">−</button>
+      <label class="popfield">
+        <span>Inhabitants</span>
+        <input id="pop" type="number" inputmode="numeric" min="1" max="1000000" value="40">
+      </label>
+      <button id="plus" class="step" aria-label="More inhabitants">+</button>
+    </div>
+    <input id="slider" type="range" min="0" max="1000" value="267" aria-label="Population, log scale">
+    <div class="marks"><span>1</span><span>100</span><span>10k</span><span>1M</span></div>
+    <dl class="stats">
+      <div><dt>Homes</dt><dd id="sHomes">0</dd></div>
+      <div><dt>Landmarks</dt><dd id="sLand">0</dd></div>
+      <div><dt>Tallest</dt><dd id="sTall">1 floor</dd></div>
+      <div><dt>Farms</dt><dd id="sFarms">0</dd></div>
+    </dl>
+  </section>
+
+  <footer class="seed">
+    <label>Map <input id="seed" type="text" spellcheck="false" autocomplete="off"></label>
+    <button id="newSeed">New map</button>
+    <span class="hint">Drag to pan · scroll to zoom · Q/E to rotate</span>
+  </footer>
+
+  <div id="loading" class="loading">Loading…</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

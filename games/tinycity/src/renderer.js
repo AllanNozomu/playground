@@ -1,0 +1,506 @@
+// Three.js view of the city: fixed isometric camera with four 90° views,
+// zoom and pan, instanced terrain/roads/trees, and buildings merged per chunk.
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { N, G_FIELD, G_PARK, G_PLAZA } from './growth.js';
+import { hash01 } from './rng.js';
+import { makeMaterials, getModel, modelKey, modelHeight } from './models.js';
+
+const PITCH = THREE.MathUtils.degToRad(32);
+const VIEW_H = 30;            // world units visible vertically at zoom 1
+const CHUNK = 16;
+const NC = N / CHUNK;
+const ANIM_MS = 420;
+const MAX_ANIMATED = 160;     // beyond this, big jumps just snap into place
+const HALF = N / 2;
+
+const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55'];
+const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
+const PAVED_LOT = new Set(['store', 'plaza', 'townhall', 'station', 'hospital', 'stadium', 'tvtower', 'school', 'church',
+  'firestation', 'police', 'clinic', 'mall', 'port', 'big']);
+const INDUSTRIAL_LOT = new Set(['factory', 'industry', 'powerplant']);
+const ORCHARD = 4, PASTURE = 5;
+
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const easeOutBack = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+
+function instanced(geo, mat, count, { cast = false, receive = true } = {}) {
+  const m = new THREE.InstancedMesh(geo, mat, count);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.castShadow = cast;
+  m.receiveShadow = receive;
+  m.count = 0;
+  m.frustumCulled = false;
+  return m;
+}
+
+// Fills one InstancedMesh per frame of a sync.
+class Writer {
+  constructor(mesh) { this.mesh = mesh; this.i = 0; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); }
+  put(x, y, z, sx, sy, sz, color, rotY = 0) {
+    if (this.i >= this.mesh.instanceMatrix.count) return;
+    this.m.makeRotationY(rotY).scale(new THREE.Vector3(sx, sy, sz)).setPosition(x, y, z);
+    this.mesh.setMatrixAt(this.i, this.m);
+    this.mesh.setColorAt(this.i, this.c.set(color));
+    this.i++;
+  }
+  done() {
+    this.mesh.count = this.i;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+export class CityView {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.shadowMap.enabled = true;
+    // The sun never moves, so shadows are only redrawn when the city changes.
+    this.renderer.shadowMap.autoUpdate = false;
+    this.needsRender = true;   // camera moved: redraw the view
+    this.sceneChanged = true;  // city changed: redraw the view and the shadows
+    this.ready = false;        // no drawing until shaders are compiled (see warmup)
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
+    this.target = new THREE.Vector3(0, 0, 0);
+    this.yaw = Math.PI / 4;
+    this.yawTo = this.yaw;
+    this.view = 0;
+    this.zoom = 1.25;
+
+    this.mats = makeMaterials();
+    this.keys = new Map();       // building id -> model key currently shown
+    this.shown = new Map();      // building id -> building copy currently shown
+    this.anims = new Map();      // building id -> {group, t0, s0, remove}
+    this.dirty = new Set();
+    this.chunks = [];
+
+    this.setupLights();
+    this.setupStatic();
+    this.setupInput();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.renderer.setAnimationLoop((t) => this.frame(t));
+  }
+
+  setupLights() {
+    this.scene.add(new THREE.HemisphereLight('#dff1ff', '#7a6a4f', 0.75));
+    const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
+    sun.position.set(-60, 110, 45);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096);
+    const s = sun.shadow.camera;
+    s.left = s.bottom = -N * 0.72; s.right = s.top = N * 0.72; s.near = 1; s.far = 320;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
+    this.scene.add(sun, sun.target);
+  }
+
+  setupStatic() {
+    const plain = new THREE.MeshLambertMaterial({ flatShading: true });
+    // The diorama slab the city sits on.
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(N, 3, N), [
+      plain.clone(), plain.clone(), plain.clone(), plain.clone(), plain.clone(), plain.clone(),
+    ]);
+    slab.material.forEach((m, i) => m.color.set(i === 2 ? '#6f5a3f' : i === 3 ? '#3e3122' : '#7d6345'));
+    slab.position.y = -0.25 - 1.5;
+    slab.receiveShadow = true;
+    this.scene.add(slab);
+
+    // One shared material for every instanced layer, so they share one shader program.
+    const flat = new THREE.MeshLambertMaterial({ flatShading: true });
+    const tileMat = flat;
+    this.tiles = instanced(new THREE.BoxGeometry(1, 1, 1), tileMat, N * N);
+    this.water = instanced(new THREE.BoxGeometry(1, 0.04, 1),
+      new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.88 }), N * N);
+    this.roads = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 6);
+    this.marks = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 2);
+    this.bridges = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 3, { cast: true });
+    this.crops = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 4, { cast: true });
+    const leaf = flat;
+    this.crowns = instanced(new THREE.IcosahedronGeometry(0.2, 0), leaf, N * N * 4, { cast: true });
+    this.pines = instanced(new THREE.ConeGeometry(0.17, 0.5, 6), leaf, N * N * 3, { cast: true });
+    this.trunks = instanced(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 5), flat, N * N * 4);
+    this.rails = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * 12, { cast: true });
+    this.scene.add(this.rails);
+    this.scene.add(this.tiles, this.water, this.roads, this.marks, this.bridges, this.crops, this.crowns, this.pines, this.trunks);
+
+    for (let i = 0; i < NC * NC; i++) {
+      const g = new THREE.Group();
+      this.scene.add(g);
+      this.chunks.push(g);
+    }
+    this.animGroup = new THREE.Group();
+    this.scene.add(this.animGroup);
+  }
+
+  // ------------------------------------------------------------ camera & input
+
+  resize() {
+    this.needsRender = true;
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    this.renderer.setSize(w, h, false);
+    const a = w / Math.max(1, h);
+    Object.assign(this.camera, { left: (-VIEW_H * a) / 2, right: (VIEW_H * a) / 2, top: VIEW_H / 2, bottom: -VIEW_H / 2 });
+    this.camera.updateProjectionMatrix();
+  }
+
+  rotate(dir) {
+    this.view = (this.view + dir + 4) % 4;
+    this.needsRender = true;
+    this.yawTo += (dir * Math.PI) / 2;
+    this.yawFrom = this.yaw;
+    this.yawT0 = performance.now();
+  }
+
+  zoomBy(f) {
+    this.needsRender = true;
+    this.zoom = THREE.MathUtils.clamp(this.zoom * f, 0.3, 7);
+  }
+
+  pan(dxPx, dyPx) {
+    this.needsRender = true;
+    const u = VIEW_H / this.zoom / this.canvas.clientHeight;
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    this.target.addScaledVector(right, -dxPx * u).addScaledVector(fwd, (dyPx * u) / Math.sin(PITCH));
+    this.target.x = THREE.MathUtils.clamp(this.target.x, -HALF, HALF);
+    this.target.z = THREE.MathUtils.clamp(this.target.z, -HALF, HALF);
+  }
+
+  setupInput() {
+    const c = this.canvas;
+    const pts = new Map();
+    let pinch = 0;
+    c.addEventListener('pointerdown', (e) => {
+      c.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      c.classList.add('dragging');
+    });
+    c.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      if (pts.size === 1) this.pan(e.clientX - p.x, e.clientY - p.y);
+      p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch) this.zoomBy(d / pinch);
+        pinch = d;
+      }
+    });
+    const up = (e) => {
+      pts.delete(e.pointerId);
+      pinch = 0;
+      if (!pts.size) c.classList.remove('dragging');
+    };
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.zoomBy(Math.exp(-e.deltaY * 0.0015));
+    }, { passive: false });
+    c.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  updateCamera(now) {
+    if (this.yaw !== this.yawTo) {
+      const t = Math.min(1, (now - this.yawT0) / 450);
+      this.yaw = this.yawFrom + (this.yawTo - this.yawFrom) * easeInOut(t);
+      if (t >= 1) this.yaw = this.yawTo;
+    }
+    const D = 150;
+    this.camera.position.set(
+      this.target.x + Math.sin(this.yaw) * Math.cos(PITCH) * D,
+      this.target.y + Math.sin(PITCH) * D,
+      this.target.z + Math.cos(this.yaw) * Math.cos(PITCH) * D,
+    );
+    this.camera.zoom += (this.zoom - this.camera.zoom) * 0.2;
+    if (Math.abs(this.zoom - this.camera.zoom) < 1e-3) this.camera.zoom = this.zoom;
+    this.camera.lookAt(this.target);
+    this.camera.updateProjectionMatrix();
+  }
+
+  // ------------------------------------------------------------ city sync
+
+  reset() {
+    for (const a of this.anims.values()) this.animGroup.remove(a.group);
+    this.anims.clear();
+    this.keys.clear();
+    this.shown.clear();
+    for (let i = 0; i < this.chunks.length; i++) this.dirty.add(i);
+  }
+
+  sync(st) {
+    this.sceneChanged = true;
+    this.st = st;
+    this.syncGround(st);
+    this.syncBuildings(st);
+  }
+
+  syncGround(st) {
+    const tiles = new Writer(this.tiles), water = new Writer(this.water);
+    const roads = new Writer(this.roads), marks = new Writer(this.marks), bridges = new Writer(this.bridges);
+    const rails = new Writer(this.rails);
+    const railH = st.railAxis === 'h';
+    // Track pieces: lengths run along the line, widths across it.
+    const rpiece = (wx, y, wz, len, hgt, wid, color, off = 0) => {
+      if (railH) rails.put(wx, y, wz + off, len, hgt, wid, color);
+      else rails.put(wx + off, y, wz, wid, hgt, len, color);
+    };
+    const along = (wx, y, wz, pos, len, hgt, wid, color) => {
+      if (railH) rails.put(wx + pos, y, wz, len, hgt, wid, color);
+      else rails.put(wx, y, wz + pos, wid, hgt, len, color);
+    };
+    const crops = new Writer(this.crops), crowns = new Writer(this.crowns), pines = new Writer(this.pines), trunks = new Writer(this.trunks);
+    const B = st.buildings;
+    const col = new THREE.Color();
+    const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : st.road[x + y * N]);
+
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const t = x + y * N;
+      const wx = x - HALF + 0.5, wz = y - HALF + 0.5;
+      const h = hash01(x, y, 11);
+      const rl = st.road[t];
+
+      if (st.water[t]) {
+        tiles.put(wx, -0.25 + 0.04, wz, 1, 0.08, 1, '#c9b98f');
+        water.put(wx, -0.08, wz, 1, 1, 1, h < 0.5 ? '#4aa3df' : '#47a0dc');
+      } else {
+        const g = st.ground[t];
+        const o = st.owner[t] >= 0 ? B[st.owner[t]] : null;
+        if (rl >= 2) col.set('#cfcbc3');
+        else if (g === G_FIELD && st.crop[t] === PASTURE) col.setHSL(0.25, 0.55, 0.56 + h * 0.03);
+        else if (g === G_FIELD && st.crop[t] === ORCHARD) col.setHSL(0.24, 0.45, 0.44 + h * 0.03);
+        else if (g === G_FIELD) col.set(h < 0.5 ? '#a47a4c' : '#9c7347');
+        else if (g === G_PARK) col.setHSL(0.27, 0.5, 0.5 + h * 0.04);
+        else if (g === G_PLAZA || (o && (PAVED_LOT.has(o.kind) || (o.kind === 'house' && (o.floors >= 3 || o.comm))))) col.set(h < 0.5 ? '#d8d1c3' : '#d3ccbd');
+        else if (o && INDUSTRIAL_LOT.has(o.kind)) col.set(h < 0.5 ? '#b8b3a8' : '#b3aea3');
+        else col.setHSL(0.24 + (h - 0.5) * 0.03, 0.5, 0.5 + ((x + y) % 2) * 0.012 + h * 0.025);
+        tiles.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex());
+      }
+
+      if (rl) {
+        const c = ROAD_COL[rl];
+        const wet = st.water[t];
+        const y0 = wet ? 0.12 : 0.012;
+        const wRoad = rl === 1 ? 0.42 : rl === 3 ? 0.74 : 0.62;
+        roads.put(wx, y0, wz, wRoad, 0.024, wRoad, c);
+        const arm = (1 - wRoad) / 2;
+        const off = wRoad / 2 + arm / 2;
+        const nE = at(x + 1, y), nW = at(x - 1, y), nS = at(x, y + 1), nN = at(x, y - 1);
+        if (nE) roads.put(wx + off, y0, wz, arm, 0.024, wRoad, c);
+        if (nW) roads.put(wx - off, y0, wz, arm, 0.024, wRoad, c);
+        if (nS) roads.put(wx, y0, wz + off, wRoad, 0.024, arm, c);
+        if (nN) roads.put(wx, y0, wz - off, wRoad, 0.024, arm, c);
+        const horiz = (nE || nW) && !nN && !nS, vert = (nN || nS) && !nE && !nW;
+        if (rl >= 2 && (horiz || vert)) {
+          const mc = rl === 3 ? '#f0c75a' : '#f2f2ee';
+          marks.put(wx, y0 + 0.015, wz, horiz ? 0.32 : 0.05, 0.01, horiz ? 0.05 : 0.32, mc);
+        }
+        if (wet) {
+          const along = horiz || (!vert && (nE || nW));
+          bridges.put(wx, 0.05, wz, along ? 1 : 0.8, 0.1, along ? 0.8 : 1, '#9a8f84');
+          const rx = along ? 0 : 0.38, rz = along ? 0.38 : 0;
+          bridges.put(wx + rx, 0.17, wz + rz, along ? 1 : 0.04, 0.08, along ? 0.04 : 1, '#e7e1d6');
+          bridges.put(wx - rx, 0.17, wz - rz, along ? 1 : 0.04, 0.08, along ? 0.04 : 1, '#e7e1d6');
+        }
+      }
+
+      if (st.rail && st.rail[t]) {
+        const wet = st.water[t], lift = wet ? 0.1 : 0;
+        if (wet) {
+          rpiece(wx, 0.07, wz, 1, 0.06, 0.56, '#8a8f95');
+          rpiece(wx, 0.16, wz, 1, 0.14, 0.04, '#6e7780', 0.28);
+          rpiece(wx, 0.16, wz, 1, 0.14, 0.04, '#6e7780', -0.28);
+        } else if (!rl) {
+          rpiece(wx, 0.018, wz, 1, 0.036, 0.5, '#a49c90');
+        }
+        for (const p of [-0.33, 0, 0.33]) along(wx, 0.045 + lift, wz, p, 0.08, 0.025, 0.42, '#6b4f3a');
+        rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', 0.12);
+        rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', -0.12);
+      }
+
+      const crop = st.crop[t];
+      if (!st.water[t] && st.ground[t] === G_FIELD && crop === ORCHARD) {
+        for (let k = 0; k < 4; k++) {
+          const px = wx + (k % 2 ? 0.22 : -0.22), pz = wz + (k < 2 ? 0.22 : -0.22);
+          trunks.put(px, 0.06, pz, 0.6, 0.6, 0.6, '#7a5634');
+          crowns.put(px, 0.2, pz, 0.6, 0.6, 0.6, (x + y + k) % 3 ? '#5f9a3a' : '#6aa43f', k);
+          crops.put(px + 0.05, 0.22, pz + 0.08, 0.04, 0.04, 0.04, crop % 2 ? '#d8433a' : '#e9a23b');
+        }
+      } else if (!st.water[t] && st.ground[t] === G_FIELD && crop === PASTURE) {
+        const cows = hash01(x, y, 97) < 0.5 ? 1 : 2;
+        for (let k = 0; k < cows; k++) {
+          const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
+          const r = hash01(x, y, 47 + k) * Math.PI * 2, c = Math.cos(r), sn = Math.sin(r);
+          crops.put(px, 0.035, pz, 0.12, 0.07, 0.05, '#3b332c', r);                               // legs
+          crops.put(px, 0.1, pz, 0.2, 0.08, 0.1, k ? '#f3efe6' : '#8a5a3a', r);                   // body
+          crops.put(px + c * 0.12, 0.12, pz - sn * 0.12, 0.06, 0.06, 0.06, '#2f2a25', r);        // head
+        }
+        if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
+      } else if (!st.water[t] && st.ground[t] === G_FIELD) {
+        const alongX = hash01(st.crop[t], Math.floor(x / 3), Math.floor(y / 3)) < 0.5;
+        const cc = CROP_COL[crop % 4];
+        for (let k = 0; k < 4; k++) {
+          const o = -0.33 + k * 0.22;
+          crops.put(wx + (alongX ? 0 : o), 0.04, wz + (alongX ? o : 0), alongX ? 0.86 : 0.1, 0.08, alongX ? 0.1 : 0.86, cc);
+        }
+      }
+
+      const nt = st.trees[t];
+      for (let k = 0; k < nt; k++) {
+        const hx = hash01(x, y, 31 + k), hz = hash01(x, y, 57 + k), hs = hash01(x, y, 83 + k);
+        const px = wx + (nt === 1 ? (hx - 0.5) * 0.4 : (hx - 0.5) * 0.75);
+        const pz = wz + (nt === 1 ? (hz - 0.5) * 0.4 : (hz - 0.5) * 0.75);
+        const s = 0.8 + hs * 0.6;
+        const park = st.ground[t] === G_PARK;
+        trunks.put(px, 0.1 * s, pz, s, s, s, '#7a5634');
+        if (!park && hs < 0.35) {
+          pines.put(px, 0.2 * s + 0.25 * s, pz, s, s, s, hs < 0.17 ? '#2f6b3a' : '#3b7a44');
+        } else {
+          col.setHSL(0.26 + (hx - 0.5) * 0.08, 0.5, 0.32 + hz * 0.1);
+          crowns.put(px, 0.2 * s + 0.16 * s, pz, s, s * 1.1, s, col.getHex(), hx * 6);
+        }
+      }
+    }
+    for (const w of [tiles, water, roads, marks, bridges, rails, crops, crowns, pines, trunks]) w.done();
+  }
+
+  placeMatrix(b, obj) {
+    obj.position.set(b.x + b.w / 2 - HALF, 0, b.y + b.h / 2 - HALF);
+    obj.rotation.set(0, (b.rot * Math.PI) / 2, 0);
+  }
+
+  meshesFor(b) {
+    const m = getModel(b);
+    const g = new THREE.Group();
+    for (const k of ['plain', 'wall', 'glass']) {
+      if (!m[k]) continue;
+      const mesh = new THREE.Mesh(m[k], this.mats[k]);
+      mesh.castShadow = mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    this.placeMatrix(b, g);
+    return g;
+  }
+
+  chunkOf(b) {
+    return Math.floor(b.x / CHUNK) + Math.floor(b.y / CHUNK) * NC;
+  }
+
+  syncBuildings(st) {
+    const now = performance.now();
+    const changes = [];
+    const B = st.buildings;
+    for (const b of B) {
+      const key = modelKey(b);
+      if (this.keys.get(b.id) !== key) changes.push({ b, prev: this.shown.get(b.id) });
+    }
+    const removed = [];
+    for (const [id, old] of this.shown) if (id >= B.length) removed.push(old);
+
+    const animate = changes.length + removed.length <= MAX_ANIMATED && this.keys.size > 0;
+    for (const { b, prev } of changes) {
+      this.keys.set(b.id, modelKey(b));
+      this.shown.set(b.id, { ...b });
+      this.dirty.add(this.chunkOf(b));
+      this.stopAnim(b.id);
+      if (animate) {
+        const g = this.meshesFor(b);
+        const s0 = prev ? modelHeight(prev) / modelHeight(b) : 0.01;
+        this.animGroup.add(g);
+        this.anims.set(b.id, { group: g, t0: now, s0, fresh: !prev });
+      }
+    }
+    for (const old of removed) {
+      this.keys.delete(old.id);
+      this.shown.delete(old.id);
+      this.dirty.add(this.chunkOf(old));
+      this.stopAnim(old.id);
+      if (animate) {
+        const g = this.meshesFor(old);
+        this.animGroup.add(g);
+        this.anims.set(old.id, { group: g, t0: now, s0: 1, remove: true });
+      }
+    }
+  }
+
+  stopAnim(id) {
+    const a = this.anims.get(id);
+    if (!a) return;
+    this.animGroup.remove(a.group);
+    this.anims.delete(id);
+    if (!a.remove && this.shown.has(id)) this.dirty.add(this.chunkOf(this.shown.get(id)));
+  }
+
+  rebuildChunk(ci) {
+    const group = this.chunks[ci];
+    for (const m of group.children) m.geometry.dispose();
+    group.clear();
+    const parts = { plain: [], wall: [], glass: [] };
+    const obj = new THREE.Object3D();
+    for (const b of this.shown.values()) {
+      if (this.chunkOf(b) !== ci || this.anims.has(b.id)) continue;
+      const m = getModel(b);
+      this.placeMatrix(b, obj);
+      obj.updateMatrix();
+      for (const k of Object.keys(parts)) if (m[k]) parts[k].push(m[k].clone().applyMatrix4(obj.matrix));
+    }
+    for (const k of Object.keys(parts)) {
+      if (!parts[k].length) continue;
+      const geo = mergeGeometries(parts[k]);
+      parts[k].forEach((g) => g.dispose());
+      const mesh = new THREE.Mesh(geo, this.mats[k]);
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+  }
+
+  // Compile every shader off the main thread before the first draw, so the page
+  // doesn't freeze while the GPU driver works.
+  async warmup() {
+    this.frame(performance.now()); // build the merged buildings first, so they get compiled too
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* older drivers: compile on draw */ }
+    this.ready = true;
+    this.sceneChanged = true;
+    this.frame(performance.now());
+  }
+
+  // Draws only when something changed; an idle city costs nothing.
+  frame(now) {
+    if (this.anims.size || this.dirty.size) this.sceneChanged = true;
+    for (const [id, a] of this.anims) {
+      const t = Math.min(1, (now - a.t0) / ANIM_MS);
+      if (a.remove) {
+        const s = 1 - easeInOut(t);
+        a.group.scale.set(1, Math.max(0.001, s), 1);
+      } else {
+        const sy = a.s0 + (1 - a.s0) * easeOutBack(t);
+        const sx = a.fresh ? 0.6 + 0.4 * easeOutBack(t) : 1;
+        a.group.scale.set(sx, Math.max(0.001, sy), sx);
+      }
+      if (t >= 1) {
+        this.animGroup.remove(a.group);
+        this.anims.delete(id);
+        if (!a.remove) this.dirty.add(this.chunkOf(this.shown.get(id) || { x: 0, y: 0 }));
+      }
+    }
+    for (const ci of this.dirty) this.rebuildChunk(ci);
+    this.dirty.clear();
+    if (!this.ready) return;
+    const cameraMoving = this.yaw !== this.yawTo || this.zoom !== this.camera.zoom;
+    if (!this.sceneChanged && !this.needsRender && !cameraMoving) return;
+    this.updateCamera(now);
+    if (this.sceneChanged) this.renderer.shadowMap.needsUpdate = true;
+    this.renderer.render(this.scene, this.camera);
+    this.sceneChanged = this.needsRender = false;
+  }
+}

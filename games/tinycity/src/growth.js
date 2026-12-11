@@ -1,0 +1,734 @@
+// Deterministic, incremental city growth.
+//
+// The city for (seed, population P) is defined as the first state, in a fixed
+// sequence of growth steps, whose housing capacity reaches P. Every step makes
+// one small change (a road, a new building, one more floor, a landmark), so
+// nudging the population only adds or removes the last few steps.
+
+import { Rng, hash01, hashString, valueNoise } from './rng.js';
+import {
+  tierIndex, tierMaxFloors, coreRadius, reach, UPGRADE_CHANCE, SPECIALS, capacity,
+} from './tiers.js';
+
+export const N = 128;         // grid size in tiles
+export const S = 4;           // road lattice spacing (blocks are 3x3 tiles)
+const NI = N / S;             // lattice nodes per side
+const C = N / 2;              // centre tile (a lattice node)
+const CI = C / S;             // centre node index
+
+export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
+export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3;
+const RAIL_AT = 1500;          // population at which the railway starts being built
+const RESERVED_RAIL = 1, RESERVED_PARK = 2;
+
+const SNAP_EVERY = 400;
+const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // rot 0..3: building front faces +y, +x, -y, -x
+
+const idx = (x, y) => x + y * N;
+const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const distC = (x, y) => Math.hypot(x - C, y - C);
+const onLattice = (x, y) => x % S === 0 || y % S === 0; // reserved for future roads
+
+// ---------------------------------------------------------------- world setup
+
+function createWorld(seedText) {
+  const seed = hashString(String(seedText));
+  const st = {
+    seed, step: 0, pop: 0, prevPop: -1, rng: (seed ^ 0x9e3779b9) >>> 0,
+    water: new Uint8Array(N * N),
+    road: new Uint8Array(N * N),
+    ground: new Uint8Array(N * N),
+    crop: new Uint8Array(N * N),
+    trees: new Uint8Array(N * N),
+    owner: new Int32Array(N * N).fill(-1),
+    inLots: new Uint8Array(N * N),
+    hEdge: new Uint8Array(NI * NI), // (i,j)->(i+1,j)
+    vEdge: new Uint8Array(NI * NI), // (i,j)->(i,j+1)
+    buildings: [],
+    lots: [],
+    specialDone: new Uint8Array(SPECIALS.length),
+    specialRetry: new Int32Array(SPECIALS.length), // step before which a landmark that didn't fit is not retried
+    specialFails: new Uint8Array(SPECIALS.length),
+    farmCount: 0,
+    roadRetry: 0,     // same, for road extension once the grid is full
+    farRetry: 0,      // same, for opening streets near the edge of town
+    reserved: new Uint8Array(N * N), // land kept free: the rail corridor and the central park
+    rail: new Uint8Array(N * N),
+    industryAngle: hash01(seed, 7) * Math.PI * 2,
+  };
+
+  // River: a meandering band, vertical or horizontal, off to one side of the centre.
+  const vertical = hash01(seed, 1) < 0.5;
+  const side = hash01(seed, 2) < 0.5 ? -1 : 1;
+  const off = side * (16 + Math.floor(hash01(seed, 3) * 12));
+  const amp = 2 + hash01(seed, 4) * 3;
+  const freq = 0.08 + hash01(seed, 5) * 0.08;
+  const phase = hash01(seed, 6) * 10;
+  for (let a = 0; a < N; a++) {
+    const c = Math.round(C + off + amp * Math.sin(a * freq + phase));
+    for (let w = -1; w <= 0; w++) {
+      const b = c + w;
+      if (b < 0 || b >= N) continue;
+      const [x, y] = vertical ? [b, a] : [a, b];
+      st.water[idx(x, y)] = 1;
+    }
+  }
+
+  // Woods from value noise, kept away from the founding crossroads.
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const t = idx(x, y);
+    if (st.water[t] || distC(x, y) < 5) continue;
+    const n = valueNoise(seed, x / 7, y / 7) * 0.7 + valueNoise(seed + 99, x / 3, y / 3) * 0.3;
+    if (n > 0.6) st.trees[t] = n > 0.7 ? 3 : 2;
+    else if (hash01(x, y, seed + 5) < 0.05) st.trees[t] = 1;
+  }
+
+  // The railway corridor crosses the river at right angles, through the middle of a
+  // row of blocks just off the centre, so it never needs to demolish anything.
+  st.railAxis = vertical ? 'h' : 'v';
+  st.railLine = C - 6;
+  st.railLo = st.railHi = C;
+  for (let a = 0; a < N; a++) {
+    const [x, y] = st.railAxis === 'h' ? [a, st.railLine] : [st.railLine, a];
+    if (!onLattice(x, y)) st.reserved[idx(x, y)] = RESERVED_RAIL;
+  }
+  // The central park: two by two blocks on the main street, a village green at first.
+  st.park = { x: C + 1, y: C + 1, w: 7, h: 7 };
+  for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) {
+    const t = idx(C + 1 + dx, C + 1 + dy);
+    st.reserved[t] = RESERVED_PARK;
+    st.trees[t] = hash01(t, seed, 3) < 0.15 ? 1 : 0;
+  }
+
+  // The founding road: a dirt track through the centre.
+  buildEdge(st, 'h', CI - 1, CI, R_DIRT);
+  buildEdge(st, 'h', CI, CI, R_DIRT);
+  return st;
+}
+
+function clone(st) {
+  return {
+    ...st,
+    water: st.water, // never changes
+    road: st.road.slice(), ground: st.ground.slice(), crop: st.crop.slice(),
+    trees: st.trees.slice(), owner: st.owner.slice(), inLots: st.inLots.slice(),
+    hEdge: st.hEdge.slice(), vEdge: st.vEdge.slice(),
+    buildings: st.buildings.map((b) => ({ ...b })),
+    specialDone: st.specialDone.slice(), specialRetry: st.specialRetry.slice(), specialFails: st.specialFails.slice(),
+    reserved: st.reserved.slice(), rail: st.rail.slice(),
+    lots: st.lots.slice(),
+  };
+}
+
+// ---------------------------------------------------------------- roads
+
+function edgeTiles(dir, i, j) {
+  const out = [];
+  for (let k = 0; k <= S; k++) {
+    const x = dir === 'h' ? i * S + k : i * S;
+    const y = dir === 'h' ? j * S : j * S + k;
+    if (inside(x, y)) out.push([x, y]);
+  }
+  return out;
+}
+
+function setRoadTile(st, x, y, level) {
+  const t = idx(x, y);
+  if (st.road[t] >= level) return;
+  const fresh = st.road[t] === 0;
+  st.road[t] = level;
+  if (!fresh) return;
+  st.ground[t] = G_GRASS;
+  st.trees[t] = 0;
+  for (const [dx, dy] of DIRS) {
+    const nx = x + dx, ny = y + dy;
+    if (!inside(nx, ny)) continue;
+    const n = idx(nx, ny);
+    if (!st.inLots[n] && !st.water[n] && !st.road[n] && st.owner[n] < 0 && !st.reserved[n] && !onLattice(nx, ny)) {
+      st.inLots[n] = 1;
+      st.lots.push(n);
+    }
+  }
+}
+
+function buildEdge(st, dir, i, j, level) {
+  (dir === 'h' ? st.hEdge : st.vEdge)[i + j * NI] = level;
+  for (const [x, y] of edgeTiles(dir, i, j)) setRoadTile(st, x, y, level);
+}
+
+const edgeLevel = (st, dir, i, j) =>
+  i < 0 || j < 0 || i >= NI || j >= NI ? 0 : (dir === 'h' ? st.hEdge : st.vEdge)[i + j * NI];
+
+function nodeDegree(st, i, j) {
+  return (edgeLevel(st, 'h', i - 1, j) > 0) + (edgeLevel(st, 'h', i, j) > 0) +
+         (edgeLevel(st, 'v', i, j - 1) > 0) + (edgeLevel(st, 'v', i, j) > 0);
+}
+
+function desiredRoadLevel(tier, dir, i, j, pop) {
+  const mx = dir === 'h' ? (i + 0.5) * S : i * S;
+  const my = dir === 'h' ? j * S : (j + 0.5) * S;
+  const d = distC(mx, my);
+  if (tier === 0) return R_DIRT;
+  if (tier < 4 && d > reach(pop) + 3) return R_DIRT; // country lanes stay unpaved
+  if (tier === 1) return d <= 13 ? R_PAVED : R_DIRT;
+  if (tier < 4) return R_PAVED;
+  const line = dir === 'h' ? j : i;
+  const avenue = (line - CI) % 3 === 0 && d <= coreRadius(pop) + 10;
+  return avenue ? R_AVENUE : R_PAVED;
+}
+
+function forEachEdge(fn) {
+  for (let j = 0; j < NI; j++) for (let i = 0; i < NI; i++) {
+    if (i < NI - 1) fn('h', i, j);
+    if (j < NI - 1) fn('v', i, j);
+  }
+}
+
+function extendRoad(st, rng, tier, maxD = Infinity, minD = 0) {
+  let best = null, bestScore = -Infinity;
+  const noise = tier === 0 ? 14 : tier === 1 ? 7 : 4;
+  for (let j = 0; j < NI; j++) for (let i = 0; i < NI; i++) for (let o = 0; o < 2; o++) {
+    const dir = o ? 'v' : 'h';
+    if (o ? j >= NI - 1 : i >= NI - 1) continue;
+    if ((o ? st.vEdge : st.hEdge)[i + j * NI]) continue;
+    const mx = o ? i * S : (i + 0.5) * S;
+    const my = o ? (j + 0.5) * S : j * S;
+    const d = distC(mx, my);
+    if (d > maxD || d < minD) continue;
+    if (!nodeDegree(st, i, j) && !nodeDegree(st, o ? i : i + 1, o ? j + 1 : j)) continue;
+    let wet = 0, blocked = false;
+    for (let k = 0; k <= S; k++) {
+      const x = o ? i * S : i * S + k, y = o ? j * S + k : j * S;
+      if (!inside(x, y)) continue;
+      const t = idx(x, y);
+      if (st.owner[t] >= 0 || st.reserved[t]) { blocked = true; break; }
+      wet += st.water[t];
+    }
+    if (blocked || wet > 3) continue;
+    let score = (minD ? -Math.abs(d - minD - 4) : -d) + rng.next() * noise - wet * 1.5;
+    // Prefer carrying a street on in a straight line.
+    if (!o && (edgeLevel(st, 'h', i - 1, j) || edgeLevel(st, 'h', i + 1, j))) score += 2;
+    if (o && (edgeLevel(st, 'v', i, j - 1) || edgeLevel(st, 'v', i, j + 1))) score += 2;
+    if (score > bestScore) { bestScore = score; best = [dir, i, j]; }
+  }
+  if (!best) return false;
+  buildEdge(st, best[0], best[1], best[2], desiredRoadLevel(tier, best[0], best[1], best[2], st.pop));
+  return true;
+}
+
+function paveRoad(st, tier) {
+  let best = null, bestD = Infinity;
+  forEachEdge((dir, i, j) => {
+    const lv = edgeLevel(st, dir, i, j);
+    if (!lv || lv >= desiredRoadLevel(tier, dir, i, j, st.pop)) return;
+    const mx = dir === 'h' ? (i + 0.5) * S : i * S;
+    const my = dir === 'h' ? j * S : (j + 0.5) * S;
+    const d = distC(mx, my);
+    if (d < bestD) { bestD = d; best = [dir, i, j]; }
+  });
+  if (!best) return false;
+  buildEdge(st, best[0], best[1], best[2], desiredRoadLevel(tier, best[0], best[1], best[2], st.pop));
+  return true;
+}
+
+// ---------------------------------------------------------------- buildings
+
+function lotValid(st, t) {
+  return !st.water[t] && !st.road[t] && st.owner[t] < 0 && !st.reserved[t];
+}
+
+function crowding(st, x, y) {
+  let n = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if ((dx || dy) && inside(x + dx, y + dy) && st.owner[idx(x + dx, y + dy)] >= 0) n++;
+  }
+  return n;
+}
+
+function facing(st, x, y, w = 1, h = 1) {
+  // Face the best adjacent road (highest level), checking each side of the footprint.
+  let rot = 0, bestLv = -1;
+  for (let r = 0; r < 4; r++) {
+    const [dx, dy] = DIRS[r];
+    let lv = 0;
+    for (let k = 0; k < (dx ? h : w); k++) {
+      const sx = dx > 0 ? x + w : dx < 0 ? x - 1 : x + k;
+      const sy = dy > 0 ? y + h : dy < 0 ? y - 1 : y + k;
+      if (inside(sx, sy)) lv = Math.max(lv, st.road[idx(sx, sy)]);
+    }
+    if (lv > bestLv) { bestLv = lv; rot = r; }
+  }
+  return rot;
+}
+
+function localMaxFloors(st, b) {
+  const maxF = tierMaxFloors(st.pop);
+  const floor = Math.min(maxF, 2);
+  const R = coreRadius(st.pop) * 1.6;
+  const k = Math.pow(Math.max(0.08, 1 - b.d / R), 1.4);
+  return Math.max(floor, Math.round(maxF * k * (0.45 + 0.55 * b.amb) + 0.3));
+}
+
+function addBuilding(st, b) {
+  b.id = st.buildings.length;
+  for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+    const t = idx(b.x + dx, b.y + dy);
+    st.owner[t] = b.id;
+    st.trees[t] = 0;
+    if (st.ground[t] === G_FIELD) st.ground[t] = G_GRASS;
+  }
+  st.buildings.push(b);
+  st.pop += capacity(b);
+  if (b.kind === 'farm') st.farmCount++;
+}
+
+// Crops: 0 wheat, 1 greens, 2 corn, 3 lavender, 4 orchard, 5 cow pasture.
+function plantFields(st, rng, farm, want) {
+  const crop = farm.crop;
+  const seen = new Set([idx(farm.x, farm.y)]);
+  const queue = [[farm.x, farm.y]];
+  let planted = 0;
+  while (queue.length && planted < want) {
+    const [x, y] = queue.shift();
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy;
+      if (!inside(nx, ny) || Math.abs(nx - farm.x) > 4 || Math.abs(ny - farm.y) > 4) continue;
+      const n = idx(nx, ny);
+      if (seen.has(n)) continue;
+      seen.add(n);
+      if (st.water[n] || st.road[n] || st.owner[n] >= 0 || st.reserved[n] || st.ground[n] !== G_GRASS) continue;
+      queue.push([nx, ny]);
+      if (planted < want) {
+        st.ground[n] = G_FIELD;
+        st.crop[n] = crop;
+        st.trees[n] = 0;
+        planted++;
+      }
+    }
+  }
+  farm.fields = (farm.fields || 0) + planted;
+  return planted > 0;
+}
+
+// The countryside keeps pace with the town: new farms open just beyond its edge.
+const targetFarms = (pop) => 8 + Math.sqrt(pop) / 5;
+
+function newFarm(st, rng, tier) {
+  const r = reach(st.pop);
+  let best = -1, bestScore = -Infinity;
+  for (let k = 0; k < 40 && st.lots.length; k++) {
+    const t = st.lots[rng.int(st.lots.length)];
+    if (!lotValid(st, t)) continue;
+    const x = t % N, y = (t / N) | 0;
+    const d = distC(x, y);
+    if (d < r + 1 || d > r + 18 || crowding(st, x, y) > 0) continue;
+    const score = rng.next() - st.trees[t] * 0.2 - d * 0.02;
+    if (score > bestScore) { bestScore = score; best = t; }
+  }
+  if (best < 0) return extendRoad(st, rng, tier, r + 18, r + 1); // open a country lane
+  const x = best % N, y = (best / N) | 0;
+  const b = {
+    id: 0, kind: 'farm', x, y, w: 1, h: 1, floors: 1, d: distC(x, y), rot: facing(st, x, y),
+    v: rng.int(1 << 30), amb: 1, comm: false, crop: rng.int(6), fields: 0,
+  };
+  addBuilding(st, b);
+  plantFields(st, rng, b, 3 + rng.int(4));
+  return true;
+}
+
+// An existing farm ploughs another field or two.
+function growFarm(st, rng) {
+  const B = st.buildings;
+  for (let k = 0; k < 20; k++) {
+    const b = B[rng.int(B.length)];
+    if (b.kind === 'farm' && (b.fields || 0) < 14) return plantFields(st, rng, b, 1 + rng.int(2));
+  }
+  return false;
+}
+
+// Is this spot in the industrial quarter (a wedge out from the centre)?
+function inIndustrialZone(st, x, y) {
+  let a = Math.atan2(y - C, x - C) - st.industryAngle;
+  a = Math.atan2(Math.sin(a), Math.cos(a));
+  return Math.abs(a) < 0.55 && distC(x, y) > coreRadius(st.pop) * 0.8;
+}
+
+// Returns true (built), false (no lot), or 'far' (only far-flung lots left).
+function tryNewBuilding(st, rng, tier, allowFar) {
+  const attempts = tier === 0 ? 40 : 20;
+  const R = coreRadius(st.pop);
+  let best = -1, bestScore = -Infinity;
+  for (let a = 0, tries = 0; a < attempts && st.lots.length && tries < attempts * 3; tries++) {
+    const li = rng.int(st.lots.length);
+    const t = st.lots[li];
+    if (!lotValid(st, t)) {
+      st.inLots[t] = 0;
+      st.lots[li] = st.lots[st.lots.length - 1];
+      st.lots.pop();
+      continue;
+    }
+    a++;
+    const x = t % N, y = (t / N) | 0;
+    const crowd = crowding(st, x, y);
+    if (tier === 0 && crowd > 0) continue; // farms keep their distance
+    const d = distC(x, y);
+    let score = -d * (tier === 0 ? 0.25 : 1) + rng.next() * [8, 4, 3, 2.5, 2.5, 2.5][tier];
+    if (st.ground[t] === G_FIELD) score -= [6, 6, 2, 0.5, 0, 0][tier];
+    if (tier === 1) score -= crowd * 0.4;
+    score -= st.trees[t] * 0.3;
+    if (score > bestScore) { bestScore = score; best = t; }
+  }
+  if (best < 0) return false;
+  const x = best % N, y = (best / N) | 0;
+  const d = distC(x, y);
+  if (!allowFar && tier >= 1 && d > reach(st.pop)) return 'far';
+
+  let kind = 'house';
+  if (tier === 0) kind = rng.next() < 0.55 ? 'farm' : 'house';
+  else if (tier === 1 && d > 9 && rng.next() < 0.35) kind = 'farm';
+  else if (tier >= 3 && inIndustrialZone(st, x, y) && rng.next() < 0.6) kind = 'industry';
+
+  const b = {
+    id: 0, kind, x, y, w: 1, h: 1, floors: 1, d,
+    rot: facing(st, x, y),
+    v: rng.int(1 << 30),
+    amb: rng.range(0.55, 1),
+    comm: (tier >= 2 && d < R * 0.7 && rng.next() < 0.7) || (tier >= 1 && rng.next() < 0.08),
+    crop: rng.int(6), fields: 0,
+  };
+  if (kind === 'house' && tier >= 3) {
+    b.floors = Math.max(1, Math.round(localMaxFloors(st, b) * rng.range(0.15, 0.45)));
+  }
+  addBuilding(st, b);
+  if (kind === 'farm') plantFields(st, rng, b, 3 + rng.int(4));
+  return true;
+}
+
+function tryUpgrade(st, rng, tier, force) {
+  const B = st.buildings;
+  if (!B.length) return false;
+  const R = coreRadius(st.pop);
+  let best = null, bestScore = -Infinity, bestMax = 0;
+  for (let k = 0; k < 14; k++) {
+    const b = B[rng.int(B.length)];
+    // Farms are swallowed only once the town has reached them.
+    if (b.kind !== 'house' && b.kind !== 'big' && !(b.kind === 'farm' && (force || (tier >= 2 && b.d < reach(st.pop))))) continue;
+    const lm = Math.round(localMaxFloors(st, b) * (b.kind === 'big' ? 1.3 : 1));
+    if (!force && b.floors >= lm) continue;
+    const score = -b.d / R + rng.next() * 0.6 + (b.comm ? 0.15 : 0);
+    if (score > bestScore) { bestScore = score; best = b; bestMax = lm; }
+  }
+  if (!best) return false;
+  st.pop -= capacity(best);
+  if (best.kind === 'farm') {
+    best.kind = 'house'; // the farmhouse is swallowed by town
+    st.farmCount--;
+    best.floors = 2;     // (never lose capacity: population must only go up)
+  } else {
+    const inc = best.floors < 3 ? 1 : Math.max(1, Math.round(best.floors * 0.1));
+    best.floors = force ? best.floors + inc : Math.min(bestMax, best.floors + inc);
+  }
+  st.pop += capacity(best);
+  return true;
+}
+
+const DIST_PREF = {
+  center: () => 0,
+  mid: (st) => coreRadius(st.pop) * 0.8 + 3,
+  edge: (st) => reach(st.pop) + 3,
+};
+
+function placeSpecial(st, spec, n) {
+  if (spec.rail) return placeStation(st, spec, n);
+  if (spec.reserved) {
+    const { x, y, w, h } = st.park;
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+      const t = idx(x + dx, y + dy);
+      st.reserved[t] = 0;
+      st.ground[t] = G_PARK;
+      // Trees everywhere but the paths, the pond (back right) and the bandstand (front left).
+      const path = dx === 3 || dy === 3, pond = dx >= 4 && dy <= 2, stand = dx <= 1 && dy >= 5;
+      st.trees[t] = path || pond || stand ? 0 : hash01(t, n) < 0.75 ? 1 + (hash01(n, t) < 0.35) : 0;
+    }
+    addBuilding(st, {
+      id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot: 0, d: distC(x + 3, y + 3), v: n, amb: 1, comm: false,
+    });
+    return true;
+  }
+  const R = coreRadius(st.pop);
+  const target = spec.place === 'industry'
+    ? [C + Math.cos(st.industryAngle) * (R + 6), C + Math.sin(st.industryAngle) * (R + 6)]
+    : null;
+  const want = target ? 0 : DIST_PREF[spec.place](st);
+  const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
+  let best = null, bestScore = -Infinity;
+  for (const [w, h] of shapes) {
+    for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
+      let ok = true, trees = 0;
+      for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+        const t = idx(x + dx, y + dy);
+        if (st.water[t] || st.road[t] || st.owner[t] >= 0 || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
+        trees += st.trees[t];
+      }
+      if (!ok) continue;
+      // Look around the footprint: it needs a road, and a port needs the river.
+      let nearRoad = false;
+      const wet = [0, 0, 0, 0];
+      for (let r = 0; r < 4; r++) {
+        const [ddx, ddy] = DIRS[r];
+        for (let k = 0; k < (ddx ? h : w); k++) {
+          const sx = ddx > 0 ? x + w : ddx < 0 ? x - 1 : x + k;
+          const sy = ddy > 0 ? y + h : ddy < 0 ? y - 1 : y + k;
+          if (!inside(sx, sy)) continue;
+          const t = idx(sx, sy);
+          if (st.road[t] && !st.water[t]) nearRoad = true;
+          if (st.water[t] && !st.road[t]) wet[r]++;
+        }
+      }
+      if (!nearRoad) continue;
+      const wetSide = wet.indexOf(Math.max(...wet));
+      if (spec.water && wet[wetSide] < 2) continue;
+      const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
+      const d = distC(cx, cy);
+      let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
+      score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
+      if (score > bestScore) {
+        bestScore = score;
+        const rot = spec.water ? wetSide : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
+        best = { x, y, w, h, rot };
+      }
+    }
+  }
+  if (!best) return false;
+  const { x, y, w, h, rot } = best;
+  const b = {
+    id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot,
+    d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5),
+    v: hash01(x, y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
+  };
+  addBuilding(st, b);
+  const g = spec.ground;
+  if (g) {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+      const t = idx(x + dx, y + dy);
+      st.ground[t] = g === 'plaza' ? G_PLAZA : G_PARK;
+      if (g === 'park') st.trees[t] = (dx + dy + n) % 3 === 0 ? 0 : 1 + (hash01(t, n) < 0.4);
+    }
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------- railway
+
+function railTile(st, a) {
+  return st.railAxis === 'h' ? idx(a, st.railLine) : idx(st.railLine, a);
+}
+
+// Lay the next stretch of track, working outward from the centre.
+function buildRail(st) {
+  if (st.railLo <= 0 && st.railHi >= N) return false;
+  const west = st.railHi >= N || (st.railLo > 0 && C - st.railLo <= st.railHi - C);
+  for (let k = 0; k < S; k++) {
+    const a = west ? --st.railLo : st.railHi++;
+    if (a < 0 || a >= N) continue;
+    const t = railTile(st, a);
+    st.rail[t] = 1;
+    st.trees[t] = 0;
+    if (st.ground[t] === G_FIELD) st.ground[t] = G_GRASS;
+  }
+  st.railLo = Math.max(0, st.railLo);
+  st.railHi = Math.min(N, st.railHi);
+  return true;
+}
+
+// Stations sit on the track between two cross streets (3 tiles), spaced along the line.
+function placeStation(st, spec, n) {
+  const stations = st.buildings.filter((b) => b.kind === 'station');
+  const limit = reach(st.pop) + 6;
+  let best = -1, bestScore = -Infinity;
+  for (let a = 1; a + 3 <= N; a += S) {
+    let ok = true;
+    for (let k = 0; k < 3; k++) {
+      const t = railTile(st, a + k);
+      if (!st.rail[t] || st.water[t] || st.owner[t] >= 0) ok = false;
+    }
+    if (!ok) continue;
+    const mid = a + 1;
+    const d = Math.hypot(mid - C, st.railLine - C);
+    if (stations.length && d > limit) continue;
+    const gap = Math.min(Infinity, ...stations.map((b) => Math.abs((st.railAxis === 'h' ? b.x : b.y) + 1 - mid)));
+    if (gap < 14) continue;
+    const score = -d + hash01(a, n, st.seed) * 2;
+    if (score > bestScore) { bestScore = score; best = a; }
+  }
+  if (best < 0) return false;
+  const h = st.railAxis === 'h';
+  addBuilding(st, {
+    id: 0, kind: 'station', x: h ? best : st.railLine, y: h ? st.railLine : best, w: h ? 3 : 1, h: h ? 1 : 3,
+    floors: 1, rot: h ? 0 : 1, d: Math.hypot(best + 1 - C, st.railLine - C), v: hash01(best, n) * (1 << 30) | 0, amb: 1, comm: false,
+  });
+  return true;
+}
+
+// ---------------------------------------------------------------- big buildings
+
+// Downtown redevelopment: a 2x2 corner of a block, or a whole 3x3 block, of ordinary
+// buildings is replaced by one hotel, office tower or business centre housing more people.
+function redevelop(st, rng, tier) {
+  const size = tier >= 5 && rng.next() < 0.4 ? 3 : 2;
+  const R = coreRadius(st.pop);
+  let best = null, bestScore = -Infinity;
+  for (let k = 0; k < 12; k++) {
+    const spread = Math.max(1, R / S);
+    const bi = CI + Math.round((rng.next() * 2 - 1) * spread) - (rng.next() < 0.5 ? 1 : 0);
+    const bj = CI + Math.round((rng.next() * 2 - 1) * spread) - (rng.next() < 0.5 ? 1 : 0);
+    if (bi < 0 || bj < 0 || bi >= NI || bj >= NI) continue;
+    const x = bi * S + 1 + (size === 2 ? rng.int(2) : 0);
+    const y = bj * S + 1 + (size === 2 ? rng.int(2) : 0);
+    if (x + size > N || y + size > N) continue;
+    const d = distC(x + size / 2, y + size / 2);
+    if (d > R * 1.1) continue;
+    let ok = true;
+    const ids = new Set();
+    for (let dy = 0; dy < size && ok; dy++) for (let dx = 0; dx < size; dx++) {
+      const t = idx(x + dx, y + dy);
+      const o = st.owner[t];
+      if (o < 0) { // the block's inner courtyard (no road access) may be built over
+        if (st.water[t] || st.road[t] || st.reserved[t]) { ok = false; break; }
+        continue;
+      }
+      const b = st.buildings[o];
+      if (b.kind !== 'house' || b.w !== 1) { ok = false; break; }
+      ids.add(o);
+    }
+    if (!ok || ids.size < size * size - 1) continue;
+    const score = -d + rng.next() * 4;
+    if (score > bestScore) { bestScore = score; best = { x, y, ids }; }
+  }
+  if (!best) return false;
+  let old = 0, tallest = 1, comm = 0;
+  for (const id of best.ids) {
+    const b = st.buildings[id];
+    old += capacity(b);
+    tallest = Math.max(tallest, b.floors);
+    comm += b.comm ? 1 : 0;
+    b.kind = 'gone'; // demolished; its id stays so the sequence never renumbers
+  }
+  const nb = {
+    id: 0, kind: 'big', x: best.x, y: best.y, w: size, h: size, floors: 1, d: distC(best.x + size / 2, best.y + size / 2),
+    rot: facing(st, best.x, best.y, size, size), v: rng.int(1 << 30), amb: rng.range(0.8, 1), comm: comm > 0,
+  };
+  // Never fewer homes than before: at least as tall as the tallest it replaces.
+  nb.floors = tallest + 2;
+  while (capacity(nb) < old * 1.1) nb.floors++;
+  st.pop -= old;
+  addBuilding(st, nb);
+  return true;
+}
+
+// ---------------------------------------------------------------- one step
+
+function step(st) {
+  const rng = new Rng(st.rng);
+  const tier = tierIndex(st.pop);
+  const before = st.pop;
+  let done = false;
+
+  // Landmarks: at most one attempt per step; one that doesn't fit waits and retries.
+  for (let i = 0; i < SPECIALS.length; i++) {
+    const spec = SPECIALS[i];
+    if (st.specialDone[i] || st.pop < spec.at || st.step < st.specialRetry[i]) continue;
+    if (placeSpecial(st, spec, i)) { st.specialDone[i] = 1; done = true; }
+    else st.specialRetry[i] = st.step + (30 << Math.min(6, st.specialFails[i]++)); // back off
+    break;
+  }
+  if (!done && st.pop >= RAIL_AT && rng.next() < 0.3) done = buildRail(st);
+  if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
+  if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
+  if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < 0.2) done = newFarm(st, rng, tier);
+  if (!done && tier >= 1 && st.farmCount > 0 && rng.next() < 0.06) done = growFarm(st, rng);
+  if (!done && rng.next() < UPGRADE_CHANCE[tier]) done = tryUpgrade(st, rng, tier, false);
+  if (!done) {
+    const r = tryNewBuilding(st, rng, tier, false);
+    if (r === true) done = true;
+    // Only outlying lots left: open a street at the edge of town, else densify, else sprawl.
+    else if (r === 'far') {
+      if (st.step >= st.farRetry) {
+        done = extendRoad(st, rng, tier, reach(st.pop));
+        if (!done) st.farRetry = st.step + 20;
+      }
+      if (!done) done = tryUpgrade(st, rng, tier, false);
+      if (!done) done = tryNewBuilding(st, rng, tier, true) === true;
+    }
+  }
+  if (!done && st.step >= st.roadRetry) {
+    done = extendRoad(st, rng, tier);
+    if (!done) st.roadRetry = st.step + 60; // grid is full for now
+  }
+  if (!done) done = tryUpgrade(st, rng, tier, false);
+  if (!done) done = tryUpgrade(st, rng, tier, true);
+
+  st.rng = rng.s;
+  st.step++;
+  if (st.pop !== before) st.prevPop = before;
+}
+
+// ---------------------------------------------------------------- public API
+
+export class City {
+  constructor(seed) {
+    this.seed = String(seed);
+    this.st = createWorld(this.seed);
+    this.snaps = [clone(this.st)];
+  }
+
+  // Bring the city to the first state whose capacity reaches `target`.
+  growTo(target) {
+    target = Math.max(0, Math.floor(target));
+    let st = this.st;
+    if (st.pop >= target && st.prevPop < target) return st; // already there
+
+    // Start from the latest snapshot that is still below the target, unless
+    // the current state is a later point on the way there.
+    let snap = this.snaps[0];
+    for (const s of this.snaps) if (s.pop < target) snap = s;
+    if (!(st.pop < target && st.step >= snap.step)) st = clone(snap);
+
+    let stall = 0;
+    while (st.pop < target && stall < 2000) {
+      const p = st.pop;
+      step(st);
+      stall = st.pop === p ? stall + 1 : 0;
+      if (st.step % SNAP_EVERY === 0 && st.step > this.snaps[this.snaps.length - 1].step) {
+        this.snaps.push(clone(st));
+      }
+    }
+    this.st = st;
+    return st;
+  }
+}
+
+export function cityStats(st) {
+  let tallest = 0, homes = 0, farms = 0, landmarks = 0, industry = 0;
+  for (const b of st.buildings) {
+    if (b.kind === 'gone') continue;
+    if (b.kind === 'house' || b.kind === 'big') { homes++; tallest = Math.max(tallest, b.floors); }
+    else if (b.kind === 'farm') farms++;
+    else if (b.kind === 'industry') industry++;
+    else landmarks++;
+  }
+  let land = 0, fields = 0, woods = 0, built = 0;
+  for (let t = 0; t < N * N; t++) {
+    if (st.water[t]) continue;
+    land++;
+    if (st.ground[t] === G_FIELD) fields++;
+    else if (st.trees[t] && st.ground[t] !== G_PARK) woods++;
+    if (st.owner[t] >= 0 || st.road[t]) built++;
+  }
+  return {
+    homes, farms, landmarks, industry, tallest,
+    countryside: Math.round(((fields + woods) / land) * 100),
+    builtUp: Math.round((built / land) * 100),
+    tier: tierIndex(st.pop),
+  };
+}

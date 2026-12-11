@@ -1,0 +1,127 @@
+/*
+VOICE   playful, toy-like: a tabletop diorama you poke at
+IDEA    a model-railway baseboard under a summer sky, with a printed control card
+PICTURE the 3D city itself, full screen
+COLOUR  sky blue ground, white cards, tomato accent for the one control that matters
+TYPE    Baloo 2 for names and the big number, Nunito for labels
+LAYOUT  title top-left, view tools right, population card bottom-centre, map seed bottom-left
+*/
+:root {
+  --sky1: #8fd0f5;
+  --sky2: #e6f6ff;
+  --ink: #1f2b38;
+  --muted: #5b6b7b;
+  --card: rgba(255, 255, 255, 0.92);
+  --line: #d8e3ec;
+  --accent: #ef5b3f;
+  --accent-ink: #ffffff;
+  --shadow: 0 10px 30px rgba(31, 58, 84, 0.18), 0 2px 6px rgba(31, 58, 84, 0.12);
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 70%, #f6fbff 100%);
+  color: var(--ink);
+  font: 16px/1.45 Nunito, system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view.dragging { cursor: grabbing; }
+
+h1, .tier, input#pop, .step, dd { font-family: 'Baloo 2', Nunito, system-ui, sans-serif; }
+
+.title { position: fixed; top: 18px; left: 22px; pointer-events: none; max-width: min(380px, 60vw); }
+.title h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.01em; color: #ffffff; text-shadow: 0 2px 0 rgba(31, 58, 84, 0.25); }
+.tier { margin: -4px 0 0; font-size: clamp(32px, 5vw, 48px); font-weight: 800; line-height: 1.05; color: var(--ink); }
+.blurb { margin: 4px 0 0; font-size: 16px; color: #2f4256; text-wrap: balance; }
+
+.tools {
+  position: fixed; top: 18px; right: 18px; display: grid; gap: 8px; justify-items: center;
+  background: var(--card); padding: 8px; border-radius: 18px; box-shadow: var(--shadow);
+}
+.tool {
+  width: 44px; height: 44px; border: 0; border-radius: 12px; background: #eef4f9; color: var(--ink);
+  display: grid; place-items: center; cursor: pointer;
+}
+.tool:hover { background: #e1ecf5; }
+.tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.compass {
+  width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center;
+  font: 800 15px 'Baloo 2', sans-serif; color: var(--accent);
+}
+
+.panel {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px));
+  background: var(--card); border-radius: 22px; padding: 14px 18px 12px; box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+}
+.poprow { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 10px; align-items: center; }
+.step {
+  height: 52px; border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink);
+  font-size: 30px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: 0 3px 0 #c0442c;
+}
+.step:active { transform: translateY(2px); box-shadow: 0 1px 0 #c0442c; }
+.popfield { display: grid; justify-items: center; }
+.popfield span { font-size: 13px; color: var(--muted); font-weight: 700; }
+input#pop {
+  width: 100%; border: 0; background: transparent; text-align: center; color: var(--ink);
+  font-size: clamp(32px, 7vw, 44px); font-weight: 800; line-height: 1.05; padding: 0;
+  -moz-appearance: textfield; appearance: textfield;
+}
+input#pop::-webkit-outer-spin-button, input#pop::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+input[type=range] { width: 100%; margin: 10px 0 0; accent-color: var(--accent); height: 28px; }
+.marks { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.stats div { text-align: center; }
+dt { font-size: 13px; color: var(--muted); }
+dd { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
+
+.seed {
+  position: fixed; left: 18px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  font-size: 13px; color: #2f4256; max-width: calc(50vw - 250px);
+}
+.seed label { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.seed input {
+  width: 150px; font: 600 16px Nunito, sans-serif; padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.seed button {
+  font: 700 14px Nunito, sans-serif; padding: 10px 14px; min-height: 44px; border-radius: 12px; border: 0;
+  background: var(--ink); color: #fff; cursor: pointer;
+}
+.hint { width: 100%; opacity: 0.8; }
+
+button:focus-visible, input:focus-visible { outline: 3px solid #2f7fd1; outline-offset: 2px; }
+
+.loading {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: var(--card); padding: 10px 18px; border-radius: 14px; box-shadow: var(--shadow);
+  font-weight: 700; transition: opacity 0.3s; pointer-events: none;
+}
+.loading.hidden { opacity: 0; }
+
+.report {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 24px));
+  background: var(--card); border-radius: 16px; padding: 12px 16px; box-shadow: var(--shadow); font-size: 14px;
+  -webkit-user-select: text; user-select: text;
+}
+.report ul { margin: 6px 0 8px; padding-left: 18px; }
+.report button { font: 700 14px Nunito, sans-serif; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: #eef4f9; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .seed { left: 12px; right: 12px; bottom: auto; top: auto; max-width: none; position: fixed; bottom: calc(18px + var(--panel-h, 210px)); }
+  .hint { display: none; }
+}
+@media (max-width: 600px) {
+  .title { top: 12px; left: 14px; }
+  .blurb { display: none; }
+  .tools { top: 12px; right: 10px; grid-template-columns: repeat(5, auto); padding: 6px; }
+  .panel { bottom: 10px; padding: 12px 12px 10px; }
+  .stats dd { font-size: 17px; }
+  .title { top: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .loading { transition: none; } }

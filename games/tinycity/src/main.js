@@ -1,0 +1,173 @@
+import { City, cityStats } from './growth.js';
+import { CityView } from './renderer.js';
+import { TIERS, tierIndex, reach } from './tiers.js';
+
+// Startup timing: the first statement runs once every module has downloaded.
+const T = { scripts: performance.now() };
+
+const MAX_POP = 1_000_000;
+const $ = (id) => document.getElementById(id);
+const ui = {
+  pop: $('pop'), slider: $('slider'), minus: $('minus'), plus: $('plus'),
+  seed: $('seed'), newSeed: $('newSeed'), compass: $('compass'),
+  tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
+  sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
+};
+
+const store = {
+  get(k, d) { try { return localStorage.getItem('tinycity.' + k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('tinycity.' + k, String(v)); } catch { /* private mode */ } },
+};
+
+let tv = performance.now();
+const view = new CityView($('view'));
+T.webgl = performance.now() - tv;
+const params = new URLSearchParams(location.search);
+let seed = params.get('seed') || store.get('seed', 'meadowbrook');
+let pop = clampPop(Number(params.get('pop') || store.get('pop', 40)));
+let city = new City(seed);
+
+function clampPop(n) {
+  return Number.isFinite(n) ? Math.min(MAX_POP, Math.max(1, Math.round(n))) : 1;
+}
+const toSlider = (p) => Math.round((Math.log10(p) / 6) * 1000);
+const fromSlider = (v) => clampPop(10 ** ((v / 1000) * 6));
+const fmt = (n) => n.toLocaleString('en-US');
+
+function render() {
+  const st = city.growTo(pop);
+  view.sync(st);
+  const t = TIERS[tierIndex(pop)];
+  ui.tierName.textContent = t.name;
+  ui.tierBlurb.textContent = t.blurb;
+  const s = cityStats(st);
+  ui.sHomes.textContent = fmt(s.homes);
+  ui.sLand.textContent = fmt(s.landmarks);
+  ui.sTall.textContent = `${s.tallest} floor${s.tallest === 1 ? '' : 's'}`;
+  ui.sFarms.textContent = fmt(s.farms);
+}
+
+function setPop(p, from) {
+  pop = clampPop(p);
+  if (from !== 'input') ui.pop.value = pop;
+  if (from !== 'slider') ui.slider.value = toSlider(pop);
+  store.set('pop', pop);
+  schedule();
+}
+
+// Coalesce rapid changes (slider drags, held keys) into one update per frame.
+let queued = false;
+function schedule() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; render(); });
+}
+
+function newCity(s) {
+  seed = s.trim() || 'meadowbrook';
+  ui.seed.value = seed;
+  store.set('seed', seed);
+  city = new City(seed);
+  view.reset();
+  render();
+}
+
+const stepSize = () => Math.max(1, Math.round(pop * 0.05));
+
+ui.pop.addEventListener('input', () => {
+  const n = Number(ui.pop.value);
+  if (ui.pop.value !== '' && Number.isFinite(n)) setPop(n, 'input');
+});
+ui.pop.addEventListener('change', () => { ui.pop.value = pop; });
+ui.slider.addEventListener('input', () => setPop(fromSlider(Number(ui.slider.value)), 'slider'));
+ui.minus.addEventListener('click', () => setPop(pop - stepSize()));
+ui.plus.addEventListener('click', () => setPop(pop + stepSize()));
+ui.seed.addEventListener('change', () => newCity(ui.seed.value));
+ui.newSeed.addEventListener('click', () => {
+  const syll = ['ash', 'brook', 'by', 'den', 'ford', 'ham', 'ley', 'mere', 'mill', 'port', 'ton', 'vale', 'wick', 'wood', 'stone', 'field'];
+  const r = () => syll[Math.floor(Math.random() * syll.length)];
+  let s = r() + r();
+  newCity(s.charAt(0).toUpperCase() + s.slice(1));
+});
+
+const DIRS = ['N', 'E', 'S', 'W'];
+const rotate = (d) => { view.rotate(d); ui.compass.textContent = DIRS[view.view]; };
+$('rotL').addEventListener('click', () => rotate(-1));
+$('rotR').addEventListener('click', () => rotate(1));
+$('zoomIn').addEventListener('click', () => view.zoomBy(1.25));
+$('zoomOut').addEventListener('click', () => view.zoomBy(0.8));
+
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  const k = e.key.toLowerCase();
+  if (k === 'q') rotate(-1);
+  else if (k === 'e') rotate(1);
+  else if (k === '+' || k === '=') view.zoomBy(1.2);
+  else if (k === '-' || k === '_') view.zoomBy(1 / 1.2);
+  else if (k === 'arrowleft' || k === 'a') view.pan(60, 0);
+  else if (k === 'arrowright' || k === 'd') view.pan(-60, 0);
+  else if (k === 'arrowup' || k === 'w') view.pan(0, 60);
+  else if (k === 'arrowdown' || k === 's') view.pan(0, -60);
+  else return;
+  e.preventDefault();
+});
+
+// Keep the map seed row above the population card on narrow screens.
+const panel = document.querySelector('.panel');
+new ResizeObserver(() => document.documentElement.style.setProperty('--panel-h', panel.offsetHeight + 'px')).observe(panel);
+
+// First paint: frame the city to its size, then build it.
+ui.seed.value = seed;
+ui.pop.value = pop;
+ui.slider.value = toSlider(pop);
+view.zoom = Math.max(0.35, Math.min(1.8, 22 / (reach(pop) + 8)));
+const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+(async () => {
+  ui.loading.textContent = 'Building the city…';
+  await paint();
+  let t = performance.now();
+  render();
+  T.city = performance.now() - t;
+
+  ui.loading.textContent = 'Preparing graphics…';
+  await paint();
+  t = performance.now();
+  await view.warmup();
+  T.graphics = performance.now() - t;
+  ui.loading.classList.add('hidden');
+  reportStartup();
+})();
+
+// If startup was slow, say where the time went, so it can be fixed.
+function reportStartup() {
+  const total = performance.now();
+  const files = performance.getEntriesByType('resource')
+    .map((e) => ({ name: e.name.split('/').pop() || e.name, ms: e.duration }))
+    .sort((a, b) => b.ms - a.ms);
+  const s = (ms) => (ms / 1000).toFixed(1) + ' s';
+  const rows = [
+    ['Downloading scripts', T.scripts, files[0] ? `slowest: ${files[0].name}, ${s(files[0].ms)}` : ''],
+    ['Starting WebGL', T.webgl, ''],
+    ['Generating the city', T.city, `${fmt(pop)} inhabitants`],
+    ['Compiling shaders and building models', T.graphics, ''],
+  ];
+  console.table(rows.map(([phase, ms, note]) => ({ phase, seconds: +(ms / 1000).toFixed(2), note })));
+  console.table(files.slice(0, 8).map((f) => ({ file: f.name, seconds: +(f.ms / 1000).toFixed(2) })));
+  if (total < 3000) return;
+  const box = document.createElement('div');
+  box.className = 'report';
+  box.setAttribute('role', 'status');
+  const h = document.createElement('strong');
+  h.textContent = `Startup took ${s(total)}`;
+  const list = document.createElement('ul');
+  for (const [phase, ms, note] of rows) {
+    const li = document.createElement('li');
+    li.textContent = `${phase}: ${s(ms)}${note ? ` (${note})` : ''}`;
+    list.append(li);
+  }
+  const close = document.createElement('button');
+  close.textContent = 'Close';
+  close.addEventListener('click', () => box.remove());
+  box.append(h, list, close);
+  document.body.append(box);
+}
