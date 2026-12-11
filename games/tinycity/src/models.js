@@ -1047,7 +1047,54 @@ function mall(B, b) {
   B.box('plain', 0.12, 0.1, 0.01, gx, 0.88, zf + 0.035, '#f2f2ee');
 }
 
+// Harbour (the dockyard's second stage, 4 along the river by 3 deep): a long
+// quay with three gantry cranes reaching over two moored ships, a container
+// yard, straddle carriers, a warehouse, the harbour office and trucks.
+function harbour(B, b) {
+  const v = b.v, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
+  B.box('plain', 4.0, 0.12, 0.4, 0, -0.06, 1.3, '#8a7f72');                       // quay edge
+  for (let k = 0; k < 8; k++) B.cyl(0.025, 0.03, 0.05, -1.75 + k * 0.5, 0, 1.45, '#3a3f45', 6); // bollards
+  B.box('plain', 0.35, 0.08, 1.0, 1.55, -0.02, 1.95, '#9a8f84');                  // pier
+  // Two ships at the quay.
+  for (const [x, len, c] of [[-0.85, 2.1, '#2e4a66'], [1.0, 1.1, '#7a2e2e']]) {
+    B.box('plain', len, 0.18, 0.46, x, -0.18, 1.8, c);
+    B.box('plain', len - 0.05, 0.02, 0.44, x, 0.0, 1.8, '#d8d4cc');
+    B.box('plain', 0.3, 0.26, 0.36, x - len / 2 + 0.22, 0, 1.8, '#f2f2f2');        // bridge
+    B.box('plain', 0.32, 0.03, 0.38, x - len / 2 + 0.22, 0.26, 1.8, '#3a3f45');
+    for (let i = 0; i < Math.floor((len - 0.5) / 0.26); i++) for (let k = 0; k < 2; k++)
+      B.box('plain', 0.24, 0.09, 0.36, x - len / 2 + 0.52 + i * 0.26, 0.02 + k * 0.09, 1.8, cc[(i + k * 3 + v) % cc.length]);
+  }
+  // Gantry cranes on the quay, booms out over the ships.
+  for (const x of [-1.5, -0.4, 0.8]) {
+    for (const dx of [-0.14, 0.14]) for (const z of [0.85, 1.25]) B.box('plain', 0.05, 1.0, 0.05, x + dx, 0, z, '#e0a030');
+    B.box('plain', 0.34, 0.08, 1.6, x, 1.0, 1.3, '#d38f22');
+    B.box('plain', 0.16, 0.14, 0.18, x, 0.86, 1.75, '#3a3f45');
+    B.beam(x, 0.86, 1.75, x, 0.35, 1.75, 0.006, '#3a3f45');
+  }
+  // Container yard.
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) {
+    const x = -1.75 + i * 0.26, z = -0.05 + r * 0.24, hgt = 1 + ((v >>> ((i + r * 9) % 24)) % 3);
+    for (let k = 0; k < hgt; k++) B.box('plain', 0.24, 0.09, 0.15, x, k * 0.09, z, cc[(i + r + k + v) % cc.length]);
+  }
+  for (const [x, z] of [[0.6, 0.15], [0.6, 0.55]]) {                              // straddle carriers
+    for (const dx of [-0.08, 0.08]) for (const dz of [-0.06, 0.06]) B.box('plain', 0.025, 0.3, 0.025, x + dx, 0, z + dz, '#c94a3a');
+    B.box('plain', 0.2, 0.05, 0.16, x, 0.3, z, '#c94a3a');
+  }
+  // Warehouse and harbour office at the back, trucks waiting.
+  B.box('plain', 1.9, 0.42, 0.6, -0.85, 0, -1.1, '#7f8d99');
+  B.gable(1.94, 0.16, 0.64, -0.85, 0.42, -1.1, '#56636e', Math.PI / 2);
+  for (let k = 0; k < 4; k++) B.box('plain', 0.24, 0.26, 0.01, -1.55 + k * 0.45, 0, -0.795, '#4a5560');
+  B.box('wall', 0.6, 0.55, 0.45, 1.3, 0, -1.05, '#c9c1b3', { cell: 0.15, floorH: 0.18 });
+  B.box('plain', 0.64, 0.04, 0.49, 1.3, 0.55, -1.05, '#6c6a66');
+  B.cyl(0.012, 0.012, 0.3, 1.45, 0.59, -1.05, '#9aa3ab', 4);
+  for (const [x, c] of [[1.15, '#d65a3a'], [1.55, '#3b82c4']]) {
+    B.box('plain', 0.12, 0.12, 0.1, x, 0.02, -0.45, '#e8e6e1');
+    B.box('plain', 0.12, 0.1, 0.3, x, 0.02, -0.22, c);
+  }
+}
+
 function port(B, b) {
+  if (b.w * b.h >= 12) return harbour(B, b);
   // Front (+z) faces the river: quay along the water, pier out over it.
   B.box('plain', 1.9, 0.12, 0.5, 0, -0.06, 0.95, '#8a7f72');                    // quay edge
   B.box('plain', 0.3, 0.08, 0.9, 0.55, -0.02, 1.4, '#9a8f84');                  // pier

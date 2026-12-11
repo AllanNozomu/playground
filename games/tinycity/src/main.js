@@ -25,9 +25,11 @@ const LANDMARK_NAMES = {
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', circus: 'Circus',
 };
 const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
+const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour' }; // by lot area
 const AIRPORT_NAMES = { 21: 'Airfield', 35: 'Airport', 49: 'International airport' }; // by lot area
 const landmarkName = (b) => b.kind === 'townhall' ? TOWNHALL_NAMES[b.w * b.h]
   : b.kind === 'airport' ? AIRPORT_NAMES[b.w * b.h]
+  : b.kind === 'port' ? PORT_NAMES[b.w * b.h]
   : LANDMARK_NAMES[b.kind] || b.kind.charAt(0).toUpperCase() + b.kind.slice(1);
 
 const store = {

@@ -21,7 +21,7 @@ const CI = C / S;             // centre node index
 export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
 export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4;
 const RAIL_AT = 1500;          // population at which the railway starts being built
-const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4, RESERVED_AIRPORT = 5;
+const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4, RESERVED_AIRPORT = 5, RESERVED_DOCK = 6;
 const HIGHWAY_AT = 100000;     // population at which the highway starts being built
 const POWER_AT = 45000;        // population at which the power line starts being built
 const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
@@ -494,6 +494,7 @@ const DIST_PREF = {
 function placeSpecial(st, spec, n) {
   if (spec.rail) return placeStation(st, spec, n);
   if (spec.airport) return placeAirport(st, spec);
+  if (spec.dockGrow) return growDock(st, spec);
   if (spec.reserved) {
     const { x, y, w, h } = st.park;
     // Placed first: addBuilding clears the trees on its footprint.
@@ -560,6 +561,7 @@ function placeSpecial(st, spec, n) {
       if (spec.faceRoad && !nearLong) continue;            // its front (a long side) must be on the street
       const wetSide = wet.indexOf(Math.max(...wet));
       if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
+      if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue; // the river along a long side
       const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
       const d = distC(cx, cy);
       let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
@@ -584,6 +586,7 @@ function placeSpecial(st, spec, n) {
     }
   }
   if (!best) return false;
+  if (spec.dock) return openDock(st, spec, best, n);
   const { x, y, w, h, rot } = best;
   const popBefore = st.pop;
   const rehoused = spec.replaces ? demolishFor(st, spec.replaces, x, y, w, h) : 0;
@@ -741,6 +744,43 @@ function airportRoad(st) {
     if (reached) return;
     i = ni; j = nj;
   }
+}
+
+// The dockyard: its first, 2x2 stage takes the middle of the waterfront of a 4x3
+// site along the river (found like any other lot) and keeps the rest free, so it
+// can later grow to the whole site in place. st.dock is replaced, never changed.
+function openDock(st, spec, site, n) {
+  const { x, y, w, h, rot } = site;
+  const bx = rot === 1 ? x + w - 2 : rot === 3 ? x : x + 1;
+  const by = rot === 0 ? y + h - 2 : rot === 2 ? y : y + 1;
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+    const tx = x + dx, ty = y + dy;
+    if (tx >= bx && tx < bx + 2 && ty >= by && ty < by + 2) continue;
+    st.reserved[idx(tx, ty)] = RESERVED_DOCK;
+    st.trees[idx(tx, ty)] = 0;
+  }
+  st.dock = { x, y, w, h, rot };
+  return addDock(st, bx, by, 2, 2, rot, n);
+}
+
+function growDock(st, spec) {
+  const D = st.dock;
+  if (!D || st.buildings.some((b) => b.kind === 'port' && b.w * b.h >= D.w * D.h)) return true;
+  demolishFor(st, 'port', D.x, D.y, D.w, D.h);
+  for (let dy = 0; dy < D.h; dy++) for (let dx = 0; dx < D.w; dx++) st.reserved[idx(D.x + dx, D.y + dy)] = 0;
+  return addDock(st, D.x, D.y, D.w, D.h, D.rot, 1);
+}
+
+function addDock(st, x, y, w, h, rot, n) {
+  const popBefore = st.pop;
+  const b = {
+    id: 0, kind: 'port', x, y, w, h, floors: 1, rot,
+    d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5), v: hash01(x, y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
+  };
+  addBuilding(st, b);
+  b.builtAt = popBefore;
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) st.ground[idx(x + dx, y + dy)] = G_PLAZA;
+  return true;
 }
 
 // Cross streets allowed over the highway: every third road line (12 tiles apart),

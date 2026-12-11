@@ -66,7 +66,9 @@ export const SPECIALS = [
   { kind: 'station',     at: 150000, rail: true },
   { kind: 'mall',        at: 7000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true }, // may span an unbuilt road line
   { kind: 'park',        at: 8000,   w: 2, h: 2, place: 'mid', ground: 'park' },
-  { kind: 'port',        at: 9000,   w: 2, h: 2, place: 'mid', water: true, ground: 'plaza' },
+  // The dockyard opens 2x2 on a reserved 4x3 riverside site and later fills it (3x4).
+  { kind: 'port',        at: 9000,   w: 4, h: 3, place: 'mid', water: true, dock: true, big: true, rotatable: true },
+  { kind: 'port',        at: 70000,  w: 4, h: 3, dockGrow: true },
   { kind: 'firestation', at: 12000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'hospital',    at: 13000,  w: 2, h: 2, place: 'mid' },
   { kind: 'police',      at: 16000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },

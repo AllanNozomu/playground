@@ -530,6 +530,32 @@ export class CityView {
         }
       }
     }
+    // Riverside houses: some have a wooden deck over the water, a few a rowing boat.
+    for (const b of B) {
+      if (b.kind !== 'house' || b.w !== 1 || b.h !== 1) continue;
+      for (let r = 0; r < 4; r++) {
+        const [dx, dy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][r], nx = b.x + dx, ny = b.y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const n = nx + ny * N;
+        if (st.water[n] !== 1 || st.road[n]) continue;
+        const h = hash01(b.x, b.y, 91 + r);
+        if (h > 0.4) continue;
+        const cx = b.x - HALF + 0.5 + dx * 0.72, cz = b.y - HALF + 0.5 + dy * 0.72;
+        const along = dx !== 0, len = 0.44, wid = 0.4 + h * 0.3;
+        props.put(cx, -0.01, cz, along ? len : wid, 0.035, along ? wid : len, '#9b7b5a');          // deck
+        for (const s of [-1, 1]) {
+          const px = cx + (along ? dx * 0.18 : s * wid * 0.42), pz = cz + (along ? s * wid * 0.42 : dy * 0.18);
+          props.put(px, -0.12, pz, 0.035, 0.22, 0.035, '#6b4a33');                                 // posts
+          props.put(px, 0.07, pz, 0.02, 0.12, 0.02, '#6b4a33');                                    // railing posts
+        }
+        props.put(cx + dx * 0.2, 0.12, cz + dy * 0.2, along ? 0.02 : wid, 0.015, along ? wid : 0.02, '#6b4a33'); // rail
+        if (h < 0.15) {                                                                          // a boat tied up alongside
+          const bx = cx + (along ? 0 : wid * 0.5 + 0.12), bz = cz + (along ? wid * 0.5 + 0.12 : 0);
+          props.put(bx, -0.05, bz, along ? 0.34 : 0.12, 0.06, along ? 0.12 : 0.34, ['#d9534a', '#f4f4f4', '#3a78c2'][(h * 100 | 0) % 3]);
+        }
+        break;
+      }
+    }
     // Transmission line: a pylon every third tile of the power corridor (not on
     // roads or water), four wires strung between neighbours.
     if (st.power && st.powerLine !== undefined) {
