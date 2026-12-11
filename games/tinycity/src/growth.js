@@ -540,10 +540,14 @@ function placeSpecial(st, spec, n) {
       let ok = true, trees = 0, houses = 0;
       for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
         const t = idx(x + dx, y + dy);
-        // A big landmark outside downtown may take over streets and roads (never the
-        // railway, the highway, the power line or bridges); they count like houses.
-        const street = st.road[t] && spec.big && clearsSuburbs && !st.rail[t] && !st.highway[t] && !st.power[t] &&
-          distC(x + dx, y + dy) > R;
+        // A landmark bigger than a block, outside downtown, may take over the road
+        // between the blocks it joins: a road line running through its inside (not
+        // along its edge). Never the railway, the highway, the power line or bridges;
+        // smaller lots never remove roads. Such tiles count like houses.
+        const X = x + dx, Y = y + dy;
+        const between = (w > 3 && X % S === 0 && X > x && X < x + w - 1) || (h > 3 && Y % S === 0 && Y > y && Y < y + h - 1);
+        const street = st.road[t] && spec.big && clearsSuburbs && between && !st.rail[t] && !st.highway[t] && !st.power[t] &&
+          distC(X, Y) > R;
         if (street && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; }
         if (st.water[t] || st.road[t] || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
         if (st.owner[t] >= 0) {
