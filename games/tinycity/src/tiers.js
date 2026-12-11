@@ -97,8 +97,11 @@ export const SPECIALS = [
   { kind: 'parkinglot',    at: 30000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'theatre',       at: 40000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'ferriswheel',   at: 55000,  w: 2, h: 2, place: 'mid', ground: 'lawn' },
-  { kind: 'amusementpark', at: 80000,  w: 3, h: 3, place: 'edge', ground: 'plaza' },
+  { kind: 'amusementpark', at: 80000,  w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   { kind: 'parkinglot',    at: 120000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  // Bus stations (at most two).
+  { kind: 'busstation',    at: 6000,   w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'busstation',    at: 60000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
 ];
 
 // People housed per building.

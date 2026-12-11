@@ -1072,10 +1072,53 @@ function ferriswheel(B, b) {
   B.box('plain', 0.22, 0.03, 0.18, 0.6, 0.21, 0.75, rim);
 }
 
+// Amusement park on 7x3 tiles: roller coaster (left), drop tower, swing ride and
+// carousel (middle), log flume and bumper cars (right), food stalls and a gate in front.
 function amusementpark(B, b) {
-  const v = b.v;
-  // Carousel (front left).
-  const cx = -0.8, cz = 0.75;
+  const v = b.v, post = '#dcdcdc';
+  const track = pick(['#e2574c', '#3a78c2', '#3aa776'], v);
+  B.box('plain', 6.9, 0.014, 0.3, 0, 0, 1.0, '#e4d6b0');                         // promenade
+  // Roller coaster: a hilly loop with a vertical loop on its front straight.
+  const pts = [];
+  for (let i = 0; i < 40; i++) {
+    const t = (i / 40) * Math.PI * 2;
+    pts.push([-2.25 + Math.cos(t) * 1.1, 0.45 + 0.35 * Math.sin(3 * t) + 0.2 * Math.cos(t), -0.35 + Math.sin(t) * 0.95]);
+  }
+  pts.forEach(([x, y, z], i) => {
+    const [x2, y2, z2] = pts[(i + 1) % pts.length];
+    for (const off of [-0.035, 0.035]) B.beam(x + off, y, z, x2 + off, y2, z2, 0.012, track);
+    if (i % 2 === 0) B.beam(x, 0, z, x, y - 0.02, z, 0.012, post);
+  });
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2, a2 = ((i + 1) / 18) * Math.PI * 2;
+    B.beam(-1.9 + Math.sin(a) * 0.42, 0.5 - Math.cos(a) * 0.42, 0.2, -1.9 + Math.sin(a2) * 0.42, 0.5 - Math.cos(a2) * 0.42, 0.2, 0.024, track);
+  }
+  B.beam(-2.15, 0, 0.2, -1.9, 0.12, 0.2, 0.016, post);
+  B.beam(-1.65, 0, 0.2, -1.9, 0.12, 0.2, 0.016, post);
+  for (let k = 0; k < 3; k++) {                                                   // a train on the top hill
+    const [x, y, z] = pts[10 + k];
+    B.box('plain', 0.12, 0.07, 0.12, x, y + 0.02, z, pick(BRIGHT, v + k, 5));
+  }
+  B.box('plain', 0.5, 0.25, 0.3, -2.25, 0, 0.75, '#f6f1e6');                    // coaster station
+  B.box('plain', 0.56, 0.04, 0.36, -2.25, 0.25, 0.75, track);
+  // Drop tower.
+  const dx = -0.3, dz = -0.9;
+  B.cyl(0.2, 0.24, 0.08, dx, 0, dz, '#9a948a', 12);
+  B.cyl(0.06, 0.07, 2.1, dx, 0.08, dz, '#e8e8e8', 8);
+  B.cyl(0.17, 0.17, 0.1, dx, 1.3, dz, pick(BRIGHT, v, 8), 12);                  // seats ring, halfway up
+  B.cyl(0.09, 0.06, 0.14, dx, 2.18, dz, '#e2574c', 8);
+  B.sphere(0.04, dx, 2.36, dz, '#f2c43d');
+  // Swing ride (chair-o-plane).
+  const sx = 0.75, sz = -0.6;
+  B.cyl(0.04, 0.05, 0.75, sx, 0, sz, '#e8e8e8', 8);
+  B.pyramid(0.34, 0.14, sx, 0.75, sz, pick(BRIGHT, v, 11), 16);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, r = 0.42, cx = sx + Math.cos(a) * r, cz = sz + Math.sin(a) * r;
+    B.beam(sx + Math.cos(a) * 0.3, 0.78, sz + Math.sin(a) * 0.3, cx, 0.42, cz, 0.004, '#bdbdbd');
+    B.box('plain', 0.05, 0.03, 0.05, cx, 0.4, cz, pick(BRIGHT, v + i, 2));
+  }
+  // Carousel.
+  const cx = -0.35, cz = 0.35;
   B.cyl(0.4, 0.42, 0.06, cx, 0, cz, '#d8cfbe', 16);
   B.cyl(0.04, 0.04, 0.36, cx, 0.06, cz, '#d8b74a', 8);
   for (let i = 0; i < 8; i++) {
@@ -1085,37 +1128,64 @@ function amusementpark(B, b) {
   }
   B.pyramid(0.46, 0.16, cx, 0.36, cz, '#e2574c', 16);
   B.pyramid(0.24, 0.12, cx, 0.46, cz, '#f6f1e6', 16);
-  B.box('plain', 0.01, 0.1, 0.01, cx, 0.58, cz, '#6b4a33');
-  B.box('plain', 0.06, 0.04, 0.005, cx + 0.03, 0.64, cz, '#3a78c2');
-  // Roller coaster around the back half, with a vertical loop.
-  const track = pick(['#e2574c', '#3a78c2', '#3aa776'], v), post = '#dcdcdc';
-  const pts = [];
-  for (let i = 0; i < 28; i++) {
-    const t = (i / 28) * Math.PI * 2;
-    pts.push([Math.cos(t) * 1.15, 0.32 + 0.24 * Math.sin(3 * t) + 0.12 * Math.cos(t), -0.62 + Math.sin(t) * 0.62]);
+  B.box('plain', 0.01, 0.12, 0.01, cx, 0.58, cz, '#6b4a33');
+  // Log flume: a pond, a raised channel with a drop, and logs.
+  const fx = 2.2;
+  B.cyl(0.55, 0.58, 0.04, fx, 0, -0.85, '#c9b98f', 18);
+  B.cyl(0.5, 0.5, 0.05, fx, 0, -0.85, '#4f9fd0', 18);
+  B.beam(fx - 0.9, 0.5, -0.95, fx - 0.45, 0.06, -0.9, 0.06, '#8a6a48');        // the drop
+  B.beam(fx - 0.9, 0.5, -0.95, fx - 0.9, 0.5, 0.0, 0.06, '#8a6a48');           // raised channel
+  for (const z of [-0.95, -0.5, 0.0]) B.beam(fx - 0.9, 0, z, fx - 0.9, 0.46, z, 0.02, '#6b4a33');
+  for (const [x, z] of [[fx + 0.1, -0.75], [fx - 0.2, -1.05]]) B.box('plain', 0.18, 0.05, 0.08, x, 0.05, z, '#9b6b3f'); // logs
+  // Bumper cars under a striped roof.
+  const bx = 2.4, bz = 0.35;
+  B.box('plain', 1.1, 0.03, 0.7, bx, 0, bz, '#6f7782');
+  for (const [ox, oz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) B.box('plain', 0.03, 0.4, 0.03, bx + ox, 0, bz + oz, '#dcdcdc');
+  for (let k = 0; k < 4; k++) B.box('plain', 0.28, 0.03, 0.74, bx - 0.42 + k * 0.28, 0.4, bz, k % 2 ? '#f6f1e6' : pick(BRIGHT, v, 13));
+  for (let k = 0; k < 5; k++) {
+    B.box('plain', 0.1, 0.05, 0.07, bx - 0.35 + ((v >>> (k * 3)) % 8) * 0.1, 0.03, bz - 0.2 + ((v >>> (k * 5)) % 5) * 0.1, pick(BRIGHT, v + k * 3, 1));
   }
-  pts.forEach(([x, y, z], i) => {
-    const [x2, y2, z2] = pts[(i + 1) % pts.length];
-    B.beam(x, y, z, x2, y2, z2, 0.022, track);
-    if (i % 2 === 0) B.beam(x, 0, z, x, y, z, 0.01, post);
-  });
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2, a2 = ((i + 1) / 14) * Math.PI * 2;
-    B.beam(0.35 + Math.sin(a) * 0.28, 0.4 - Math.cos(a) * 0.28, -0.05, 0.35 + Math.sin(a2) * 0.28, 0.4 - Math.cos(a2) * 0.28, -0.05, 0.02, track);
+  // Food stalls along the promenade.
+  for (let i = 0; i < 4; i++) {
+    const x = (i < 2 ? -1.1 : 0.9) + (i % 2) * 0.45, z = 1.3;
+    B.box('plain', 0.24, 0.14, 0.2, x, 0, z, '#f6f1e6');
+    B.pyramid(0.19, 0.15, x, 0.14, z, pick(BRIGHT, v + i * 3, 4));
   }
-  B.beam(0.2, 0, -0.05, 0.35, 0.12, -0.05, 0.012, post);
-  B.beam(0.5, 0, -0.05, 0.35, 0.12, -0.05, 0.012, post);
-  B.box('plain', 0.1, 0.05, 0.18, 1.15, 0.33, -0.62, pick(BRIGHT, v, 5));        // coaster car
-  // Striped tent stalls (front right).
-  for (let i = 0; i < 3; i++) {
-    const x = 0.35 + i * 0.4, z = 0.85;
-    B.box('plain', 0.24, 0.14, 0.24, x, 0, z, '#f6f1e6');
-    B.pyramid(0.2, 0.16, x, 0.14, z, pick(BRIGHT, v + i * 3, 4));
-    B.box('plain', 0.24, 0.02, 0.06, x, 0.1, z + 0.14, pick(BRIGHT, v + i * 3 + 1, 4));
+  // Entrance gate.
+  for (const x of [-0.35, 0.35]) {
+    B.box('plain', 0.12, 0.55, 0.12, x, 0, 1.4, '#f6f1e6');
+    B.pyramid(0.1, 0.14, x, 0.55, 1.4, pick(BRIGHT, v, 7));
   }
-  // Entrance arch.
-  for (const x of [-0.25, 0.25]) B.box('plain', 0.06, 0.4, 0.06, x, 0, 1.42, '#f6f1e6');
-  B.box('plain', 0.62, 0.1, 0.06, 0, 0.4, 1.42, pick(BRIGHT, v, 7));
+  B.box('plain', 0.82, 0.14, 0.06, 0, 0.42, 1.4, pick(BRIGHT, v, 9));
+  B.box('plain', 0.6, 0.06, 0.065, 0, 0.46, 1.4, '#f2c43d');
+}
+
+// Bus station on 2x2 tiles: waiting hall at the back, a canopy over three bays, buses.
+function busstation(B, b) {
+  const v = b.v;
+  B.box('plain', 1.9, 0.012, 1.0, 0, 0, 0.45, '#5a5f66');                        // bus apron
+  B.box('wall', 1.7, FLOOR_H * 1.3, 0.55, 0, 0, -0.65, '#e4ddd0', { cell: 0.3, floorH: FLOOR_H * 1.3 });
+  B.box('glass', 1.2, FLOOR_H * 1.1, 0.04, 0, 0, -0.36, '#cfe6f2', { cell: 0.25, floorH: FLOOR_H * 1.1 });
+  B.box('plain', 1.76, 0.05, 0.6, 0, FLOOR_H * 1.3, -0.65, '#8a8f94');
+  B.box('plain', 0.5, 0.12, 0.03, 0, FLOOR_H * 1.3 + 0.05, -0.34, '#2f6db5');      // "BUS" sign
+  B.box('plain', 0.32, 0.05, 0.035, 0, FLOOR_H * 1.3 + 0.08, -0.33, '#f2f2ee');
+  // Platform and canopy.
+  B.box('plain', 1.8, 0.05, 0.16, 0, 0, -0.26, '#cbc4b6');
+  for (const x of [-0.85, -0.28, 0.28, 0.85]) B.box('plain', 0.03, 0.42, 0.03, x, 0.05, -0.24, '#5d6b78');
+  B.box('plain', 1.86, 0.03, 0.5, 0, 0.47, -0.05, pick(['#3a78c2', '#2e8b57', '#d9433a'], v));
+  // Buses nose-in at three bays, one bay sometimes empty.
+  const cols = ['#f2c43d', '#d9433a', '#3a78c2', '#2e8b57', '#f08a3c'];
+  for (let k = 0; k < 3; k++) {
+    if (k === 2 && (v & 1)) continue;
+    const x = -0.57 + k * 0.57, c = pick(cols, v, k * 4 + 1);
+    B.box('plain', 0.24, 0.2, 0.62, x, 0.03, 0.2, c);                               // body
+    B.box('plain', 0.245, 0.06, 0.56, x, 0.14, 0.22, '#2b3440');                    // window band
+    B.box('plain', 0.22, 0.02, 0.58, x, 0.23, 0.2, '#f2f2ee');                     // roof
+    for (const z of [0.0, 0.4]) for (const s of [-1, 1]) B.box('plain', 0.03, 0.06, 0.08, x + s * 0.12, 0, z, '#222');
+  }
+  for (let k = 0; k < 4; k++) B.box('plain', 0.012, 0.004, 0.7, -0.855 + k * 0.57, 0.012, 0.25, '#f2f2ee'); // bay lines
+  B.cyl(0.012, 0.012, 0.4, 0.88, 0.012, 0.85, '#5d6b78', 6);                       // bus stop sign
+  B.box('plain', 0.12, 0.12, 0.02, 0.88, 0.4, 0.85, '#2f6db5');
 }
 
 // Floors decide the building type: cottage -> block -> apartment -> tower.
@@ -1144,7 +1214,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark,
+      ferriswheel, amusementpark, busstation,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
