@@ -1,4 +1,4 @@
-import { City, cityStats } from './growth.js';
+import { City, cityStats, isLandmark } from './growth.js';
 import { CityView } from './renderer.js';
 import { TIERS, tierIndex, reach } from './tiers.js';
 
@@ -12,7 +12,15 @@ const ui = {
   seed: $('seed'), newSeed: $('newSeed'), compass: $('compass'),
   tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
   sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
+  landmarks: $('landmarks'), landmarksBtn: $('landmarksBtn'), landmarkList: $('landmarkList'), landmarkNone: $('landmarkNone'),
 };
+
+const LANDMARK_NAMES = {
+  townhall: 'Town hall', firestation: 'Fire station', police: 'Police station', centralpark: 'Central park',
+  bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
+  needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
+};
+const landmarkName = (kind) => LANDMARK_NAMES[kind] || kind.charAt(0).toUpperCase() + kind.slice(1);
 
 const store = {
   get(k, d) { try { return localStorage.getItem('tinycity.' + k) ?? d; } catch { return d; } },
@@ -45,6 +53,25 @@ function render() {
   ui.sLand.textContent = fmt(s.landmarks);
   ui.sTall.textContent = `${s.tallest} floor${s.tallest === 1 ? '' : 's'}`;
   ui.sFarms.textContent = fmt(s.farms);
+  if (!ui.landmarks.hidden) renderLandmarks(st);
+}
+
+// Landmarks in the order they were built, each with the population it arrived at.
+function renderLandmarks(st) {
+  const rows = [];
+  for (const b of st.buildings) {
+    if (!isLandmark(b)) continue;
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = landmarkName(b.kind);
+    const at = document.createElement('span');
+    at.className = 'at';
+    at.textContent = fmt(b.builtAt);
+    li.append(name, at);
+    rows.push(li);
+  }
+  ui.landmarkList.replaceChildren(...rows);
+  ui.landmarkNone.hidden = rows.length > 0;
 }
 
 function setPop(p, from) {
@@ -96,6 +123,11 @@ $('rotL').addEventListener('click', () => rotate(-1));
 $('rotR').addEventListener('click', () => rotate(1));
 $('zoomIn').addEventListener('click', () => view.zoomBy(1.25));
 $('zoomOut').addEventListener('click', () => view.zoomBy(0.8));
+ui.landmarksBtn.addEventListener('click', () => {
+  ui.landmarks.hidden = !ui.landmarks.hidden;
+  ui.landmarksBtn.setAttribute('aria-pressed', String(!ui.landmarks.hidden));
+  if (!ui.landmarks.hidden) renderLandmarks(city.st);
+});
 $('shadows').addEventListener('click', (e) => {
   view.setShadows(!view.shadows);
   e.currentTarget.setAttribute('aria-pressed', String(view.shadows));

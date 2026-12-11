@@ -272,6 +272,7 @@ function localMaxFloors(st, b) {
 
 function addBuilding(st, b) {
   b.id = st.buildings.length;
+  b.builtAt = st.pop; // population when it was placed, shown in the landmarks list
   for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
     const t = idx(b.x + dx, b.y + dy);
     st.owner[t] = b.id;
@@ -714,14 +715,17 @@ export class City {
   }
 }
 
+// Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone']);
+export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
+
 export function cityStats(st) {
   let tallest = 0, homes = 0, farms = 0, landmarks = 0, industry = 0;
   for (const b of st.buildings) {
-    if (b.kind === 'gone') continue;
-    if (b.kind === 'house' || b.kind === 'big') { homes++; tallest = Math.max(tallest, b.floors); }
+    if (isLandmark(b)) landmarks++;
+    else if (b.kind === 'house' || b.kind === 'big') { homes++; tallest = Math.max(tallest, b.floors); }
     else if (b.kind === 'farm') farms++;
     else if (b.kind === 'industry') industry++;
-    else landmarks++;
   }
   let land = 0, fields = 0, woods = 0, built = 0;
   for (let t = 0; t < N * N; t++) {
