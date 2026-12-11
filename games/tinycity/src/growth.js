@@ -22,6 +22,7 @@ const RAIL_AT = 1500;          // population at which the railway starts being b
 const RESERVED_RAIL = 1, RESERVED_PARK = 2;
 
 const SNAP_EVERY = 400;
+const MAX_SNAPS = 24;          // past this, every other snapshot is dropped and the spacing doubles
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // rot 0..3: building front faces +y, +x, -y, -x
 
 const idx = (x, y) => x + y * N;
@@ -680,6 +681,7 @@ export class City {
     this.seed = String(seed);
     this.st = createWorld(this.seed);
     this.snaps = [clone(this.st)];
+    this.snapEvery = SNAP_EVERY;
   }
 
   // Bring the city to the first state whose capacity reaches `target`.
@@ -699,8 +701,12 @@ export class City {
       const p = st.pop;
       step(st);
       stall = st.pop === p ? stall + 1 : 0;
-      if (st.step % SNAP_EVERY === 0 && st.step > this.snaps[this.snaps.length - 1].step) {
+      if (st.step - this.snaps[this.snaps.length - 1].step >= this.snapEvery) {
         this.snaps.push(clone(st));
+        if (this.snaps.length > MAX_SNAPS) {
+          this.snaps = this.snaps.filter((_, i) => i % 2 === 0); // keeps snaps[0], the founding state
+          this.snapEvery *= 2;
+        }
       }
     }
     this.st = st;

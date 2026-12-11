@@ -25,7 +25,9 @@ const ORCHARD = 4, PASTURE = 5;
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const easeOutBack = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
-function instanced(geo, mat, count, { cast = false, receive = true } = {}) {
+const START_CAPACITY = 1024;  // instance slots per layer at first; layers grow to fit the city
+
+function instanced(geo, mat, { cast = false, receive = true } = {}, count = START_CAPACITY) {
   const m = new THREE.InstancedMesh(geo, mat, count);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.castShadow = cast;
@@ -35,20 +37,36 @@ function instanced(geo, mat, count, { cast = false, receive = true } = {}) {
   return m;
 }
 
-// Fills one InstancedMesh per frame of a sync.
+// Fills one InstancedMesh per sync. Instances go into plain arrays first, so the
+// mesh can be swapped for a bigger one when the city outgrows it.
 class Writer {
-  constructor(mesh) { this.mesh = mesh; this.i = 0; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); }
+  constructor(mesh) { this.mesh = mesh; this.mats = []; this.cols = []; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.s = new THREE.Vector3(); }
   put(x, y, z, sx, sy, sz, color, rotY = 0) {
-    if (this.i >= this.mesh.instanceMatrix.count) return;
-    this.m.makeRotationY(rotY).scale(new THREE.Vector3(sx, sy, sz)).setPosition(x, y, z);
-    this.mesh.setMatrixAt(this.i, this.m);
-    this.mesh.setColorAt(this.i, this.c.set(color));
-    this.i++;
+    this.m.makeRotationY(rotY).scale(this.s.set(sx, sy, sz)).setPosition(x, y, z);
+    this.mats.push(...this.m.elements);
+    this.c.set(color);
+    this.cols.push(this.c.r, this.c.g, this.c.b);
   }
+  // Returns the mesh to use from now on: the same one, or a bigger replacement.
   done() {
-    this.mesh.count = this.i;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    const n = this.mats.length / 16;
+    let mesh = this.mesh;
+    if (n > mesh.instanceMatrix.count) {
+      const bigger = instanced(mesh.geometry, mesh.material, { cast: mesh.castShadow, receive: mesh.receiveShadow }, Math.ceil(n * 1.25));
+      mesh.parent.add(bigger);
+      mesh.removeFromParent();
+      mesh.dispose(); // frees the old instance buffers; geometry and material are shared with the new mesh
+      mesh = bigger;
+    }
+    mesh.instanceMatrix.array.set(this.mats);
+    if (n) {
+      mesh.setColorAt(0, this.c); // creates instanceColor at the mesh's capacity
+      mesh.instanceColor.array.set(this.cols);
+      mesh.instanceColor.needsUpdate = true;
+    }
+    mesh.count = n;
+    mesh.instanceMatrix.needsUpdate = true;
+    return mesh;
   }
 }
 
@@ -56,7 +74,7 @@ export class CityView {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
     this.renderer.shadowMap.enabled = true;
     // The sun never moves, so shadows are only redrawn when the city changes.
     this.renderer.shadowMap.autoUpdate = false;
@@ -95,7 +113,7 @@ export class CityView {
     const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
     sun.position.set(-60, 110, 45);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(4096, 4096);
+    sun.shadow.mapSize.set(2048, 2048);
     const s = sun.shadow.camera;
     s.left = s.bottom = -N * 0.72; s.right = s.top = N * 0.72; s.near = 1; s.far = 320;
     sun.shadow.bias = -0.0004;
@@ -117,18 +135,18 @@ export class CityView {
     // One shared material for every instanced layer, so they share one shader program.
     const flat = new THREE.MeshLambertMaterial({ flatShading: true });
     const tileMat = flat;
-    this.tiles = instanced(new THREE.BoxGeometry(1, 1, 1), tileMat, N * N);
+    this.tiles = instanced(new THREE.BoxGeometry(1, 1, 1), tileMat);
     this.water = instanced(new THREE.BoxGeometry(1, 0.04, 1),
-      new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.88 }), N * N);
-    this.roads = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 6);
-    this.marks = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 2);
-    this.bridges = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 3, { cast: true });
-    this.crops = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * N * 4, { cast: true });
+      new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.88 }));
+    this.roads = instanced(new THREE.BoxGeometry(1, 1, 1), flat);
+    this.marks = instanced(new THREE.BoxGeometry(1, 1, 1), flat);
+    this.bridges = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true });
+    this.crops = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true });
     const leaf = flat;
-    this.crowns = instanced(new THREE.IcosahedronGeometry(0.2, 0), leaf, N * N * 4, { cast: true });
-    this.pines = instanced(new THREE.ConeGeometry(0.17, 0.5, 6), leaf, N * N * 3, { cast: true });
-    this.trunks = instanced(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 5), flat, N * N * 4);
-    this.rails = instanced(new THREE.BoxGeometry(1, 1, 1), flat, N * 12, { cast: true });
+    this.crowns = instanced(new THREE.IcosahedronGeometry(0.2, 0), leaf, { cast: true });
+    this.pines = instanced(new THREE.ConeGeometry(0.17, 0.5, 6), leaf, { cast: true });
+    this.trunks = instanced(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 5), flat);
+    this.rails = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true });
     this.scene.add(this.rails);
     this.scene.add(this.tiles, this.water, this.roads, this.marks, this.bridges, this.crops, this.crowns, this.pines, this.trunks);
 
@@ -371,7 +389,10 @@ export class CityView {
         }
       }
     }
-    for (const w of [tiles, water, roads, marks, bridges, rails, crops, crowns, pines, trunks]) w.done();
+    Object.assign(this, {
+      tiles: tiles.done(), water: water.done(), roads: roads.done(), marks: marks.done(), bridges: bridges.done(),
+      rails: rails.done(), crops: crops.done(), crowns: crowns.done(), pines: pines.done(), trunks: trunks.done(),
+    });
   }
 
   placeMatrix(b, obj) {
