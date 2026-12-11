@@ -435,6 +435,85 @@ export class CityView {
       }
     };
 
+    // Life on the water, standing still: swimmers off the beach, jet skis and small
+    // sailing boats near the coast, fishing boats, yachts and small ferries further
+    // out; rowing and motor boats on the river. To scale with a person (0.09 tall).
+    const WS = -0.06;                                                   // the water surface
+    const wet = (x, y) => x < 0 || y < 0 || x >= N || y >= N || st.water[x + y * N] > 0;
+    const landWithin = (x, y, r) => {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!wet(x + dx, y + dy)) return true;
+      return false;
+    };
+    const waterLife = (x, y, t, wx, wz) => {
+      if (st.owner[t] >= 0 || st.road[t] || (st.rail && st.rail[t]) || (st.highway && st.highway[t])) return; // ships, rigs, bridges
+      const hb = hash01(x, y, 401), px = wx + (hash01(x, y, 403) - 0.5) * 0.3, pz = wz + (hash01(x, y, 404) - 0.5) * 0.3;
+      let r = hash01(x, y, 402) * Math.PI * 2;
+      const bp = (lx, py, lz, sx, sy, sz, c) => props.put(px + lx * Math.cos(r) + lz * Math.sin(r), py, pz - lx * Math.sin(r) + lz * Math.cos(r), sx, sy, sz, c, r);
+      const rider = (lx, deck, n, sit) => {
+        if (!sit) bp(lx, deck + 0.02, 0, 0.014, 0.04, 0.022, ['#2b3440', '#3a3f45', '#4a5a7a'][n % 3]);
+        bp(lx, deck + (sit ? 0.017 : 0.0575), 0, 0.016, 0.035, 0.026, pick3(SHIRTS, n * 7 + 3));
+        bp(lx, deck + (sit ? 0.043 : 0.0835), 0, 0.017, 0.017, 0.017, pick3(SKIN, n * 3 + 1));
+      };
+      if (st.sea[t]) {
+        if (landWithin(x, y, 1)) {                                       // swimmers off the shore
+          const n = biome === 'beach' ? (hb < 0.4 ? 1 : hb < 0.6 ? 2 : 0) : 0;
+          for (let k = 0; k < n; k++) {
+            const sx = wx + (hash01(x, y, 410 + k) - 0.5) * 0.8, sz = wz + (hash01(x, y, 412 + k) - 0.5) * 0.8, skin = pick3(SKIN, x * 3 + y + k);
+            props.put(sx, WS + 0.002, sz, 0.03, 0.008, 0.016, skin, r);
+            props.put(sx, WS + 0.01, sz, 0.017, 0.017, 0.017, hash01(x, y, 414 + k) < 0.3 ? pick3(SHIRTS, x + y + k) : skin, r);
+          }
+          return;
+        }
+        if (landWithin(x, y, 3)) {
+          if (hb < 0.05) {                                               // jet ski with its rider and wake
+            bp(0, WS + 0.01, 0, 0.16, 0.03, 0.06, pick3(['#f2c43d', '#d9302a', '#3a78c2', '#f2f2ee'], x + y));
+            bp(-0.02, WS + 0.03, 0, 0.05, 0.015, 0.04, '#2b2b2b');
+            rider(-0.015, WS + 0.03, x * 5 + y, true);
+            bp(-0.15, WS + 0.002, 0, 0.14, 0.004, 0.035, '#e8f4fa');
+          } else if (hb < 0.09) {                                        // small sailing boat
+            bp(0, WS + 0.015, 0, 0.32, 0.05, 0.1, '#f6f6f2');
+            bp(0.03, WS + 0.2, 0, 0.01, 0.34, 0.01, '#d8d8d8');
+            bp(-0.03, WS + 0.2, 0, 0.11, 0.26, 0.004, '#fbfaf4');
+            rider(-0.11, WS + 0.04, x + y * 3, true);
+          }
+          return;
+        }
+        if (hb < 0.025) {                                                // fishing boat with a fisherman
+          bp(0, WS + 0.02, 0, 0.42, 0.07, 0.14, pick3(['#c23b2f', '#2f6db5', '#2e7d5a', '#e0a52a'], x + y));
+          bp(0, WS + 0.056, 0, 0.4, 0.008, 0.12, '#c9a77a');
+          bp(-0.1, WS + 0.1, 0, 0.12, 0.08, 0.1, '#f2f2ee');
+          bp(-0.04, WS + 0.11, 0, 0.004, 0.025, 0.08, '#2b3440');
+          bp(0.08, WS + 0.17, 0, 0.012, 0.22, 0.012, '#5d6b78');
+          bp(0.13, WS + 0.22, 0, 0.12, 0.008, 0.008, '#5d6b78');
+          rider(0.12, WS + 0.06, x * 7 + y, false);
+        } else if (hb < 0.04) {                                          // motor yacht
+          bp(0, WS + 0.025, 0, 0.6, 0.07, 0.18, '#f6f6f2');
+          bp(0, WS + 0.03, 0, 0.605, 0.015, 0.182, pick3(['#2f6db5', '#1b2a44', '#c22f2f'], x + y));
+          bp(-0.05, WS + 0.085, 0, 0.28, 0.05, 0.13, '#f6f6f2');
+          bp(-0.05, WS + 0.09, 0, 0.284, 0.02, 0.134, '#2b3440');
+          bp(-0.08, WS + 0.12, 0, 0.14, 0.02, 0.1, '#f6f6f2');
+          rider(0.18, WS + 0.06, x + y * 5, false);
+        } else if (hb < 0.05) {                                          // small ferry
+          bp(0, WS + 0.03, 0, 0.8, 0.09, 0.22, '#2f4f6f');
+          bp(0.05, WS + 0.11, 0, 0.45, 0.08, 0.19, '#f2f2ee');
+          bp(0.05, WS + 0.12, 0, 0.454, 0.02, 0.194, '#2b3440');
+          bp(0.2, WS + 0.18, 0, 0.12, 0.06, 0.16, '#f2f2ee');
+          bp(-0.1, WS + 0.19, 0, 0.06, 0.08, 0.06, '#d9302a');
+        }
+      } else if (biome !== 'snow' && hb < 0.05 && !landWithin(x, y, 0)) { // the river (frozen on snow maps)
+        r = wet(x + 1, y) && wet(x - 1, y) ? (hash01(x, y, 405) < 0.5 ? 0 : Math.PI) : (hash01(x, y, 405) < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+        if (hash01(x, y, 406) < 0.5) {                                   // rowing boat
+          bp(0, WS + 0.012, 0, 0.18, 0.03, 0.07, '#9b6b44');
+          bp(0, WS + 0.03, 0, 0.012, 0.004, 0.2, '#c9a77a');
+          rider(0, WS + 0.025, x + y, true);
+        } else {                                                         // small motor boat
+          bp(0, WS + 0.015, 0, 0.24, 0.04, 0.09, '#f6f6f2');
+          bp(0.03, WS + 0.045, 0, 0.004, 0.025, 0.08, '#bfe0ef');
+          rider(-0.04, WS + 0.035, x * 3 + y, true);
+          bp(-0.15, WS + 0.002, 0, 0.1, 0.004, 0.03, '#e8f4fa');
+        }
+      }
+    };
     for (const ci of this.groundDirty(st)) {
       const w = fresh();
       use(w);
@@ -454,6 +533,7 @@ export class CityView {
             landCol(x, y, t, h);
             shores.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex(), (turn * Math.PI) / 2);
           }
+          waterLife(x, y, t, wx, wz);
         } else {
           const g = st.ground[t];
           const o = st.owner[t] >= 0 ? B[st.owner[t]] : null;
@@ -588,13 +668,28 @@ export class CityView {
             crops.put(px + 0.05, 0.22, pz + 0.08, 0.04, 0.04, 0.04, crop % 2 ? '#d8433a' : '#e9a23b');
           }
         } else if (!st.water[t] && st.ground[t] === G_FIELD && crop === PASTURE) {
-          const cows = hash01(x, y, 97) < 0.5 ? 1 : 2;
-          for (let k = 0; k < cows; k++) {
+          // Cows (a bit shorter than a person), or horses on some pastures, some ridden.
+          const horses = hash01(x, y, 98) < 0.3, n = hash01(x, y, 97) < 0.5 ? 1 : 2;
+          for (let k = 0; k < n + (horses ? 0 : 1); k++) {
             const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
             const r = hash01(x, y, 47 + k) * Math.PI * 2, c = Math.cos(r), sn = Math.sin(r);
-            crops.put(px, 0.035, pz, 0.12, 0.07, 0.05, '#3b332c', r);                               // legs
-            crops.put(px, 0.1, pz, 0.2, 0.08, 0.1, k ? '#f3efe6' : '#8a5a3a', r);                   // body
-            crops.put(px + c * 0.12, 0.12, pz - sn * 0.12, 0.06, 0.06, 0.06, '#2f2a25', r);        // head
+            const at = (d) => [px + c * d, pz - sn * d];
+            if (horses) {
+              const coat = pick3(['#6b4a33', '#3b2a20', '#8a5a3a', '#d9c7a8', '#f2f2ee'], x * 3 + y + k);
+              crops.put(px, 0.024, pz, 0.075, 0.048, 0.026, coat, r);                              // legs
+              crops.put(px, 0.065, pz, 0.1, 0.038, 0.034, coat, r);                                // body
+              let [hx, hz] = at(0.06); crops.put(hx, 0.088, hz, 0.026, 0.04, 0.022, coat, r);       // neck
+              [hx, hz] = at(0.078); crops.put(hx, 0.105, hz, 0.04, 0.02, 0.02, coat, r);            // head
+              if (hash01(x, y, 99 + k) < 0.5) {                                                    // a rider
+                [hx, hz] = at(-0.005);
+                crops.put(hx, 0.1, hz, 0.016, 0.035, 0.026, pick3(SHIRTS, x + y * 7 + k), r);
+                crops.put(hx, 0.126, hz, 0.017, 0.017, 0.017, pick3(SKIN, x * 5 + y + k), r);
+              }
+            } else {
+              crops.put(px, 0.02, pz, 0.066, 0.04, 0.028, '#3b332c', r);                           // legs
+              crops.put(px, 0.055, pz, 0.11, 0.045, 0.055, k ? '#f3efe6' : '#8a5a3a', r);          // body
+              const [hx, hz] = at(0.066); crops.put(hx, 0.066, hz, 0.033, 0.033, 0.033, '#2f2a25', r); // head
+            }
           }
           if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
         } else if (!st.water[t] && st.ground[t] === G_FIELD) {
@@ -630,6 +725,9 @@ export class CityView {
           }
         }
         const free = !st.water[t] && !rl && !nt;
+      if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) < 0.5) // people walking on the sand
+        for (let k = 0; k < 1 + (hash01(x, y, 216) < 0.4); k++)
+          personAt((a, c, py, lA, hh, lC, cc) => props.put(wx + (hash01(x, y, 217 + k) - 0.5) * 0.7 + a, py, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7 + c, lA, hh, lC, cc), 0, 0, 0, x * 13 + y + k);
         if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
           const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
           const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);

@@ -204,6 +204,8 @@ SPECIALS.push(
   // Ships at sea as the port town grows: container ships and oil tankers in turn.
   ...[30000, 60000, 100000, 160000, 250000, 350000, 500000, 700000]
     .map((at, i) => ({ kind: 'ship', at, w: 3, h: 1, offshore: true, ship: true, tanker: i % 2 === 1, only: ['beach'] })),
+  // Cruise ships calling at the beach town, 4x1, out at sea.
+  ...[120000, 400000, 800000].map((at) => ({ kind: 'cruise', at, w: 4, h: 1, offshore: true, ship: true, only: ['beach'] })),
   { kind: 'marina',      at: 12000,  w: 3, h: 3, place: 'mid', water: true, sea: true, big: true, only: ['beach'] },
   { kind: 'seaport',     at: 80000,  w: 7, h: 3, place: 'mid', water: true, sea: true, big: true, rotatable: true, only: ['beach'] },
 );
@@ -212,6 +214,8 @@ SPECIALS.push(
 export function capacity(b) {
   if (b.kind === 'farm') return 5;
   if (b.kind === 'mansion') return Math.max(6, b.rehoused || 0);
+  if (b.kind === 'house2') return Math.max(8, b.rehoused || 0);   // family house with a yard, 2x1
+  if (b.kind === 'lhouse') return Math.max(12, b.rehoused || 0);  // L-shaped family house on three tiles
   if (b.kind === 'big') return b.floors * 22 * b.w * b.h; // hotels, offices, business centres
   if (b.kind !== 'house') return b.kind === 'gone' ? 0 : b.rehoused || 0; // a town hall keeps the homes it replaced
   const f = b.floors;

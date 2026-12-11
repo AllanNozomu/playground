@@ -209,10 +209,11 @@ function house(B, b) {
   B.box('plain', 0.07, 0.2, 0.07, jx - w * 0.28, h + 0.05, jz - 0.08, '#8a6f62');
   if ((v >>> 9) % 3 === 0) B.box('plain', 0.24, 0.12, 0.2, jx - w / 2 - 0.1, 0, jz + 0.08, pick(HOUSE_WALLS, v, 2)); // shed
   if ((v >>> 11) % 2 === 0) B.box('plain', 0.9, 0.06, 0.02, 0, 0, 0.44, '#e9e1d0'); // picket fence
+  if (f <= 2) yardLife(B, v, -0.4, 0.4, jz + d / 2 + 0.05, 0.4);                      // pets, plants, someone outside
 }
 
 // A bigger house on one tile: an L-shaped house with an attached garage, a
-// driveway and a garden; about half of them have a swimming pool.
+// driveway and a garden. (Pools only come with the bigger family houses.)
 function bigHouse(B, b) {
   const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05;
   const wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4), flip = (v >>> 15) & 1 ? -1 : 1;
@@ -225,15 +226,9 @@ function bigHouse(B, b) {
   B.box('plain', 0.2, 0.15, 0.01, -flip * 0.27, 0, 0.205, '#e8e6e1');
   B.box('plain', 0.22, 0.01, 0.24, -flip * 0.27, 0, 0.33, '#c9c4b8');                // driveway
   B.box('plain', 0.07, 0.07, 0.07, -0.2, h + 0.05, -0.3, '#8a6f62');
-  if ((v >>> 17) % 2 === 0) {                                                     // pool and deck
-    B.box('plain', 0.34, 0.012, 0.2, flip * 0.22, 0, 0.36, '#c9a77a');
-    B.box('plain', 0.26, 0.018, 0.13, flip * 0.24, 0, 0.36, '#e4e0d6');
-    B.box('plain', 0.23, 0.022, 0.1, flip * 0.24, 0, 0.36, '#4fc0e8');
-    B.box('plain', 0.05, 0.02, 0.1, flip * 0.06, 0.012, 0.36, '#f6f1e6');
-  } else {
-    B.sphere(0.1, flip * 0.3, 0.16, 0.36, '#4f8f3e');
-    B.cyl(0.015, 0.02, 0.1, flip * 0.3, 0, 0.36, '#7a5634', 5);
-  }
+  B.sphere(0.1, flip * 0.3, 0.16, 0.36, '#4f8f3e');
+  B.cyl(0.015, 0.02, 0.1, flip * 0.3, 0, 0.36, '#7a5634', 5);
+  yardLife(B, v, flip > 0 ? 0.02 : -0.2, flip > 0 ? 0.2 : -0.02, 0.25, 0.42);
   B.box('plain', 0.9, 0.06, 0.02, 0, 0, 0.47, '#e9e1d0');                          // fence
 }
 
@@ -2716,7 +2711,243 @@ function cathedral(B, b) {
   B.turn = 0;
 }
 
-// Zoo on 7x3 tiles, front (+z) on the street. Back row of big enclosures:
+// Open floor in a finished model: the top surface at (x, z), with its height and
+// colour, found from the model's own triangles (bucketed in a grid). People stand
+// only where the top is low ground (grass, paths, plazas) and not water; swimmers
+// only where the top is water.
+function floorProbe(B) {
+  const T = [], cells = new Map(), CS = 0.25;
+  for (const k in B.parts) for (const g of B.parts[k]) {
+    const p = g.attributes.position.array, c = g.attributes.color.array;
+    for (let i = 0; i + 8 < p.length; i += 9) {
+      const ax = p[i], az = p[i + 2], bx = p[i + 3], bz = p[i + 5], cx = p[i + 6], cz = p[i + 8];
+      const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+      if (Math.abs(area) < 1e-7) continue;                       // walls: seen edge-on from above
+      const id = T.length;
+      T.push([ax, az, p[i + 1], bx, bz, p[i + 4], cx, cz, p[i + 7], area, c[i], c[i + 1], c[i + 2]]);
+      for (let gx = Math.floor(Math.min(ax, bx, cx) / CS); gx <= Math.floor(Math.max(ax, bx, cx) / CS); gx++)
+        for (let gz = Math.floor(Math.min(az, bz, cz) / CS); gz <= Math.floor(Math.max(az, bz, cz) / CS); gz++) {
+          const key = gx * 4096 + gz;
+          let l = cells.get(key);
+          if (!l) cells.set(key, (l = []));
+          l.push(id);
+        }
+    }
+  }
+  return (x, z) => {
+    const l = cells.get(Math.floor(x / CS) * 4096 + Math.floor(z / CS));
+    if (!l) return null;
+    let top = null;
+    for (const id of l) {
+      const [ax, az, ay, bx, bz, by, cx, cz, cy, area, r, g, b] = T[id];
+      const w1 = ((bx - x) * (cz - z) - (cx - x) * (bz - z)) / area, w2 = ((cx - x) * (az - z) - (ax - x) * (cz - z)) / area, w3 = 1 - w1 - w2;
+      if (w1 < -1e-6 || w2 < -1e-6 || w3 < -1e-6) continue;
+      const y = w1 * ay + w2 * by + w3 * cy;
+      if (!top || y > top.y) top = { y, r, g, b };
+    }
+    return top;
+  };
+}
+const isWater = (t) => t.b > 0.15 && t.b > 2 * t.r && t.g > 1.5 * t.r;  // (linear colours)
+const rnd01 = (v, k) => (hashN(v, k) % 1000) / 1000;
+// n people standing on open floor inside the box [cx, cz, w, h], kept a step apart.
+function visitors(B, probe, n, v, [cx, cz, w, h]) {
+  const spots = [];
+  for (let k = 0, tries = 0; k < n && tries < n * 14; tries++) {
+    const x = cx + (rnd01(v, tries * 2 + 101) - 0.5) * w, z = cz + (rnd01(v, tries * 2 + 102) - 0.5) * h;
+    let top = null, ok = true;
+    for (const [dx, dz] of [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]]) {
+      const t = probe(x + dx, z + dz);
+      if (!t || t.y > 0.04 || isWater(t)) { ok = false; break; }
+      if (!dx && !dz) top = t;
+    }
+    if (!ok || spots.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.07)) continue;
+    spots.push([x, z]);
+    person(B, x, z, v + tries * 31, top.y);
+    k++;
+  }
+}
+// n swimmers: head and shoulders out of the water, where water is on top.
+function swimmers(B, probe, n, v, [cx, cz, w, h]) {
+  const spots = [];
+  for (let k = 0, tries = 0; k < n && tries < n * 14; tries++) {
+    const x = cx + (rnd01(v, tries * 2 + 201) - 0.5) * w, z = cz + (rnd01(v, tries * 2 + 202) - 0.5) * h;
+    let top = null, ok = true;
+    for (const [dx, dz] of [[0, 0], [0.025, 0], [-0.025, 0], [0, 0.025], [0, -0.025]]) {
+      const t = probe(x + dx, z + dz);
+      if (!t || !isWater(t)) { ok = false; break; }
+      if (!dx && !dz) top = t;
+    }
+    if (!ok || spots.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.07)) continue;
+    spots.push([x, z]);
+    const n2 = (v + tries * 17) >>> 0;
+    swimmer(B, x, z, n2, top.y);
+    k++;
+  }
+}
+function swimmer(B, x, z, n, y) {
+  B.box('plain', 0.03, 0.008, 0.016, x, y - 0.002, z, SKIN[hashN(n, 2) % SKIN.length]);                  // shoulders
+  B.box('plain', 0.017, 0.017, 0.017, x, y + 0.004, z, hashN(n, 3) % 3 ? SKIN[hashN(n, 2) % SKIN.length] : SHIRTS[hashN(n, 1) % SHIRTS.length]); // head, or a swim cap
+}
+
+// Pets and gardens, to scale with a person (0.09): a dog about a third as tall.
+function dog(B, x, z, rot, c = '#8a5a3a') {
+  placed(B, x, z, rot, () => {
+    for (const sx of [-1, 1]) B.box('plain', 0.008, 0.015, 0.016, sx * 0.016, 0, 0, '#3a2a20');
+    B.box('plain', 0.05, 0.018, 0.018, 0, 0.014, 0, c);
+    B.box('plain', 0.02, 0.018, 0.016, 0.03, 0.024, 0, c);                                 // head
+    B.box('plain', 0.012, 0.008, 0.01, 0.045, 0.024, 0, '#2b2b2b');                         // snout
+    B.beam(-0.025, 0.028, 0, -0.04, 0.045, 0, 0.003, c, 3);                                 // tail
+  });
+}
+function cat(B, x, z, rot, c = '#d9852f') {
+  placed(B, x, z, rot, () => {
+    B.box('plain', 0.03, 0.012, 0.012, 0, 0.004, 0, c);
+    B.box('plain', 0.013, 0.013, 0.013, 0.018, 0.012, 0, c);                                // head
+    for (const sz of [-1, 1]) B.box('plain', 0.004, 0.006, 0.004, 0.018, 0.025, sz * 0.004, c); // ears
+    B.beam(-0.015, 0.01, 0, -0.022, 0.035, 0, 0.002, c, 3);                                 // tail up
+  });
+}
+function dogHouse(B, x, z, rot, c) {
+  placed(B, x, z, rot, () => {
+    B.box('plain', 0.07, 0.045, 0.06, 0, 0, 0, c);
+    B.gable(0.08, 0.03, 0.07, 0, 0.045, 0, '#7a3a2a', Math.PI / 2);
+    B.box('plain', 0.002, 0.03, 0.024, 0.036, 0, 0, '#2b2420');                             // door
+  });
+}
+function bush(B, x, z, s = 1, c = '#4f8f3e') { B.sphere(0.045 * s, x, 0.03 * s, z, c); }
+function flowerPot(B, x, z, c) { B.cyl(0.012, 0.009, 0.02, x, 0, z, '#b0603a', 6); B.sphere(0.014, x, 0.03, z, c); }
+// A low picket fence from (x1, z1) to (x2, z2).
+function lowFence(B, x1, z1, x2, z2, c = '#efe8da') {
+  const len = Math.hypot(x2 - x1, z2 - z1), rot = Math.atan2(-(z2 - z1), x2 - x1), n = Math.max(1, Math.round(len / 0.07));
+  B.box('plain', len, 0.008, 0.006, (x1 + x2) / 2, 0.03, (z1 + z2) / 2, c, { rot });
+  for (let k = 0; k <= n; k++) B.box('plain', 0.008, 0.045, 0.008, x1 + (x2 - x1) * k / n, 0, z1 + (z2 - z1) * k / n, c);
+}
+// A few things in a yard [x0..x1, z0..z1], chosen from v: a dog (maybe with its
+// house), a cat, someone outside, bushes and flower pots.
+function yardLife(B, v, x0, x1, z0, z1) {
+  const at = (k) => [x0 + rnd01(v, k) * (x1 - x0), z0 + rnd01(v, k + 1) * (z1 - z0)];
+  if (hashN(v, 41) % 3 === 0) {
+    const [x, z] = at(42);
+    dog(B, x, z, rnd01(v, 44) * 6, pick(['#8a5a3a', '#f2e6cf', '#2b2b2b', '#c9a06a'], v, 5));
+    if (hashN(v, 45) % 2) { const [hx, hz] = at(46); dogHouse(B, hx, hz, rnd01(v, 48) * 6, pick(['#c9a77a', '#a8452f', '#e8e2d4'], v, 6)); }
+  }
+  if (hashN(v, 49) % 5 === 0) { const [x, z] = at(50); cat(B, x, z, rnd01(v, 52) * 6, pick(['#d9852f', '#2b2b2b', '#f2f2ee', '#8a8a8e'], v, 7)); }
+  if (hashN(v, 53) % 3 === 0) { const [x, z] = at(54); person(B, x, z, v + 55, 0); }
+  const nb = hashN(v, 56) % 4;
+  for (let k = 0; k < nb; k++) { const [x, z] = at(60 + k * 2); bush(B, x, z, 0.7 + rnd01(v, 70 + k) * 0.5, k % 2 ? '#4f8f3e' : '#5f9a3a'); }
+  if (hashN(v, 57) % 2) for (let k = 0; k < 2; k++) { const [x, z] = at(80 + k * 2); flowerPot(B, x, z, pick(['#e2574c', '#f2c43d', '#9b6fd1', '#f08aa8'], v, 8 + k)); }
+}
+
+// A family house on 2x1 tiles (local x along the lot, front +z): the house, an
+// attached garage with a driveway, a front yard, sometimes a pool and a fence.
+function house2(B, b) {
+  const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05, wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4);
+  const s = (v >>> 3) & 1 ? 1 : -1;                                                   // garage side
+  B.box('plain', 2, 0.01, 1, 0, 0, 0, '#79b45a');                                     // lawn
+  B.box('wall', 0.85, h, 0.46, -s * 0.3, 0, -0.18, wall, { cell: 0.24 });
+  B.gable(0.93, 0.24, 0.54, -s * 0.3, h, -0.18, roof);
+  B.box('plain', 0.1, 0.18, 0.02, -s * 0.3, 0, 0.055, '#6b4a33');                     // door
+  B.box('plain', 0.07, 0.2, 0.07, -s * 0.55, h + 0.05, -0.28, '#8a6f62');             // chimney
+  B.box('plain', 0.38, 0.24, 0.42, s * 0.5, 0, -0.18, pick(HOUSE_WALLS, v, 2));       // garage
+  B.box('plain', 0.42, 0.03, 0.46, s * 0.5, 0.24, -0.18, '#6d6a66');
+  B.box('plain', 0.28, 0.18, 0.01, s * 0.5, 0, 0.035, '#e8e6e1');                     // garage door
+  B.box('plain', 0.3, 0.012, 0.46, s * 0.5, 0, 0.27, '#c9c4b8');                      // driveway
+  if (hashN(v, 9) % 2) car(B, s * 0.5, 0.3, pick(CAR_COLS, v, 3));
+  if (hashN(v, 11) % 4 === 0) {                                                       // a pool in the yard, now and then
+    B.box('plain', 0.5, 0.012, 0.3, -s * 0.45, 0, 0.3, '#c9a77a');
+    B.box('plain', 0.4, 0.018, 0.2, -s * 0.45, 0, 0.3, '#e4e0d6');
+    B.box('plain', 0.36, 0.022, 0.16, -s * 0.45, 0, 0.3, '#4fc0e8');
+    yardLife(B, v, s > 0 ? -0.95 : 0.75, s > 0 ? -0.75 : 0.95, 0.12, 0.42);
+  } else yardLife(B, v, s > 0 ? -0.9 : 0.05, s > 0 ? -0.05 : 0.9, 0.12, 0.42);
+  if (hashN(v, 13) % 2) {                                                             // a picket fence, open at the gate and the drive
+    for (const [a, c] of [[-0.97, -0.37], [-0.23, 0.33], [0.67, 0.97]]) lowFence(B, s * a, 0.47, s * c, 0.47);
+  }
+}
+
+// An L-shaped family house on three tiles of a 2x2 corner: two wings meet at the
+// corner tile; the far ends of the arms hold a garage, the garden, maybe a pool.
+// The fourth tile belongs to another building, so nothing is drawn there.
+export function lhouseCut(b) {                       // the missing corner, in the model's own frame (signs)
+  const ox = (b.cut & 1) - 0.5, oz = (b.cut >> 1) - 0.5, a = (b.rot * Math.PI) / 2;
+  return [Math.sign(Math.round((ox * Math.cos(a) - oz * Math.sin(a)) * 2)), Math.sign(Math.round((ox * Math.sin(a) + oz * Math.cos(a)) * 2))];
+}
+function lhouse(B, b) {
+  const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05, wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4);
+  const [sx, sz] = lhouseCut(b);                                                      // the empty corner is at (sx/2, sz/2)
+  for (const [tx, tz] of [[-sx, -sz], [sx, -sz], [-sx, sz]]) B.box('plain', 1, 0.01, 1, tx * 0.5, 0, tz * 0.5, '#79b45a'); // lawns
+  // Wing along x on the row away from the gap, wing along z on the column away from it.
+  B.box('wall', 1.3, h, 0.48, -sx * 0.2, 0, -sz * 0.55, wall, { cell: 0.24 });
+  B.gable(1.38, 0.26, 0.56, -sx * 0.2, h, -sz * 0.55, roof);
+  B.box('wall', 0.48, h, 0.82, -sx * 0.55, 0, sz * 0.12, wall, { cell: 0.24 });
+  B.gable(0.56, 0.24, 0.9, -sx * 0.55, h, sz * 0.12, roof, Math.PI / 2);
+  B.box('plain', 0.07, 0.2, 0.07, -sx * 0.7, h + 0.07, -sz * 0.6, '#8a6f62');         // chimney
+  B.box('plain', 0.36, 0.24, 0.4, sx * 0.62, 0, -sz * 0.55, pick(HOUSE_WALLS, v, 2)); // garage at the end of the x wing
+  B.box('plain', 0.4, 0.03, 0.44, sx * 0.62, 0.24, -sz * 0.55, '#6d6a66');
+  B.box('plain', 0.3, 0.012, 0.36, sx * 0.62, 0, -sz * 0.15, '#c9c4b8');             // driveway
+  if (hashN(v, 9) % 2) car(B, sx * 0.62, -sz * 0.15, pick(CAR_COLS, v, 3));
+  // Garden at the end of the z wing, beyond it (|z| > 0.55); a pool in its inner half now and then.
+  const pool = hashN(v, 11) % 3 === 0;
+  if (pool) {
+    B.box('plain', 0.4, 0.012, 0.32, -sx * 0.23, 0, sz * 0.76, '#c9a77a');
+    B.box('plain', 0.32, 0.022, 0.22, -sx * 0.23, 0, sz * 0.76, '#4fc0e8');
+  }
+  const xa = -sx * 0.92, xb = pool ? -sx * 0.48 : -sx * 0.1, za = sz * 0.6, zb = sz * 0.93;
+  yardLife(B, v, Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb));
+  if (hashN(v, 13) % 2) { lowFence(B, -sx * 0.97, sz * 0.97, -sx * 0.03, sz * 0.97); lowFence(B, -sx * 0.97, sz * 0.03, -sx * 0.97, sz * 0.97); }
+}
+
+// Zoo animals for the big zoo's front row.
+function rhino(B, x, z, rot, y = 0) {
+  const c = '#8a8278';
+  placed(B, x, z, rot, () => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box('plain', 0.03, 0.045, 0.03, sx * 0.065, y, sz * 0.03, c);
+    B.box('plain', 0.2, 0.07, 0.1, 0, y + 0.04, 0, c);
+    B.box('plain', 0.07, 0.05, 0.06, 0.12, y + 0.05, 0, c);                             // head
+    B.cyl(0.004, 0.012, 0.04, 0.155, y + 0.075, 0, '#e8e2d4', 6);                      // horn
+    for (const sz of [-1, 1]) B.box('plain', 0.008, 0.016, 0.008, 0.1, y + 0.1, sz * 0.02, c); // ears
+  });
+}
+function leopard(B, x, z, rot, y = 0) {
+  const c = '#e0a84a', spot = '#3a2a1a';
+  placed(B, x, z, rot, () => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box('plain', 0.01, 0.03, 0.01, sx * 0.04, y, sz * 0.014, c);
+    B.box('plain', 0.11, 0.028, 0.034, 0, y + 0.03, 0, c);
+    B.box('plain', 0.03, 0.026, 0.028, 0.068, y + 0.042, 0, c);                         // head
+    for (let k = 0; k < 4; k++) B.box('plain', 0.012, 0.002, 0.012, -0.035 + k * 0.022, y + 0.045, (k % 2 ? 0.008 : -0.008), spot);
+    B.beam(-0.055, y + 0.04, 0, -0.11, y + 0.015, 0.02, 0.003, c, 3);                   // long tail
+  });
+}
+function seaLion(B, x, z, rot, y = 0, swim = false) {
+  const c = '#5a4636';
+  placed(B, x, z, rot, () => {
+    if (swim) { B.box('plain', 0.07, 0.01, 0.025, 0, y - 0.002, 0, c); B.box('plain', 0.018, 0.02, 0.016, 0.04, y + 0.006, 0, c); return; }
+    B.box('plain', 0.08, 0.022, 0.03, 0, y, 0, c);                                      // body on the rock
+    B.beam(0.03, y + 0.015, 0, 0.05, y + 0.05, 0, 0.01, c, 5);                           // raised neck
+    B.box('plain', 0.024, 0.014, 0.014, 0.06, y + 0.052, 0, c);                          // head
+    for (const sz of [-1, 1]) B.box('plain', 0.02, 0.004, 0.012, 0.015, y, sz * 0.02, c); // flippers
+  });
+}
+
+// Beach: a cruise ship on 4x1 tiles, bow to +x: a long white hull, decks of cabins
+// with balconies, a pool deck, funnels and lifeboats.
+function cruise(B, b) {
+  const v = b.v, line = pick(['#2f6db5', '#c22f2f', '#1b2a44'], v, 1);
+  B.box('plain', 3.4, 0.18, 0.62, -0.12, -0.12, 0, '#f4f4f4');                          // hull
+  B.box('plain', 3.4, 0.05, 0.62, -0.12, -0.17, 0, line);                               // waterline band
+  for (let k = 0; k < 5; k++) B.box('plain', 0.12, 0.18 - k * 0.025, 0.56 - k * 0.11, 1.62 + k * 0.08, -0.12 + k * 0.012, 0, '#f4f4f4'); // bow
+  for (let d = 0; d < 4; d++) {                                                        // cabin decks, each a little shorter
+    const len = 2.8 - d * 0.35, y = 0.06 + d * 0.11;
+    B.box('wall', len, 0.11, 0.56 - d * 0.04, -0.25 + d * 0.05, y, 0, '#f6f6f2', { cell: 0.08, floorH: 0.11 });
+    B.box('plain', len + 0.02, 0.012, 0.58 - d * 0.04, -0.25 + d * 0.05, y + 0.1, 0, '#2b3440');   // balcony rail line
+  }
+  B.box('plain', 0.6, 0.01, 0.4, 0.2, 0.505, 0, '#c9a77a');                              // pool deck
+  B.box('plain', 0.3, 0.02, 0.2, 0.2, 0.51, 0, '#4fc0e8');
+  for (const x of [-0.6, -1.0]) B.cyl(0.08, 0.1, 0.3, x, 0.5, 0, line, 10);              // funnels
+  for (let k = 0; k < 8; k++) for (const s of [-1, 1]) B.box('plain', 0.14, 0.04, 0.05, -1.4 + k * 0.33, 0.12, s * 0.31, '#f08a3c'); // lifeboats
+  B.box('plain', 0.12, 0.004, 0.1, -1.9, -0.06, 0, '#e8f4fa');                           // wake
+}
+
 // Zoo animals, to scale with the standard person (0.09 tall, about 1.7 m), each
 // facing +x in its own frame and standing on y.
 function elephant(B, x, z, rot, s = 1, y = 0) {
@@ -2789,13 +3020,14 @@ function gorilla(B, x, z, rot, y = 0) {                   // a little bigger tha
   });
 }
 
-// elephants, a savanna with giraffes and zebras, lions, bears with a pool.
-// Front row: penguins, an aviary, a petting farm, the gate and a fountain
+// Zoo on 7x3 tiles, front (+z) on the street. Back row of big enclosures:
+// elephants, a savanna with giraffes and zebras, lions, gorillas.
+// Front row: penguins, an aviary, an alligator pool, the gate and a fountain
 // plaza, a reptile house, a monkey island. A promenade runs between the rows.
-// On 7x7 tiles the 7x3 zoo above sits at the back; the front adds an elephant
-// enclosure with a pool, a giraffe savanna, a flamingo lake, a penguin pool
-// and aquarium, a tropical house with a glass dome, a café and the entrance
-// with a car park.
+// On 7x7 tiles the 7x3 zoo above sits at the back; the front adds rhinos,
+// leopards, an alligator lake, sea lions and the aquarium, a tropical house
+// with a glass dome, a café and the entrance with a car park. Each animal is
+// in one enclosure only.
 function zoo(B, b) {
   if (b.w === 7 && b.h === 7 && !b.core) {
     const v = b.v, path = '#e4d6b0', fence = '#8a6a48', water = '#4fb6e0';
@@ -2807,15 +3039,20 @@ function zoo(B, b) {
     };
     drawPath(B, [[-3.3, 1.0], [3.3, 1.0]], 0.3, path, 0.004);                       // main avenue
     drawPath(B, [[0.0, -0.6], [0.0, 3.0]], 0.26, path, 0.004);
-    // Elephants with a bathing pool.
+    // Rhinos with a mud wallow.
     pen(-2.2, 0.2, 2.2, 1.2, '#c9b38a');
-    B.box('plain', 0.7, 0.02, 0.45, -1.6, 0, 0.0, water);
-    for (const [x, z, s, r] of [[-2.8, 0.3, 1, 0.4], [-2.4, -0.15, 1, -0.6], [-2.0, 0.5, 0.6, 2.6]]) elephant(B, x, z, r, s, 0.015);
-    // Giraffe savanna.
-    pen(1.9, 0.2, 2.6, 1.2, '#d8c88e');
-    for (const [x, z, r] of [[1.2, 0.0, 0.3], [1.7, 0.45, -0.4], [2.5, -0.1, 2.8]]) giraffe(B, x, z, r, 0.015);
-    for (const [x, z] of [[2.9, 0.55], [1.2, 0.6]]) { B.cyl(0.02, 0.025, 0.3, x, 0, z, '#7a5634', 5); B.box('plain', 0.4, 0.06, 0.3, x, 0.3, z, '#5a9a44'); } // acacias
-    for (const [x, z, r] of [[2.9, -0.2, 1.2], [2.3, 0.6, 0.2], [2.05, 0.35, 3.0], [1.45, 0.3, -0.5]]) zebra(B, x, z, r, 0.015); // zebras
+    B.box('plain', 0.7, 0.02, 0.45, -1.6, 0, 0.0, '#7a5a3a');
+    for (const [x, z, r] of [[-2.8, 0.3, 0.4], [-2.4, -0.15, -0.6], [-2.0, 0.5, 2.6]]) rhino(B, x, z, r, 0.015);
+    // Leopards: rocks and trees to climb, behind a high fence.
+    pen(1.9, 0.2, 2.6, 1.2, '#b9a27a');
+    for (const sd of [-1, 1]) B.box('plain', 2.6, 0.2, 0.01, 1.9, 0, 0.2 + sd * 0.6, '#5d6b78');
+    B.box('plain', 0.5, 0.18, 0.35, 1.4, 0, 0.0, '#9a9286');
+    B.box('plain', 0.3, 0.1, 0.25, 1.45, 0.18, 0.0, '#a8a094');
+    for (const [x, z] of [[2.9, 0.45], [2.2, -0.15]]) { B.cyl(0.02, 0.025, 0.3, x, 0, z, '#7a5634', 5); B.box('plain', 0.4, 0.06, 0.3, x, 0.3, z, '#5a9a44'); }
+    B.beam(2.9, 0.22, 0.45, 2.65, 0.22, 0.45, 0.012, '#7a5634', 5);                      // a branch to lie on
+    leopard(B, 2.75, 0.45, 0.2, 0.234);
+    leopard(B, 1.45, 0.0, 2.6, 0.28);
+    leopard(B, 2.3, 0.5, -0.8, 0.015);
     // Alligator lake, behind a low wall, with reeds and a sandbank.
     B.cyl(0.8, 0.8, 0.06, -2.3, 0, 2.1, '#a39a8c', 20);
     B.cyl(0.75, 0.75, 0.065, -2.3, 0, 2.1, '#4f8a7a', 20);
@@ -2823,10 +3060,12 @@ function zoo(B, b) {
     for (const [x, z, r] of [[-2.0, 2.3, 0.4], [-2.4, 2.5, 2.2], [-1.9, 1.85, -1.2], [-2.6, 2.15, 1.0]]) alligator(B, x, z, r, 0.065);
     alligator(B, -2.55, 1.85, 0.8, 0.09);                                             // basking on the sandbank
     for (let k = 0; k < 8; k++) { const a = k * 0.8; B.box('plain', 0.012, 0.1, 0.012, -2.3 + Math.cos(a) * 0.68, 0.06, 2.1 + Math.sin(a) * 0.68, '#6a8a3a'); }
-    // Penguin pool and aquarium.
-    pen(-0.9, 2.2, 1.0, 0.8, '#e8eef2');
-    B.box('plain', 0.6, 0.025, 0.45, -0.9, 0, 2.25, '#3f8fc9');
-    for (let k = 0; k < 6; k++) { const x = -1.3 + (k % 3) * 0.1, z = 1.95 + (k >> 1) * 0.1; B.box('plain', 0.035, 0.07, 0.035, x, 0.015, z, '#1b2128'); B.box('plain', 0.025, 0.05, 0.01, x, 0.025, z + 0.02, '#f4f4f4'); }
+    // Sea lions: a pool with rocks, some basking, some swimming; then the aquarium.
+    pen(-0.9, 2.2, 1.0, 0.8, '#d8d2c4');
+    B.box('plain', 0.7, 0.03, 0.5, -0.9, 0, 2.25, '#3f8fc9');
+    for (const [x, z, w] of [[-1.2, 1.95, 0.22], [-0.6, 2.5, 0.18]]) B.box('plain', w, 0.06, 0.16, x, 0, z, '#8a8278');
+    seaLion(B, -1.2, 1.95, 0.4, 0.06); seaLion(B, -0.6, 2.5, 2.8, 0.06);
+    seaLion(B, -0.85, 2.15, 1.2, 0.03, true); seaLion(B, -1.0, 2.4, -0.5, 0.03, true);
     B.box('glass', 1.1, 0.45, 0.7, 0.9, 0, 2.1, '#5aa6d6', { cell: 0.2, floorH: 0.45 });   // aquarium
     B.box('plain', 1.14, 0.05, 0.74, 0.9, 0.45, 2.1, '#2d5d80');
     B.box('plain', 0.5, 0.1, 0.012, 0.9, 0.3, 2.455, '#f2c43d');
@@ -2986,8 +3225,11 @@ function racecourse(B, b) {
   }
   // Grandstand along the home straight, facing the track.
   const gz = 1.32;
-  for (let k = 0; k < 5; k++) B.box('plain', 2.4, 0.07 + k * 0.07, 0.06, 0, 0, gz + 0.12 - k * 0.06, k % 2 ? '#cfd3d8' : '#bfc4ca'); // tiers
-  for (let k = 0; k < 30; k++) B.box('plain', 0.03, 0.03, 0.03, -1.15 + k * 0.08, 0.08 + (k % 5) * 0.07, gz + 0.12 - (k % 5) * 0.06 + 0.01, pick(BRIGHT, v + k, 1)); // crowd
+  for (let k = 0; k < 5; k++) B.box('plain', 2.4, 0.07 + k * 0.07, 0.06, 0, 0, gz - 0.12 + k * 0.06, k % 2 ? '#cfd3d8' : '#bfc4ca'); // tiers, rising away from the track
+  for (let k = 0; k < 5; k++) for (let i = 0; i < 26; i++) {                      // the crowd, looking at the race
+    if (hashN(v, k * 31 + i) % 4 === 0) continue;
+    seated(B, -1.12 + i * 0.09, gz - 0.12 + k * 0.06, v + k * 29 + i, 0.07 + k * 0.07);
+  }
   for (const x of [-1.15, -0.4, 0.4, 1.15]) B.box('plain', 0.03, 0.55, 0.03, x, 0, gz - 0.12, '#e8e8e8');
   B.box('plain', 2.5, 0.03, 0.42, 0, 0.55, gz + 0.02, pick(['#2e6b4a', '#2f5d8a', '#8a2e2e'], v));  // roof
   B.box('wall', 0.6, 0.45, 0.28, 1.65, 0, gz + 0.02, '#f2efe8', { cell: 0.15, floorH: 0.22 });     // club house
@@ -3460,9 +3702,7 @@ function lakepark(B, b) {
   for (let k = 0; k < 9; k++) {
     const [x, z] = track[(k * 9 + 3) % (track.length - 1)];
     const off = (k % 2 ? 0.05 : -0.05);
-    B.box('plain', 0.035, 0.07, 0.03, x + off, 0.04, z, shirts[k % shirts.length]);
-    B.box('plain', 0.03, 0.045, 0.025, x + off, 0, z, '#2b3440');
-    B.sphere(0.02, x + off, 0.13, z, '#e0b48c');
+    person(B, x + off, z, b.v + k * 7, 0.012, shirts[k % shirts.length]);
   }
   // Outdoor gym in the front-left clearing.
   const gx = -2.55, gz = 2.55;
@@ -3477,9 +3717,7 @@ function lakepark(B, b) {
   B.box('plain', 0.03, 0.06, 0.03, gx - 0.27, 0, gz + 0.13, '#5d6b78');
   for (let k = 0; k < 3; k++) B.box('plain', 0.04, 0.1 + k * 0.05, 0.04, gx + 0.15 + k * 0.1, 0, gz + 0.2, '#5d6b78'); // step posts
   for (const [x, z] of [[gx + 0.05, gz - 0.05], [gx + 0.3, gz + 0.05]]) {         // two people training
-    B.box('plain', 0.035, 0.07, 0.03, x, 0.045, z, shirts[(x * 10 | 0) & 3]);
-    B.box('plain', 0.03, 0.045, 0.025, x, 0, z, '#2b3440');
-    B.sphere(0.02, x, 0.135, z, '#c99a72');
+    person(B, x, z, b.v + (x * 10 | 0), 0.014, shirts[(x * 10 | 0) & 3]);
   }
   // Jetty with rowing boats, ducks and reeds.
   B.box('plain', 0.14, 0.03, 0.55, 1.15, 0.03, 0.55, '#9b7b5a', { rot: -0.4 });
@@ -4038,6 +4276,8 @@ function icerink(B, b) {
 // Floors decide the building type: cottage -> block -> apartment -> tower.
 export function modelKey(b) {
   if (b.kind === 'big') return `big|${b.w}|${b.floors}|${b.v % 64}|${b.comm ? 1 : 0}`;
+  if (b.kind === 'lhouse') return `lhouse|${b.v % 64}|${b.floors}|${lhouseCut(b).join(',')}`;
+  if (b.kind === 'house2') return `house2|${b.v % 64}|${b.floors}`;
   if (b.kind !== 'house') return `${b.kind}|${b.v % 64}|${Math.max(b.w, b.h)}|${Math.min(b.w, b.h)}`;
   const f = b.floors;
   const style = f <= 2 ? 'h' : f <= 5 ? 'b' : f <= 14 ? 'a' : 't';
@@ -4055,10 +4295,17 @@ export function setBiome(name) {
 }
 
 // People walking about in parks and public places (how many, by kind).
+// Placed on open floor in the finished model (see floorProbe), never in water or on
+// top of things; VISIT_AREA narrows where (local frame, front is +z).
 const VISITORS = {
-  park: 3, bigpark: 5, centralpark: 14, forestpark: 8, lakepark: 10, botanicgarden: 8, playground: 3, plaza: 6,
-  market: 6, amusementpark: 18, waterpark: 14, baseball: 0, busstation: 4, circus: 5, cemetery: 2, museum: 2,
+  park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
+  market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
+  airport: 10, factory: 3, carplant: 6, aircraftfactory: 6, oilrefinery: 4,
 };
+const VISIT_AREA = {
+  airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways
+};
+const SWIMMERS = { waterpark: 18, club: 4 };
 
 // Snow maps: parks get snowmen (how many, by kind).
 const SNOWMEN = { park: 2, bigpark: 3, centralpark: 4, playground: 1, forestpark: 3, lakepark: 3, botanicgarden: 2, plaza: 1 };
@@ -4120,10 +4367,15 @@ export function getModel(b) {
       stadium, ballpark, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise,
     })[b.kind]?.(B, vb);
   }
-  if (VISITORS[b.kind]) crowd(B, VISITORS[b.kind], vb.v, 0, 0, b.w - 0.5, b.h - 0.5, 0.016);
+  const nv = VISITORS[b.kind], ns = SWIMMERS[b.kind];
+  if (nv || ns) {                                      // people on open floor only, swimmers in the water
+    const probe = floorProbe(B), big = Math.max(b.w, b.h);
+    if (nv) visitors(B, probe, nv, vb.v, VISIT_AREA[b.kind]?.(b) || [0, 0, big, big]);
+    if (ns) swimmers(B, probe, ns, vb.v + 7, [0, 0, big, big]);
+  }
   if (biome === 'snow' && SNOWMEN[b.kind]) snowmen(B, vb, SNOWMEN[b.kind]);
   m = B.build();
   if (biome === 'snow') snowOn(m);

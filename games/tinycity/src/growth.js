@@ -344,6 +344,7 @@ function addBuilding(st, b) {
   b.id = st.buildings.length;
   b.builtAt = st.pop; // population when it was placed, shown in the landmarks list
   for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+    if (b.cut !== undefined && dx === (b.cut & 1) && dy === b.cut >> 1) continue; // an L house leaves one corner
     const t = idx(b.x + dx, b.y + dy);
     st.owner[t] = b.id;
     st.trees[t] = 0;
@@ -598,7 +599,7 @@ function placeSpecial(st, spec, n) {
           const o = st.buildings[st.owner[t]];
           const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
           const suburb = clearsSuburbs && distC(x + dx, y + dy) > R;
-          const small = o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb));
+          const small = (o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb))) || HOMES.has(o.kind);
           const plant = (suburb && spec.place === 'industry' || spec.grows) && o.kind === 'industry' && within; // in the industrial quarter
           const clearable = plant || (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
             (spec.replaces && (o.kind === spec.replaces || (o.kind === 'big' && !spec.spread)) && within));
@@ -728,6 +729,15 @@ function demolishFor(st, old, x, y, w, h) {
     const ob = st.buildings[o];
     if (ob.kind === 'farm') st.farmCount--;
     if (ob.kind === 'house' || ob.kind === 'big' || ob.kind === 'farm' || ob.kind === 'industry') knock(ob);
+    else if (HOMES.has(ob.kind)) {                      // a family house goes whole: free its tiles outside the site
+      knock(ob);
+      for (let ty = ob.y; ty < ob.y + ob.h; ty++) for (let tx = ob.x; tx < ob.x + ob.w; tx++) {
+        const t = idx(tx, ty);
+        if (inside(t) || st.owner[t] !== ob.id) continue;
+        st.owner[t] = -1;
+        if (!st.inLots[t]) { st.inLots[t] = 1; st.lots.push(t); }
+      }
+    }
   }
   for (const b of st.buildings) {
     if (b.kind !== old) continue;
@@ -771,7 +781,7 @@ function buildRail(st) {
 function placeOffshore(st, spec, n) {
   // Ships lie along the coast, 3x1; platforms keep well apart, ships a little less.
   const [w, h] = spec.ship && !st.seaVertical ? [spec.h, spec.w] : [spec.w, spec.h];
-  const others = st.buildings.filter((o) => o.kind === 'oilrig' || o.kind === 'ship');
+  const others = st.buildings.filter((o) => o.kind === 'oilrig' || o.kind === 'ship' || o.kind === 'cruise');
   let best = null, bestScore = -Infinity;
   for (let y = 3; y + h + 3 <= N; y++) for (let x = 3; x + w + 3 <= N; x++) {
     let ok = true;
@@ -966,7 +976,7 @@ function placeTerminal(st, spec, n) {
         if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && st.reserved[t] !== RESERVED_RAIL)) { ok = false; break; }
         if (o >= 0) {
           const k = st.buildings[o].kind;
-          if (!['house', 'farm', 'industry', 'big'].includes(k)) { ok = false; break; }
+          if (!['house', 'farm', 'industry', 'big', 'house2', 'lhouse'].includes(k)) { ok = false; break; }
           cost++;
         }
         if (st.road[t]) cost += 0.5;
@@ -1198,6 +1208,69 @@ function mergeIndustry(st, rng, tier) {
   return false;
 }
 
+// Family houses, out in the suburbs: two or three neighbouring small houses (or
+// empty lots) in one block become one house with a yard. A 2x1 house, or an L
+// house on three tiles of a 2x2 corner of a block (the fourth keeps what stands
+// there). Nobody loses a home: it houses at least the people it replaced.
+const HOMES = new Set(['house2', 'lhouse']);
+function buildHome(st, rng) {
+  let count = 0;
+  for (const b of st.buildings) if (HOMES.has(b.kind)) count++;
+  if (count >= Math.min(160, 6 + st.pop / 2500)) return false;
+  const R = coreRadius(st.pop), far = reach(st.pop);
+  for (let k = 0; k < 6; k++) {
+    const a = rng.next() * Math.PI * 2, r = R * 1.2 + rng.next() * Math.max(1, far - R * 1.2);
+    const bi = Math.floor((C + Math.cos(a) * r) / S), bj = Math.floor((C + Math.sin(a) * r) / S);
+    const L = rng.next() < 0.4, wide = rng.next() < 0.5;
+    const w = L || wide ? 2 : 1, h = L || !wide ? 2 : 1;
+    const x = bi * S + 1 + rng.int(4 - w), y = bj * S + 1 + rng.int(4 - h);
+    if (x < 1 || y < 1 || x + w >= N || y + h >= N) continue;
+    const bs = st.busSite;
+    if (bs && x < bs.x + bs.w && bs.x < x + w && y < bs.y + bs.h && bs.y < y + h) continue;
+    const cut = L ? rng.int(4) : undefined;
+    const ids = new Set();
+    let ok = true, road = false;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+      if (L && dx === (cut & 1) && dy === cut >> 1) continue;
+      const tx = x + dx, ty = y + dy, t = idx(tx, ty), o = st.owner[t];
+      if (st.water[t] || st.road[t] || st.reserved[t] || onLattice(tx, ty)) { ok = false; break; }
+      for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]) if (inside(nx, ny) && st.road[idx(nx, ny)]) road = true;
+      if (o < 0) continue;
+      const b = st.buildings[o];
+      if (b.kind !== 'house' || b.w !== 1 || b.floors > 2 || b.comm) { ok = false; break; }
+      ids.add(o);
+    }
+    if (!ok || !road || !ids.size) continue;
+    let lost = 0;
+    for (const id of ids) { const b = st.buildings[id]; lost += capacity(b); st.pop -= capacity(b); b.kind = 'gone'; }
+    const home = {
+      id: 0, kind: L ? 'lhouse' : 'house2', x, y, w, h, floors: 1 + rng.int(2), d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5),
+      rot: facing(st, x, y, w, h, L ? [0, 1, 2, 3] : w > h ? [0, 2] : [1, 3]), v: rng.int(1 << 30), amb: 1, comm: false,
+    };                                                  // (a 2x1 house faces a long side, so its model lies along the lot)
+    if (L) home.cut = cut;
+    if (lost) home.rehoused = lost;
+    addBuilding(st, home);
+    return true;
+  }
+  return false;
+}
+
+// When downtown reaches a family house, it is split back into small houses (two
+// floors each, at least as many homes), which the town can then build up.
+function splitHome(st, rng) {
+  const R = coreRadius(st.pop);
+  const b = st.buildings.find((o) => HOMES.has(o.kind) && distC(o.x + o.w / 2 - 0.5, o.y + o.h / 2 - 0.5) < R);
+  if (!b) return false;
+  st.pop -= capacity(b);
+  b.kind = 'gone';
+  for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+    if (b.cut !== undefined && dx === (b.cut & 1) && dy === b.cut >> 1) continue;
+    const x = b.x + dx, y = b.y + dy;
+    addBuilding(st, { id: 0, kind: 'house', x, y, w: 1, h: 1, floors: 2, d: distC(x, y), rot: facing(st, x, y), v: rng.int(1 << 30), amb: 1, comm: false });
+  }
+  return true;
+}
+
 // A mansion: rare, out in the suburbs, on a 2x2 block corner that is empty or has
 // at most two small houses (whose homes it keeps, so the population never drops).
 function buildMansion(st, rng) {
@@ -1263,6 +1336,8 @@ function step(st) {
   if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
   if (!done && tier >= 3 && rng.next() < 0.03) done = mergeIndustry(st, rng, tier);
   if (!done && tier >= 3 && rng.next() < 0.01) done = buildMansion(st, rng);
+  if (!done && tier >= 2 && rng.next() < 0.03) done = buildHome(st, rng);
+  if (!done && tier >= 3 && rng.next() < 0.01) done = splitHome(st, rng);
   if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
   if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < (st.pop < 10000 ? 0.4 : 0.2)) done = newFarm(st, rng, tier);
   if (!done && tier >= 1 && st.farmCount > 0 && rng.next() < 0.06) done = growFarm(st, rng);
@@ -1348,15 +1423,15 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
-const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship']);
+const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory', 'house2', 'lhouse']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {
   let tallest = 0, homes = 0, farms = 0, landmarks = 0, industry = 0;
   for (const b of st.buildings) {
     if (isLandmark(b)) landmarks++;
-    else if (b.kind === 'house' || b.kind === 'big') { homes++; tallest = Math.max(tallest, b.floors); }
+    else if (b.kind === 'house' || b.kind === 'big' || HOMES.has(b.kind)) { homes++; tallest = Math.max(tallest, b.floors); }
     else if (b.kind === 'farm') farms++;
     else if (b.kind === 'industry') industry++;
   }
