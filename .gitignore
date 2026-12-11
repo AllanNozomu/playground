@@ -1,0 +1,37 @@
+# Dependencies / build output
+node_modules/
+dist/
+build/
+out/
+.cache/
+.parcel-cache/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+credentials*.json
+
+# Logs / temp
+*.log
+npm-debug.log*
+yarn-error.log*
+*.tmp
+*.swp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json
