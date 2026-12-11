@@ -2655,7 +2655,70 @@ function cathedral(B, b) {
 // elephants, a savanna with giraffes and zebras, lions, bears with a pool.
 // Front row: penguins, an aviary, a petting farm, the gate and a fountain
 // plaza, a reptile house, a monkey island. A promenade runs between the rows.
+// On 7x7 tiles the 7x3 zoo above sits at the back; the front adds an elephant
+// enclosure with a pool, a giraffe savanna, a flamingo lake, a penguin pool
+// and aquarium, a tropical house with a glass dome, a café and the entrance
+// with a car park.
 function zoo(B, b) {
+  if (b.w === 7 && b.h === 7 && !b.core) {
+    const v = b.v, path = '#e4d6b0', fence = '#8a6a48', water = '#4fb6e0';
+    B.box('plain', 7, 0.008, 7, 0, 0, 0, '#8fbf62');
+    placed(B, 0, -2, 0, () => zoo(B, { ...b, w: 7, h: 3, core: true }));
+    const pen = (x, z, w, d, ground) => {
+      B.box('plain', w, 0.015, d, x, 0, z, ground);
+      for (const sd of [-1, 1]) { B.box('plain', w, 0.07, 0.015, x, 0, z + sd * d / 2, fence); B.box('plain', 0.015, 0.07, d, x + sd * w / 2, 0, z, fence); }
+    };
+    const beast = (x, z, len, hgt, col, rot = 0) => {
+      placed(B, x, z, rot, () => {
+        B.box('plain', len, hgt * 0.5, len * 0.45, 0, hgt * 0.45, 0, col);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box('plain', len * 0.1, hgt * 0.45, len * 0.1, sx * len * 0.35, 0, sz * len * 0.15, col);
+      });
+    };
+    drawPath(B, [[-3.3, 1.0], [3.3, 1.0]], 0.3, path, 0.004);                       // main avenue
+    drawPath(B, [[0.0, -0.6], [0.0, 3.0]], 0.26, path, 0.004);
+    // Elephants with a bathing pool.
+    pen(-2.2, 0.2, 2.2, 1.2, '#c9b38a');
+    B.box('plain', 0.7, 0.02, 0.45, -1.6, 0, 0.0, water);
+    for (const [x, z, s] of [[-2.8, 0.3, 1], [-2.3, -0.05, 0.8], [-1.9, 0.5, 0.55]]) {
+      beast(x, z, 0.36 * s, 0.34 * s, '#9a9a96');
+      B.beam(x + 0.2 * s, 0.25 * s, z, x + 0.27 * s, 0.05, z, 0.025 * s, '#9a9a96', 5);   // trunk
+    }
+    // Giraffe savanna.
+    pen(1.9, 0.2, 2.6, 1.2, '#d8c88e');
+    for (const [x, z] of [[1.2, 0.0], [1.7, 0.45], [2.6, 0.1]]) {
+      beast(x, z, 0.22, 0.3, '#d9a54a');
+      B.beam(x + 0.08, 0.28, z, x + 0.16, 0.65, z, 0.025, '#d9a54a', 5);
+      B.box('plain', 0.08, 0.05, 0.05, x + 0.19, 0.66, z, '#d9a54a');
+    }
+    for (const [x, z] of [[2.9, 0.55], [1.2, 0.6]]) { B.cyl(0.02, 0.025, 0.3, x, 0, z, '#7a5634', 5); B.box('plain', 0.4, 0.06, 0.3, x, 0.3, z, '#5a9a44'); } // acacias
+    for (const [x, z] of [[2.9, -0.2], [2.3, 0.6]]) beast(x, z, 0.2, 0.2, '#f2f2ee');   // zebras
+    // Flamingo lake.
+    B.cyl(0.75, 0.75, 0.02, -2.3, 0, 2.1, water, 20);
+    for (let k = 0; k < 7; k++) {
+      const x = -2.6 + (k % 4) * 0.2, z = 1.9 + (k >> 2) * 0.3;
+      B.cyl(0.006, 0.006, 0.1, x, 0.02, z, '#e87a9a', 3);
+      B.box('plain', 0.07, 0.04, 0.04, x, 0.12, z, '#f29ab4');
+    }
+    // Penguin pool and aquarium.
+    pen(-0.9, 2.2, 1.0, 0.8, '#e8eef2');
+    B.box('plain', 0.6, 0.025, 0.45, -0.9, 0, 2.25, '#3f8fc9');
+    for (let k = 0; k < 6; k++) { const x = -1.3 + (k % 3) * 0.1, z = 1.95 + (k >> 1) * 0.1; B.box('plain', 0.035, 0.07, 0.035, x, 0.015, z, '#1b2128'); B.box('plain', 0.025, 0.05, 0.01, x, 0.025, z + 0.02, '#f4f4f4'); }
+    B.box('glass', 1.1, 0.45, 0.7, 0.9, 0, 2.1, '#5aa6d6', { cell: 0.2, floorH: 0.45 });   // aquarium
+    B.box('plain', 1.14, 0.05, 0.74, 0.9, 0.45, 2.1, '#2d5d80');
+    B.box('plain', 0.5, 0.1, 0.012, 0.9, 0.3, 2.455, '#f2c43d');
+    // Tropical house with a glass dome.
+    B.cyl(0.6, 0.6, 0.2, 2.5, 0, 2.0, '#d8d4cc', 18);
+    B.sphere(0.58, 2.5, 0.2, 2.0, '#bfe0c8');
+    for (const [x, z] of [[2.3, 1.9], [2.65, 2.15]]) B.sphere(0.15, x, 0.35, z, '#3f8a3a');
+    // Café, entrance gate and car park on the street side.
+    B.box('plain', 0.6, 0.25, 0.35, 0.9, 0, 1.45, '#f2ede2');
+    B.box('plain', 0.7, 0.05, 0.45, 0.9, 0.25, 1.45, pick(BRIGHT, v, 2));
+    for (const s of [-1, 1]) B.box('plain', 0.12, 0.5, 0.12, s * 0.35, 0, 3.05, '#8a6a48');
+    B.box('plain', 0.9, 0.14, 0.14, 0, 0.5, 3.05, '#5a8a3a');
+    carPark(B, -2.0, 3.1, 2.4, 0.6, v);
+    carPark(B, 2.0, 3.1, 2.4, 0.6, v + 5);
+    return;
+  }
   const v = b.v, path = '#e4d6b0', fence = '#8a6a48';
   const pen = (x, z, w, d, ground) => {
     B.box('plain', w, 0.015, d, x, 0, z, ground);

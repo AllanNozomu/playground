@@ -130,7 +130,7 @@ export const SPECIALS = [
   { kind: 'amusementpark', at: 80000,  w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
   { kind: 'parkinglot',    at: 120000, w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'cathedral',     at: 25000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true, faceRoad: true },
-  { kind: 'zoo',           at: 35000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  { kind: 'zoo',           at: 35000,  w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'racecourse',    at: 70000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
   // Two big parks the size of the central park (7x7), one of each per city.
   { kind: 'forestpark',    at: 30000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
