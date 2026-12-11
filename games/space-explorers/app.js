@@ -10,6 +10,7 @@
     document.body.classList.toggle('crayon', name === 'crayon');
     document.querySelectorAll('.themebtn').forEach((b) => b.classList.toggle('on', b.dataset.theme === name));
     BOARD.setTheme(name);
+    $('boil').hidden = name !== 'crayon';
     try { localStorage.setItem('se-theme', name); } catch (e) { /* storage may be blocked on file:// */ }
   }
   document.querySelectorAll('.themebtn').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
@@ -20,6 +21,16 @@
   BOARD.update(preview, { hidePieces: true, idle: true, describe, range: SE.range });
   let savedTheme = null; try { savedTheme = localStorage.getItem('se-theme'); } catch (e) { /* ignore */ }
   if (savedTheme === 'crayon') applyTheme('crayon');
+
+  // The crayon drawing "boils" (redraws its wobbly lines a few times a second); this turns that off.
+  function applyBoil(on) {
+    BOARD.setBoil(on);
+    $('boil').textContent = 'Wiggle: ' + (on ? 'on' : 'off');
+    try { localStorage.setItem('se-boil', on ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+  let boilOn = true; try { boilOn = localStorage.getItem('se-boil') !== '0'; } catch (e) { /* ignore */ }
+  applyBoil(boilOn);
+  $('boil').onclick = () => { boilOn = !boilOn; applyBoil(boilOn); };
 
   // ---------- Dialogs (no browser pop-ups) ----------
   function showModal(bodyNode, actions) {

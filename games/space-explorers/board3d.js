@@ -416,10 +416,10 @@
     const c = document.createElement('canvas'); c.width = 128; c.height = 64;
     const x = c.getContext('2d');
     x.fillStyle = crayon() ? 'rgba(255,255,255,0.92)' : 'rgba(8,13,30,0.7)';
-    x.beginPath(); x.arc(64, 32, 26, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.arc(64, 32, 30, 0, Math.PI * 2); x.fill();
     if (crayon()) { x.strokeStyle = '#2c1d55'; x.lineWidth = 4; x.stroke(); }
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = crayon() ? '#2c1d55' : '#c3cee8'; x.font = crayon() ? '400 30px Chewy, sans-serif' : '700 28px Orbitron, sans-serif'; x.fillText(String(n), 64, 34);
+    x.fillStyle = crayon() ? '#2c1d55' : '#c3cee8'; x.font = crayon() ? '400 46px Chewy, sans-serif' : '700 38px Orbitron, sans-serif'; x.fillText(String(n), 64, 34);
     return new T.CanvasTexture(c);
   }
   function numberSprite() {
@@ -509,12 +509,14 @@
     post.material.uniforms.paper.value.set(scene.background.r, scene.background.g, scene.background.b);
     post.material.uniforms.marginX.value = Math.max(0, insets.left + 36);
   }
+  let boil = true;
+  function setBoil(on) { boil = on; }
   function renderFrame(t) {
     if (!crayon()) { renderer.render(scene, camera); return; }
     renderer.setRenderTarget(post.rt);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
-    post.material.uniforms.seed.value = Math.floor(t * 6) * 7.31;   // the drawing "boils" a few times a second
+    post.material.uniforms.seed.value = boil ? Math.floor(t * 6) * 7.31 : 0;   // the drawing "boils" a few times a second
     renderer.render(post.scene, post.cam);
   }
 
@@ -655,14 +657,14 @@
     labels.forEach((s, i) => {
       s.visible = i < g.path.length;
       if (!s.visible) return;
-      s.scale.set(crayon() ? 1.5 : 1.0, crayon() ? 0.75 : 0.5, 1);
+      s.scale.set(crayon() ? 2.4 : 2.1, crayon() ? 1.2 : 1.05, 1);
       if (s.userData.key !== i) {
         if (s.material.map) s.material.map.dispose();
         s.material.map = labelTexture(i + 1);
         s.material.needsUpdate = true; s.userData.key = i;
       }
       const { p } = routeAt(slotDist(i));
-      s.position.copy(p).add(new T.Vector3(0, -1.05, 0.3));
+      s.position.copy(p).add(new T.Vector3(0, -1.32, 0.3));
     });
 
     // explorers
@@ -773,5 +775,5 @@
     renderFrame(t);
   }
 
-  root.BOARD = { init, update, setInsets, setTheme };
+  root.BOARD = { init, update, setInsets, setTheme, setBoil };
 })(this);
