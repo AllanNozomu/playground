@@ -17,11 +17,10 @@ const C = N / 2;              // centre tile (a lattice node)
 const CI = C / S;             // centre node index
 
 export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
-export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4, R_HIGHWAY = 5;
-const RING = 10;               // ring road: lattice lines this many nodes from the centre
-const HIGHWAY_POP = 150000;
+export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4;
 const RAIL_AT = 1500;          // population at which the railway starts being built
-const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3;
+const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4;
+const HIGHWAY_AT = 100000;     // population at which the highway starts being built
 const POWER_AT = 45000;        // population at which the power line starts being built
 const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
 
@@ -60,6 +59,7 @@ function createWorld(seedText) {
     reserved: new Uint8Array(N * N), // land kept free: the rail corridor and the central park
     rail: new Uint8Array(N * N),
     power: new Uint8Array(N * N), // transmission line tiles (pylons and wires)
+    highway: new Uint8Array(N * N), // highway tiles (two lanes wide)
     industryAngle: hash01(seed, 7) * Math.PI * 2,
   };
 
@@ -106,6 +106,20 @@ function createWorld(seedText) {
     const [x, y] = st.railAxis === 'h' ? [a, st.powerLine] : [st.powerLine, a];
     if (!onLattice(x, y) && !st.reserved[idx(x, y)]) st.reserved[idx(x, y)] = RESERVED_POWER;
   }
+  // The highway corridor: two tiles wide, across the railway (never parallel to it),
+  // through a row of blocks out in the suburbs. Only every third cross street (and
+  // the ring road) may cross it, so it bounds the city.
+  const hwSide = hash01(seed, 9) < 0.5 ? -1 : 1;
+  st.hwLine = hwSide > 0 ? C + 33 : C - 35;           // tiles hwLine and hwLine + 1 (never on a road line)
+  st.hwLo = st.hwHi = C;
+  for (let a = 0; a < N; a++) {
+    for (let o = 0; o < 2; o++) {
+      const [x, y] = st.railAxis === 'h' ? [st.hwLine + o, a] : [a, st.hwLine + o];
+      const t = idx(x, y);
+      if (onLattice(x, y) && hwCrossing(st, a)) continue;
+      if (!st.reserved[t]) st.reserved[t] = RESERVED_HIGHWAY;
+    }
+  }
   // The central park: two by two blocks on the main street, a village green at first.
   st.park = { x: C + 1, y: C + 1, w: 7, h: 7 };
   for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 7; dx++) {
@@ -129,7 +143,7 @@ function clone(st) {
     hEdge: st.hEdge.slice(), vEdge: st.vEdge.slice(),
     buildings: st.buildings.map((b) => ({ ...b })),
     specialDone: st.specialDone.slice(), specialRetry: st.specialRetry.slice(), specialFails: st.specialFails.slice(),
-    reserved: st.reserved.slice(), rail: st.rail.slice(), power: st.power.slice(),
+    reserved: st.reserved.slice(), rail: st.rail.slice(), power: st.power.slice(), highway: st.highway.slice(),
     lots: st.lots.slice(),
   };
 }
@@ -183,12 +197,6 @@ function desiredRoadLevel(tier, dir, i, j, pop) {
   const my = dir === 'h' ? j * S : (j + 0.5) * S;
   const d = distC(mx, my);
   const line = dir === 'h' ? j : i;
-  if (pop >= HIGHWAY_POP) {
-    // The ring road runs on lines RING from the centre, along the RING square.
-    const across = dir === 'h' ? i : j;
-    const lo = CI - RING, hi = CI + RING;
-    if ((line === lo || line === hi) && across >= lo && across < hi) return R_HIGHWAY;
-  }
   if (tier >= 5 && line === CI && d <= coreRadius(pop) + 14) return R_BOULEVARD;
   if (tier === 0) return R_DIRT;
   if (tier < 4 && d > reach(pop) + 3) return R_DIRT; // country lanes stay unpaved
@@ -626,6 +634,32 @@ function buildRail(st) {
   return true;
 }
 
+// Cross streets allowed over the highway: every third road line (12 tiles apart),
+// away from the railway bridge.
+export function hwCrossing(st, a) {
+  if (a % S !== 0) return false;
+  return ((a - C) / S) % 3 === 0 && Math.abs(a - st.railLine) > 6;
+}
+
+// Build the next stretch of the highway, working outward from the middle.
+function buildHighway(st) {
+  if (st.hwLo <= 0 && st.hwHi >= N) return false;
+  const west = st.hwHi >= N || (st.hwLo > 0 && C - st.hwLo <= st.hwHi - C);
+  for (let k = 0; k < S; k++) {
+    const a = west ? --st.hwLo : st.hwHi++;
+    if (a < 0 || a >= N) continue;
+    for (let o = 0; o < 2; o++) {
+      const t = st.railAxis === 'h' ? idx(st.hwLine + o, a) : idx(a, st.hwLine + o);
+      st.highway[t] = 1;
+      st.trees[t] = 0;
+      if (st.ground[t] === G_FIELD) st.ground[t] = G_GRASS;
+    }
+  }
+  st.hwLo = Math.max(0, st.hwLo);
+  st.hwHi = Math.min(N, st.hwHi);
+  return true;
+}
+
 // String the next stretch of the power line, working outward from the middle.
 function buildPower(st) {
   if (st.powerLo <= 0 && st.powerHi >= N) return false;
@@ -746,6 +780,7 @@ function step(st) {
   }
   if (!done && st.pop >= RAIL_AT && rng.next() < 0.3) done = buildRail(st);
   if (!done && st.pop >= POWER_AT && rng.next() < 0.3) done = buildPower(st);
+  if (!done && st.pop >= HIGHWAY_AT && rng.next() < 0.3) done = buildHighway(st);
   if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
   if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
   if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < (st.pop < 10000 ? 0.4 : 0.2)) done = newFarm(st, rng, tier);

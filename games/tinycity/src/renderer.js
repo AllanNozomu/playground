@@ -15,11 +15,12 @@ const ANIM_MS = 420;
 const MAX_ANIMATED = 160;     // beyond this, big jumps just snap into place
 const HALF = N / 2;
 
-// Road levels (growth.js): 1 dirt, 2 paved, 3 avenue, 4 boulevard, 5 highway.
+// Road levels (growth.js): 1 dirt, 2 paved, 3 avenue, 4 boulevard. The highway is
+// drawn separately (drawHighway).
 // Dirt next to fields is drawn as a gravel farm lane, paved streets in the old
 // town as cobblestones.
-const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b', '#3f434a'];
-const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96, 0.98];
+const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
+const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
 const GRAVEL = '#b8b2a5', COBBLE = '#a8957c', OLD_TOWN_R = 10;
 const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
 const PAVED_LOT = new Set(['store', 'plaza', 'townhall', 'station', 'hospital', 'stadium', 'tvtower', 'school', 'church',
@@ -45,9 +46,12 @@ function instanced(geo, mat, { cast = false, receive = true } = {}, count = STAR
 // Fills one InstancedMesh per sync. Instances go into plain arrays first, so the
 // mesh can be swapped for a bigger one when the city outgrows it.
 class Writer {
-  constructor(mesh) { this.mesh = mesh; this.mats = []; this.cols = []; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.s = new THREE.Vector3(); }
-  put(x, y, z, sx, sy, sz, color, rotY = 0) {
-    this.m.makeRotationY(rotY).scale(this.s.set(sx, sy, sz)).setPosition(x, y, z);
+  constructor(mesh) { this.mesh = mesh; this.mats = []; this.cols = []; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.s = new THREE.Vector3(); this.e = new THREE.Euler(); }
+  // rotX / rotZ tilt the piece (highway ramps); rotY turns it.
+  put(x, y, z, sx, sy, sz, color, rotY = 0, rotX = 0, rotZ = 0) {
+    if (rotX || rotZ) this.m.makeRotationFromEuler(this.e.set(rotX, rotY, rotZ, 'YXZ'));
+    else this.m.makeRotationY(rotY);
+    this.m.scale(this.s.set(sx, sy, sz)).setPosition(x, y, z);
     this.mats.push(...this.m.elements);
     this.c.set(color);
     this.cols.push(this.c.r, this.c.g, this.c.b);
@@ -413,19 +417,12 @@ export class CityView {
           bridges.put(wx + rx, 0.17, wz + rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
           bridges.put(wx - rx, 0.17, wz - rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
         }
-        if (straight && !wet && !(st.rail && st.rail[t])) {
+        if (straight && !wet && !(st.rail && st.rail[t]) && !(st.highway && st.highway[t])) {
           const k = horiz ? x : y;                       // position along the road
           if (rl === 4) {                                 // boulevard: planted median with trees
             piece(props, 0, 0, top + 0.01, 1, 0.03, 0.12, '#7fae4f');
             trunks.put(wx, 0.07, wz, 0.7, 0.7, 0.7, '#7a5634');
             crowns.put(wx, 0.22, wz, 0.75, 0.85, 0.75, k % 2 ? '#4f8f3e' : '#5a9a44', k);
-          } else if (rl === 5) {                          // highway: centre barrier, tall lamps
-            piece(props, 0, 0, top + 0.03, 1, 0.06, 0.05, '#c9c5bc');
-            if (k % 2 === 0) {
-              piece(props, 0, 0, top + 0.28, 0.03, 0.5, 0.03, '#6b737b');
-              piece(props, 0, 0, top + 0.52, 0.04, 0.02, 0.3, '#6b737b');
-              for (const s of [-1, 1]) piece(props, 0, s * 0.15, top + 0.5, 0.06, 0.025, 0.05, '#fff1b8');
-            }
           } else if (rl >= 2) {                           // streets: lamps, trees, bus stops
             const side = (k >> 1) % 2 ? 1 : -1;
             const walk = (wRoad / 2 + 0.5) / 2;           // middle of the sidewalk
@@ -518,7 +515,7 @@ export class CityView {
       const pylons = [];
       for (let k = 0; k < N; k++) {
         const x = alongX ? k : st.powerLine, y = alongX ? st.powerLine : k, t = x + y * N;
-        if (!st.power[t] || st.water[t] || st.road[t] || k % 3 !== 1) continue;
+        if (!st.power[t] || st.water[t] || st.road[t] || (st.highway && st.highway[t]) || k % 3 !== 1) continue;
         pylons.push(k);
       }
       const at3 = (k, al, ac, py, lAl, hgt, lAc, color) => {
@@ -542,10 +539,69 @@ export class CityView {
         for (const [ac, py] of [[-0.29, 0.745], [0.29, 0.745], [-0.19, 0.885], [0.19, 0.885]]) at3(k1, mid, ac, py, len, 0.008, 0.008, wire);
       }
     }
+    if (st.highway && st.hwLine !== undefined) this.drawHighway(st, props, trunks);
     Object.assign(this, {
       tiles: tiles.done(), water: water.done(), roads: roads.done(), marks: marks.done(), bridges: bridges.done(),
       rails: rails.done(), props: props.done(), crops: crops.done(), crowns: crowns.done(), pines: pines.done(), trunks: trunks.done(),
     });
+  }
+
+  // Highway: two lanes on a two-tile corridor. It rises on ramps to bridge the
+  // railway, the cross streets and the river, with piers, railings and lamps.
+  drawHighway(st, props) {
+    const alongZ = st.railAxis === 'h';                 // the corridor runs across the railway
+    const L = st.hwLine, H = 0.34, cross = new Map();   // along index -> deck height it must clear
+    const tileAt = (k, o) => (alongZ ? L + o + k * N : k + (L + o) * N);
+    const built = (k) => k >= 0 && k < N && st.highway[tileAt(k, 0)];
+    for (let k = 0; k < N; k++) {
+      if (!built(k)) continue;
+      const t0 = tileAt(k, 0), t1 = tileAt(k, 1);
+      if (st.rail[t0] || st.rail[t1] || st.road[t0] || st.road[t1]) cross.set(k, H);
+      else if (st.water[t0] || st.water[t1]) cross.set(k, Math.max(cross.get(k) || 0, 0.18));
+    }
+    const hc = new Float32Array(N);                      // deck height at each tile centre
+    for (let k = 0; k < N; k++) {
+      let h = 0;
+      for (const [c, hh] of cross) {
+        const d = Math.abs(k - c);
+        h = Math.max(h, d <= 1 ? hh : hh * Math.max(0, 1 - (d - 1) / 3));
+      }
+      hc[k] = h;
+    }
+    const mid = L + 1 - HALF;                            // the line between the two lanes
+    // A piece of the deck between tile centres k and k + 1, offset `ac` across.
+    const seg = (k, ac, lift, wAc, hgt, color, fromT = 0, toT = 1) => {
+      const h1 = hc[k] + (hc[k + 1] - hc[k]) * fromT, h2 = hc[k] + (hc[k + 1] - hc[k]) * toT;
+      const len = toT - fromT, dh = h2 - h1, l = Math.hypot(len, dh);
+      const c = k + 0.5 + (fromT + toT) / 2 - HALF, y = 0.03 + (h1 + h2) / 2 + lift;
+      if (alongZ) props.put(mid + ac, y, c, wAc, hgt, l, color, 0, -Math.atan2(dh, len), 0);
+      else props.put(c, y, mid + ac, l, hgt, wAc, color, 0, 0, Math.atan2(dh, len));
+    };
+    const at = (k, ac, y, wAl, hgt, wAc, color) => {
+      const c = k + 0.5 - HALF;
+      if (alongZ) props.put(mid + ac, y, c, wAc, hgt, wAl, color);
+      else props.put(c, y, mid + ac, wAl, hgt, wAc, color);
+    };
+    const carCols = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#f2c43d', '#9aa0a6'];
+    for (let k = 0; k + 1 < N; k++) {
+      if (!built(k) || !built(k + 1)) continue;
+      seg(k, 0, 0, 1.96, 0.05, '#3f434a');                                         // deck
+      for (const s of [-1, 1]) seg(k, s * 0.88, 0.028, 0.04, 0.006, '#f2f2ee');      // edge lines
+      seg(k, 0, 0.05, 0.07, 0.06, '#c9c5bc');                                       // centre barrier
+      if (hc[k] > 0.04 || hc[k + 1] > 0.04) for (const s of [-1, 1]) seg(k, s * 0.97, 0.06, 0.03, 0.07, '#d8d4cc'); // railings
+      const r = (k * 2654435761 >>> 0) % 7;
+      if (r < 2) seg(k, (r ? 1 : -1) * 0.45, 0.06, 0.2, 0.07, carCols[(k * 7) % carCols.length], 0.35, 0.65); // a car in one lane
+    }
+    for (let k = 0; k < N; k++) {
+      if (!built(k)) continue;
+      const crossing = cross.get(k) === H;
+      if (hc[k] > 0.1 && !crossing) for (const s of [-1, 1]) at(k, s * 0.55, (0.03 + hc[k]) / 2, 0.14, 0.03 + hc[k], 0.14, '#a9a59c'); // piers
+      if (k % 4 === 2) {                                                            // lamps on the barrier
+        at(k, 0, 0.03 + hc[k] + 0.32, 0.03, 0.55, 0.03, '#6b737b');
+        at(k, 0, 0.03 + hc[k] + 0.6, 0.03, 0.02, 0.5, '#6b737b');
+        for (const s of [-1, 1]) at(k, s * 0.24, 0.03 + hc[k] + 0.58, 0.06, 0.025, 0.06, '#fff1b8');
+      }
+    }
   }
 
   placeMatrix(b, obj) {
