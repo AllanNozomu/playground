@@ -30,7 +30,12 @@ const POWER_AT = 45000;        // population at which the power line starts bein
 const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
 
 const SNAP_EVERY = 400;
-const MAX_SNAPS = 24;          // past this, every other snapshot is dropped and the spacing doubles
+const MAX_SNAPS = 24;
+// Rewind states: a copy every REWIND_EVERY steps (at most MAX_REWIND, the ones
+// farthest from the current step dropped first), so shrinking replays only a
+// few steps. They are the same states growth went through, so a building that
+// went up at some population comes down at exactly that population.
+const REWIND_EVERY = 128, MAX_REWIND = 16;          // past this, every other snapshot is dropped and the spacing doubles
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // rot 0..3: building front faces +y, +x, -y, -x
 
 const idx = (x, y) => x + y * N;
@@ -1296,6 +1301,7 @@ export class City {
     this.st = createWorld(this.seed, this.biome);
     this.snaps = [clone(this.st)];
     this.snapEvery = SNAP_EVERY;
+    this.rewind = [];
   }
 
   // Bring the city to the first state whose capacity reaches `target`.
@@ -1308,6 +1314,7 @@ export class City {
     // the current state is a later point on the way there.
     let snap = this.snaps[0];
     for (const s of this.snaps) if (s.pop < target) snap = s;
+    for (const s of this.rewind) if (s.pop < target && s.step > snap.step) snap = s;
     if (!(st.pop < target && st.step >= snap.step)) st = clone(snap);
 
     let stall = 0;
@@ -1315,6 +1322,7 @@ export class City {
       const p = st.pop;
       step(st);
       stall = st.pop === p ? stall + 1 : 0;
+      if (st.step % REWIND_EVERY === 0 && !this.rewind.some((s) => s.step === st.step)) this.saveRewind(st);
       if (st.step - this.snaps[this.snaps.length - 1].step >= this.snapEvery) {
         this.snaps.push(clone(st));
         if (this.snaps.length > MAX_SNAPS) {
@@ -1325,6 +1333,15 @@ export class City {
     }
     this.st = st;
     return st;
+  }
+
+  saveRewind(st) {
+    this.rewind.push(clone(st));
+    if (this.rewind.length > MAX_REWIND) {
+      let far = 0;
+      for (let i = 1; i < this.rewind.length; i++) if (Math.abs(this.rewind[i].step - st.step) > Math.abs(this.rewind[far].step - st.step)) far = i;
+      this.rewind.splice(far, 1);
+    }
   }
 }
 

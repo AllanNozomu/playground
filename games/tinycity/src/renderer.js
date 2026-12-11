@@ -2,7 +2,6 @@
 // zoom and pan, instanced terrain/roads/trees, and buildings merged per chunk.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { N, G_FIELD, G_PARK, G_PLAZA } from './growth.js';
 import { hash01 } from './rng.js';
 import { makeMaterials, getModel, modelKey, modelHeight } from './models.js';
@@ -11,6 +10,10 @@ const PITCH = THREE.MathUtils.degToRad(32);
 const VIEW_H = 30;            // world units visible vertically at zoom 1
 const CHUNK = 16;
 const NC = Math.ceil(N / CHUNK);
+const CHUNK_BUDGET = 8;
+const GC = 8, NGC = Math.ceil(N / GC);                // ground pieces: smaller than building chunks, they cost no draw calls
+const GROUND_LAYERS = ['tiles', 'water', 'shores', 'roads', 'marks', 'bridges', 'rails', 'props', 'crops', 'crowns', 'pines', 'trunks'];                               // ms of chunk rebuilding per frame
+const COS4 = [1, 0, -1, 0], SIN4 = [0, 1, 0, -1];   // quarter turns about y (three.js rotateY)
 const ANIM_MS = 420;
 const MAX_ANIMATED = 160;     // beyond this, big jumps just snap into place
 const HALF = N / 2;
@@ -132,6 +135,7 @@ export class CityView {
     this.anims = new Map();      // building id -> {group, t0, s0, remove}
     this.dirty = new Set();
     this.chunks = [];
+    this.byChunk = Array.from({ length: NC * NC }, () => new Map()); // chunk -> (building id -> building shown)
 
     this.setupLights();
     this.setupStatic();
@@ -357,6 +361,8 @@ export class CityView {
     this.anims.clear();
     this.keys.clear();
     this.shown.clear();
+    this.byChunk.forEach((m) => m.clear());
+    this.groundSig = null;                              // redraw all the ground for the new city
     for (let i = 0; i < this.chunks.length; i++) this.dirty.add(i);
   }
 
@@ -384,10 +390,12 @@ export class CityView {
   }
 
   syncGround(st) {
-    const tiles = new Writer(this.tiles), water = new Writer(this.water), shores = new Writer(this.shores);
+    // The ground is drawn in GC x GC pieces, each kept until something it shows
+    // changes (see groundDirty); the power line, highway and river decks are drawn whole.
+    let tiles, water, shores, roads, marks, bridges, rails, props, crops, crowns, pines, trunks;
+    const use = (w) => ({ tiles, water, shores, roads, marks, bridges, rails, props, crops, crowns, pines, trunks } = w);
+    const fresh = () => Object.fromEntries(GROUND_LAYERS.map((k) => [k, new Writer(null)]));
     const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && st.water[x + y * N] === 1;
-    const roads = new Writer(this.roads), marks = new Writer(this.marks), bridges = new Writer(this.bridges);
-    const rails = new Writer(this.rails), props = new Writer(this.props);
     const railH = st.railAxis === 'h';
     // Track pieces: lengths run along the line, widths across it.
     const rpiece = (wx, y, wz, len, hgt, wid, color, off = 0) => {
@@ -398,7 +406,6 @@ export class CityView {
       if (railH) rails.put(wx + pos, y, wz, len, hgt, wid, color);
       else rails.put(wx, y, wz + pos, wid, hgt, len, color);
     };
-    const crops = new Writer(this.crops), crowns = new Writer(this.crowns), pines = new Writer(this.pines), trunks = new Writer(this.trunks);
     const B = st.buildings;
     const col = new THREE.Color();
     const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : st.road[x + y * N]);
@@ -427,211 +434,219 @@ export class CityView {
       }
     };
 
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const t = x + y * N;
-      const wx = x - HALF + 0.5, wz = y - HALF + 0.5;
-      const h = hash01(x, y, 11);
-      const rl = st.road[t];
+    for (const ci of this.groundDirty(st)) {
+      const w = fresh();
+      use(w);
+      const x0 = (ci % NGC) * GC, y0 = Math.floor(ci / NGC) * GC;
+      for (let y = y0; y < Math.min(N, y0 + GC); y++) for (let x = x0; x < Math.min(N, x0 + GC); x++) {
+        const t = x + y * N;
+        const wx = x - HALF + 0.5, wz = y - HALF + 0.5;
+        const h = hash01(x, y, 11);
+        const rl = st.road[t];
 
-      if (st.water[t]) {
-        tiles.put(wx, -0.25 + 0.04, wz, 1, 0.08, 1, '#c9b98f');
-        water.put(wx, -0.08, wz, 1, 1, 1, st.sea[t] ? (h < 0.5 ? '#2f8fd6' : '#2d8bd2') : biome === 'snow' ? (h < 0.5 ? '#a9d9ef' : '#b4def2') : h < 0.5 ? '#4aa3df' : '#47a0dc');
-        if (st.water[t] === 2) {                       // diagonal shore: grass on the dry half
-          const n = open(x, y - 1), e = open(x + 1, y);
-          const turn = n ? (e ? 0 : 1) : (e ? 3 : 2);  // which corner is dry (see the prism)
-          landCol(x, y, t, h);
-          shores.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex(), (turn * Math.PI) / 2);
-        }
-      } else {
-        const g = st.ground[t];
-        const o = st.owner[t] >= 0 ? B[st.owner[t]] : null;
-        if (rl >= 2) col.set('#cfcbc3');
-        else if (g === G_FIELD && st.crop[t] === PASTURE) col.setHSL(0.25, 0.55, 0.56 + h * 0.03);
-        else if (g === G_FIELD && st.crop[t] === ORCHARD) col.setHSL(0.24, 0.45, 0.44 + h * 0.03);
-        else if (g === G_FIELD) col.set(biome === 'snow' ? (h < 0.5 ? '#e4ded3' : '#ded8cc') : h < 0.5 ? '#a47a4c' : '#9c7347');
-        else if (g === G_PARK) { if (biome === 'snow') col.setHSL(0.58, 0.18, 0.86 + h * 0.03); else col.setHSL(0.27, 0.5, 0.5 + h * 0.04); }
-        else if (g === G_PLAZA || (o && (PAVED_LOT.has(o.kind) || (o.kind === 'house' && (o.floors >= 3 || o.comm))))) col.set(h < 0.5 ? '#d8d1c3' : '#d3ccbd');
-        else if (o && INDUSTRIAL_LOT.has(o.kind)) col.set(h < 0.5 ? '#b8b3a8' : '#b3aea3');
-        else landCol(x, y, t, h);
-        tiles.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex());
-      }
-
-      if (rl) {
-        const wet = st.water[t];
-        const y0 = wet ? 0.12 : 0.012;
-        const nE = at(x + 1, y), nW = at(x - 1, y), nS = at(x, y + 1), nN = at(x, y - 1);
-        const horiz = (nE || nW) && !nN && !nS, vert = (nN || nS) && !nE && !nW;
-        const farm = rl === 1 && nearField(st, x, y);
-        const cobble = rl === 2 && Math.hypot(x + 0.5 - HALF, y + 0.5 - HALF) <= OLD_TOWN_R;
-        const c = farm ? GRAVEL : cobble ? COBBLE : ROAD_COL[rl];
-        const wRoad = ROAD_W[rl];
-        roads.put(wx, y0, wz, wRoad, 0.024, wRoad, c);
-        const arm = (1 - wRoad) / 2;
-        const off = wRoad / 2 + arm / 2;
-        if (nE) roads.put(wx + off, y0, wz, arm, 0.024, wRoad, c);
-        if (nW) roads.put(wx - off, y0, wz, arm, 0.024, wRoad, c);
-        if (nS) roads.put(wx, y0, wz + off, wRoad, 0.024, arm, c);
-        if (nN) roads.put(wx, y0, wz - off, wRoad, 0.024, arm, c);
-        const straight = horiz || vert;
-        // Pieces in road coordinates: `al` along the road, `ac` across it.
-        const piece = (w, al, ac, py, lAl, hgt, lAc, color) => {
-          if (horiz) w.put(wx + al, py, wz + ac, lAl, hgt, lAc, color);
-          else w.put(wx + ac, py, wz + al, lAc, hgt, lAl, color);
-        };
-        const top = y0 + 0.015;
-        if (straight) {
-          if (farm) piece(marks, 0, 0, top, 1, 0.01, 0.06, '#8fb35a');                 // grass between the ruts
-          else if (cobble) for (const p of [-0.3, 0, 0.3]) piece(marks, p, 0, top - 0.003, 0.012, 0.006, wRoad * 0.96, '#93816a');
-          else if (rl === 2 || rl === 3) piece(marks, 0, 0, top, 0.32, 0.01, 0.05, rl === 3 ? '#f0c75a' : '#f2f2ee');
-          else if (rl >= 4) for (const s of [-1, 1]) piece(marks, 0, s * 0.25, top, 0.32, 0.01, 0.04, '#f2f2ee');
-        }
-        if (wet) {
-          const al = horiz || (!vert && (nE || nW));
-          const deck = rl >= 4 ? 1 : 0.8, rx = al ? 0 : deck / 2 - 0.02, rz = al ? deck / 2 - 0.02 : 0;
-          bridges.put(wx, 0.05, wz, al ? 1 : deck, 0.1, al ? deck : 1, '#9a8f84');
-          bridges.put(wx + rx, 0.17, wz + rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
-          bridges.put(wx - rx, 0.17, wz - rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
-        }
-        if (straight && !wet && !(st.rail && st.rail[t]) && !(st.highway && st.highway[t])) {
-          const k = horiz ? x : y;                       // position along the road
-          if (rl === 4) {                                 // boulevard: planted median with trees
-            piece(props, 0, 0, top + 0.01, 1, 0.03, 0.12, '#7fae4f');
-            trunks.put(wx, 0.07, wz, 0.7, 0.7, 0.7, '#7a5634');
-            crowns.put(wx, 0.22, wz, 0.75, 0.85, 0.75, k % 2 ? '#4f8f3e' : '#5a9a44', k);
-          } else if (rl >= 2) {                           // streets: lamps, trees, bus stops
-            const side = (k >> 1) % 2 ? 1 : -1;
-            const walk = (wRoad / 2 + 0.5) / 2;           // middle of the sidewalk
-            if (st.pop >= 3000 && hash01(x, y, 71) < 1 / 28) {
-              const s = hash01(x, y, 73) < 0.5 ? 1 : -1, b = s * walk;
-              piece(props, 0, b, top + 0.2, 0.32, 0.02, 0.13, '#2f6db5');               // roof
-              piece(props, 0, b + s * 0.05, top + 0.1, 0.3, 0.17, 0.012, '#bfe0ef');    // glass back
-              for (const p of [-0.15, 0.15]) piece(props, p, b - s * 0.05, top + 0.1, 0.015, 0.19, 0.015, '#5d6b78');
-              piece(props, 0, b + s * 0.02, top + 0.05, 0.2, 0.02, 0.04, '#8a6a48');     // bench
-              piece(props, 0.24, b - s * 0.04, top + 0.13, 0.012, 0.26, 0.012, '#5d6b78'); // sign pole
-              piece(props, 0.24, b - s * 0.04, top + 0.27, 0.07, 0.06, 0.012, '#2f6db5');
-            } else {
-              if (k % 2 === 0) {                          // street lamp
-                piece(props, 0, side * walk, top + 0.16, 0.022, 0.32, 0.022, '#3d434a');
-                piece(props, 0, side * (walk - 0.04), top + 0.32, 0.02, 0.015, 0.1, '#3d434a');
-                piece(props, 0, side * (walk - 0.08), top + 0.305, 0.05, 0.025, 0.05, '#fff1b8');
-              }
-              const tree = rl === 3 ? k % 2 === 1 : st.pop >= 2000 && k % 2 === 1 && hash01(x, y, 77) < 0.25;
-              if (tree) for (const s of rl === 3 ? [-1, 1] : [hash01(x, y, 79) < 0.5 ? 1 : -1]) {
-                const px = horiz ? wx : wx + s * walk, pz = horiz ? wz + s * walk : wz;
-                trunks.put(px, 0.07, pz, 0.7, 0.7, 0.7, '#7a5634');
-                crowns.put(px, 0.22, pz, 0.7, 0.8, 0.7, (x + y) % 3 ? '#4f8f3e' : '#5f9a3a', x + y);
-              }
-            }
+        if (st.water[t]) {
+          tiles.put(wx, -0.25 + 0.04, wz, 1, 0.08, 1, '#c9b98f');
+          water.put(wx, -0.08, wz, 1, 1, 1, st.sea[t] ? (h < 0.5 ? '#2f8fd6' : '#2d8bd2') : biome === 'snow' ? (h < 0.5 ? '#a9d9ef' : '#b4def2') : h < 0.5 ? '#4aa3df' : '#47a0dc');
+          if (st.water[t] === 2) {                       // diagonal shore: grass on the dry half
+            const n = open(x, y - 1), e = open(x + 1, y);
+            const turn = n ? (e ? 0 : 1) : (e ? 3 : 2);  // which corner is dry (see the prism)
+            landCol(x, y, t, h);
+            shores.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex(), (turn * Math.PI) / 2);
           }
-          // Street life, standing still: cars, buses and motorcycles in the lanes,
-          // people on the sidewalks. Busier on bigger roads; not one per inhabitant.
-          const busy = rl === 1 ? 0.05 : rl === 2 ? 0.2 : 0.32;
-          if (hash01(x, y, 301) < busy) {
-            const lane = hash01(x, y, 302) < 0.5 ? 1 : -1, ac = lane * wRoad * 0.24, kind = hash01(x, y, 304);
-            const al = (hash01(x, y, 303) - 0.5) * 0.45;
-            if (rl >= 2 && kind < 0.08) {                                                 // bus
-              piece(props, al * 0.3, ac, top + 0.07, 0.5, 0.13, 0.14, pick3(BUS_COLS, x + y));
-              piece(props, al * 0.3, ac, top + 0.095, 0.505, 0.035, 0.144, '#2b3440');
-              piece(props, al * 0.3, ac, top + 0.137, 0.46, 0.006, 0.12, '#f2f2ee');
-            } else if (kind < 0.22) {                                                     // motorcycle and rider
-              piece(props, al, ac, top + 0.018, 0.08, 0.025, 0.018, '#2b2b2b');
-              piece(props, al, ac, top + 0.045, 0.02, 0.03, 0.026, pick3(SHIRTS, x * 3 + y));
-              piece(props, al, ac, top + 0.07, 0.019, 0.019, 0.019, pick3(BRIGHT_HELMET, x + y * 5));
-            } else {                                                                      // car
-              piece(props, al, ac, top + 0.0275, 0.24, 0.055, 0.13, pick3(CAR_COLS, x * 5 + y));  // the standard car
-              piece(props, al, ac, top + 0.0775, 0.12, 0.045, 0.11, '#2b3440');
-            }
-          }
-          if (rl >= 2) {
-            const walk = (wRoad / 2 + 0.5) / 2, n = hash01(x, y, 305) < (rl >= 3 ? 0.45 : 0.25) ? 1 + (hash01(x, y, 306) < 0.4) : 0;
-            for (let i = 0; i < n; i++) {
-              const sd = hash01(x, y, 307 + i) < 0.5 ? 1 : -1;
-              personAt((a, c, py, lA, h, lC, col) => piece(props, a, c, py, lA, h, lC, col),
-                (hash01(x, y, 309 + i) - 0.5) * 0.8, sd * walk + (hash01(x, y, 311 + i) - 0.5) * 0.08, top - 0.012, x * 7 + y * 3 + i);
-            }
-          }
-        }
-      }
-
-      if (st.rail && st.rail[t]) {
-        const wet = st.water[t], lift = wet ? 0.1 : 0;
-        if (wet) {
-          rpiece(wx, 0.07, wz, 1, 0.06, 0.56, '#8a8f95');
-          rpiece(wx, 0.16, wz, 1, 0.14, 0.04, '#6e7780', 0.28);
-          rpiece(wx, 0.16, wz, 1, 0.14, 0.04, '#6e7780', -0.28);
-        } else if (!rl) {
-          rpiece(wx, 0.018, wz, 1, 0.036, 0.5, '#a49c90');
-        }
-        for (const p of [-0.33, 0, 0.33]) along(wx, 0.045 + lift, wz, p, 0.08, 0.025, 0.42, '#6b4f3a');
-        rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', 0.12);
-        rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', -0.12);
-      }
-
-      const crop = st.crop[t];
-      if (!st.water[t] && st.ground[t] === G_FIELD && crop === ORCHARD) {
-        for (let k = 0; k < 4; k++) {
-          const px = wx + (k % 2 ? 0.22 : -0.22), pz = wz + (k < 2 ? 0.22 : -0.22);
-          trunks.put(px, 0.06, pz, 0.6, 0.6, 0.6, '#7a5634');
-          crowns.put(px, 0.2, pz, 0.6, 0.6, 0.6, (x + y + k) % 3 ? '#5f9a3a' : '#6aa43f', k);
-          crops.put(px + 0.05, 0.22, pz + 0.08, 0.04, 0.04, 0.04, crop % 2 ? '#d8433a' : '#e9a23b');
-        }
-      } else if (!st.water[t] && st.ground[t] === G_FIELD && crop === PASTURE) {
-        const cows = hash01(x, y, 97) < 0.5 ? 1 : 2;
-        for (let k = 0; k < cows; k++) {
-          const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
-          const r = hash01(x, y, 47 + k) * Math.PI * 2, c = Math.cos(r), sn = Math.sin(r);
-          crops.put(px, 0.035, pz, 0.12, 0.07, 0.05, '#3b332c', r);                               // legs
-          crops.put(px, 0.1, pz, 0.2, 0.08, 0.1, k ? '#f3efe6' : '#8a5a3a', r);                   // body
-          crops.put(px + c * 0.12, 0.12, pz - sn * 0.12, 0.06, 0.06, 0.06, '#2f2a25', r);        // head
-        }
-        if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
-      } else if (!st.water[t] && st.ground[t] === G_FIELD) {
-        const alongX = hash01(st.crop[t], Math.floor(x / 3), Math.floor(y / 3)) < 0.5;
-        const cc = biome === 'snow' ? '#f2f5f8' : CROP_COL[crop % 4];
-        for (let k = 0; k < 4; k++) {
-          const o = -0.33 + k * 0.22;
-          crops.put(wx + (alongX ? 0 : o), 0.04, wz + (alongX ? o : 0), alongX ? 0.86 : 0.1, 0.08, alongX ? 0.1 : 0.86, cc);
-        }
-      }
-
-      const nt = st.trees[t];
-      for (let k = 0; k < nt; k++) {
-        const hx = hash01(x, y, 31 + k), hz = hash01(x, y, 57 + k), hs = hash01(x, y, 83 + k);
-        const px = wx + (nt === 1 ? (hx - 0.5) * 0.4 : (hx - 0.5) * 0.75);
-        const pz = wz + (nt === 1 ? (hz - 0.5) * 0.4 : (hz - 0.5) * 0.75);
-        const s = 0.8 + hs * 0.6;
-        const park = st.ground[t] === G_PARK;
-        if (biome === 'desert' && !oasis[t] && !park) { if (k === 0 && hs < 0.55) cactus(px, pz, s); continue; }
-        if ((biome === 'desert' && hs < 0.6) || (biome === 'beach' && (st.beach[t] || hs < 0.3))) { palm(px, pz, s, hs); continue; }
-        if (biome === 'snow') {
-          trunks.put(px, 0.1 * s, pz, s, s, s, '#6a4a30');
-          pines.put(px, 0.45 * s, pz, s, s, s, hs < 0.5 ? '#2f5d3a' : '#35663f');
-          pines.put(px, 0.6 * s, pz, 0.62 * s, 0.4 * s, 0.62 * s, '#f4f8fb');
-          continue;
-        }
-        trunks.put(px, 0.1 * s, pz, s, s, s, '#7a5634');
-        if (!park && hs < 0.35) {
-          pines.put(px, 0.2 * s + 0.25 * s, pz, s, s, s, hs < 0.17 ? '#2f6b3a' : '#3b7a44');
         } else {
-          col.setHSL(0.26 + (hx - 0.5) * 0.08, 0.5, 0.32 + hz * 0.1);
-          crowns.put(px, 0.2 * s + 0.16 * s, pz, s, s * 1.1, s, col.getHex(), hx * 6);
+          const g = st.ground[t];
+          const o = st.owner[t] >= 0 ? B[st.owner[t]] : null;
+          if (rl >= 2) col.set('#cfcbc3');
+          else if (g === G_FIELD && st.crop[t] === PASTURE) col.setHSL(0.25, 0.55, 0.56 + h * 0.03);
+          else if (g === G_FIELD && st.crop[t] === ORCHARD) col.setHSL(0.24, 0.45, 0.44 + h * 0.03);
+          else if (g === G_FIELD) col.set(biome === 'snow' ? (h < 0.5 ? '#e4ded3' : '#ded8cc') : h < 0.5 ? '#a47a4c' : '#9c7347');
+          else if (g === G_PARK) { if (biome === 'snow') col.setHSL(0.58, 0.18, 0.86 + h * 0.03); else col.setHSL(0.27, 0.5, 0.5 + h * 0.04); }
+          else if (g === G_PLAZA || (o && (PAVED_LOT.has(o.kind) || (o.kind === 'house' && (o.floors >= 3 || o.comm))))) col.set(h < 0.5 ? '#d8d1c3' : '#d3ccbd');
+          else if (o && INDUSTRIAL_LOT.has(o.kind)) col.set(h < 0.5 ? '#b8b3a8' : '#b3aea3');
+          else landCol(x, y, t, h);
+          tiles.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex());
+        }
+
+        if (rl) {
+          const wet = st.water[t];
+          const y0 = wet ? 0.12 : 0.012;
+          const nE = at(x + 1, y), nW = at(x - 1, y), nS = at(x, y + 1), nN = at(x, y - 1);
+          const horiz = (nE || nW) && !nN && !nS, vert = (nN || nS) && !nE && !nW;
+          const farm = rl === 1 && nearField(st, x, y);
+          const cobble = rl === 2 && Math.hypot(x + 0.5 - HALF, y + 0.5 - HALF) <= OLD_TOWN_R;
+          const c = farm ? GRAVEL : cobble ? COBBLE : ROAD_COL[rl];
+          const wRoad = ROAD_W[rl];
+          roads.put(wx, y0, wz, wRoad, 0.024, wRoad, c);
+          const arm = (1 - wRoad) / 2;
+          const off = wRoad / 2 + arm / 2;
+          if (nE) roads.put(wx + off, y0, wz, arm, 0.024, wRoad, c);
+          if (nW) roads.put(wx - off, y0, wz, arm, 0.024, wRoad, c);
+          if (nS) roads.put(wx, y0, wz + off, wRoad, 0.024, arm, c);
+          if (nN) roads.put(wx, y0, wz - off, wRoad, 0.024, arm, c);
+          const straight = horiz || vert;
+          // Pieces in road coordinates: `al` along the road, `ac` across it.
+          const piece = (w, al, ac, py, lAl, hgt, lAc, color) => {
+            if (horiz) w.put(wx + al, py, wz + ac, lAl, hgt, lAc, color);
+            else w.put(wx + ac, py, wz + al, lAc, hgt, lAl, color);
+          };
+          const top = y0 + 0.015;
+          if (straight) {
+            if (farm) piece(marks, 0, 0, top, 1, 0.01, 0.06, '#8fb35a');                 // grass between the ruts
+            else if (cobble) for (const p of [-0.3, 0, 0.3]) piece(marks, p, 0, top - 0.003, 0.012, 0.006, wRoad * 0.96, '#93816a');
+            else if (rl === 2 || rl === 3) piece(marks, 0, 0, top, 0.32, 0.01, 0.05, rl === 3 ? '#f0c75a' : '#f2f2ee');
+            else if (rl >= 4) for (const s of [-1, 1]) piece(marks, 0, s * 0.25, top, 0.32, 0.01, 0.04, '#f2f2ee');
+          }
+          if (wet) {
+            const al = horiz || (!vert && (nE || nW));
+            const deck = rl >= 4 ? 1 : 0.8, rx = al ? 0 : deck / 2 - 0.02, rz = al ? deck / 2 - 0.02 : 0;
+            bridges.put(wx, 0.05, wz, al ? 1 : deck, 0.1, al ? deck : 1, '#9a8f84');
+            bridges.put(wx + rx, 0.17, wz + rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
+            bridges.put(wx - rx, 0.17, wz - rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
+          }
+          if (straight && !wet && !(st.rail && st.rail[t]) && !(st.highway && st.highway[t])) {
+            const k = horiz ? x : y;                       // position along the road
+            if (rl === 4) {                                 // boulevard: planted median with trees
+              piece(props, 0, 0, top + 0.01, 1, 0.03, 0.12, '#7fae4f');
+              trunks.put(wx, 0.07, wz, 0.7, 0.7, 0.7, '#7a5634');
+              crowns.put(wx, 0.22, wz, 0.75, 0.85, 0.75, k % 2 ? '#4f8f3e' : '#5a9a44', k);
+            } else if (rl >= 2) {                           // streets: lamps, trees, bus stops
+              const side = (k >> 1) % 2 ? 1 : -1;
+              const walk = (wRoad / 2 + 0.5) / 2;           // middle of the sidewalk
+              if (st.pop >= 3000 && hash01(x, y, 71) < 1 / 28) {
+                const s = hash01(x, y, 73) < 0.5 ? 1 : -1, b = s * walk;
+                piece(props, 0, b, top + 0.2, 0.32, 0.02, 0.13, '#2f6db5');               // roof
+                piece(props, 0, b + s * 0.05, top + 0.1, 0.3, 0.17, 0.012, '#bfe0ef');    // glass back
+                for (const p of [-0.15, 0.15]) piece(props, p, b - s * 0.05, top + 0.1, 0.015, 0.19, 0.015, '#5d6b78');
+                piece(props, 0, b + s * 0.02, top + 0.05, 0.2, 0.02, 0.04, '#8a6a48');     // bench
+                piece(props, 0.24, b - s * 0.04, top + 0.13, 0.012, 0.26, 0.012, '#5d6b78'); // sign pole
+                piece(props, 0.24, b - s * 0.04, top + 0.27, 0.07, 0.06, 0.012, '#2f6db5');
+              } else {
+                if (k % 2 === 0) {                          // street lamp
+                  piece(props, 0, side * walk, top + 0.16, 0.022, 0.32, 0.022, '#3d434a');
+                  piece(props, 0, side * (walk - 0.04), top + 0.32, 0.02, 0.015, 0.1, '#3d434a');
+                  piece(props, 0, side * (walk - 0.08), top + 0.305, 0.05, 0.025, 0.05, '#fff1b8');
+                }
+                const tree = rl === 3 ? k % 2 === 1 : st.pop >= 2000 && k % 2 === 1 && hash01(x, y, 77) < 0.25;
+                if (tree) for (const s of rl === 3 ? [-1, 1] : [hash01(x, y, 79) < 0.5 ? 1 : -1]) {
+                  const px = horiz ? wx : wx + s * walk, pz = horiz ? wz + s * walk : wz;
+                  trunks.put(px, 0.07, pz, 0.7, 0.7, 0.7, '#7a5634');
+                  crowns.put(px, 0.22, pz, 0.7, 0.8, 0.7, (x + y) % 3 ? '#4f8f3e' : '#5f9a3a', x + y);
+                }
+              }
+            }
+            // Street life, standing still: cars, buses and motorcycles in the lanes,
+            // people on the sidewalks. Busier on bigger roads; not one per inhabitant.
+            const busy = rl === 1 ? 0.05 : rl === 2 ? 0.2 : 0.32;
+            if (hash01(x, y, 301) < busy) {
+              const lane = hash01(x, y, 302) < 0.5 ? 1 : -1, ac = lane * wRoad * 0.24, kind = hash01(x, y, 304);
+              const al = (hash01(x, y, 303) - 0.5) * 0.45;
+              if (rl >= 2 && kind < 0.08) {                                                 // bus
+                piece(props, al * 0.3, ac, top + 0.07, 0.5, 0.13, 0.14, pick3(BUS_COLS, x + y));
+                piece(props, al * 0.3, ac, top + 0.095, 0.505, 0.035, 0.144, '#2b3440');
+                piece(props, al * 0.3, ac, top + 0.137, 0.46, 0.006, 0.12, '#f2f2ee');
+              } else if (kind < 0.22) {                                                     // motorcycle and rider
+                piece(props, al, ac, top + 0.018, 0.08, 0.025, 0.018, '#2b2b2b');
+                piece(props, al, ac, top + 0.045, 0.02, 0.03, 0.026, pick3(SHIRTS, x * 3 + y));
+                piece(props, al, ac, top + 0.07, 0.019, 0.019, 0.019, pick3(BRIGHT_HELMET, x + y * 5));
+              } else {                                                                      // car
+                piece(props, al, ac, top + 0.0275, 0.24, 0.055, 0.13, pick3(CAR_COLS, x * 5 + y));  // the standard car
+                piece(props, al, ac, top + 0.0775, 0.12, 0.045, 0.11, '#2b3440');
+              }
+            }
+            if (rl >= 2) {
+              const walk = (wRoad / 2 + 0.5) / 2, n = hash01(x, y, 305) < (rl >= 3 ? 0.45 : 0.25) ? 1 + (hash01(x, y, 306) < 0.4) : 0;
+              for (let i = 0; i < n; i++) {
+                const sd = hash01(x, y, 307 + i) < 0.5 ? 1 : -1;
+                personAt((a, c, py, lA, h, lC, col) => piece(props, a, c, py, lA, h, lC, col),
+                  (hash01(x, y, 309 + i) - 0.5) * 0.8, sd * walk + (hash01(x, y, 311 + i) - 0.5) * 0.08, top - 0.012, x * 7 + y * 3 + i);
+              }
+            }
+          }
+        }
+
+        if (st.rail && st.rail[t]) {
+          const wet = st.water[t], lift = wet ? 0.1 : 0;
+          if (wet) {
+            rpiece(wx, 0.07, wz, 1, 0.06, 0.56, '#8a8f95');
+            rpiece(wx, 0.16, wz, 1, 0.14, 0.04, '#6e7780', 0.28);
+            rpiece(wx, 0.16, wz, 1, 0.14, 0.04, '#6e7780', -0.28);
+          } else if (!rl) {
+            rpiece(wx, 0.018, wz, 1, 0.036, 0.5, '#a49c90');
+          }
+          for (const p of [-0.33, 0, 0.33]) along(wx, 0.045 + lift, wz, p, 0.08, 0.025, 0.42, '#6b4f3a');
+          rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', 0.12);
+          rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', -0.12);
+        }
+
+        const crop = st.crop[t];
+        if (!st.water[t] && st.ground[t] === G_FIELD && crop === ORCHARD) {
+          for (let k = 0; k < 4; k++) {
+            const px = wx + (k % 2 ? 0.22 : -0.22), pz = wz + (k < 2 ? 0.22 : -0.22);
+            trunks.put(px, 0.06, pz, 0.6, 0.6, 0.6, '#7a5634');
+            crowns.put(px, 0.2, pz, 0.6, 0.6, 0.6, (x + y + k) % 3 ? '#5f9a3a' : '#6aa43f', k);
+            crops.put(px + 0.05, 0.22, pz + 0.08, 0.04, 0.04, 0.04, crop % 2 ? '#d8433a' : '#e9a23b');
+          }
+        } else if (!st.water[t] && st.ground[t] === G_FIELD && crop === PASTURE) {
+          const cows = hash01(x, y, 97) < 0.5 ? 1 : 2;
+          for (let k = 0; k < cows; k++) {
+            const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
+            const r = hash01(x, y, 47 + k) * Math.PI * 2, c = Math.cos(r), sn = Math.sin(r);
+            crops.put(px, 0.035, pz, 0.12, 0.07, 0.05, '#3b332c', r);                               // legs
+            crops.put(px, 0.1, pz, 0.2, 0.08, 0.1, k ? '#f3efe6' : '#8a5a3a', r);                   // body
+            crops.put(px + c * 0.12, 0.12, pz - sn * 0.12, 0.06, 0.06, 0.06, '#2f2a25', r);        // head
+          }
+          if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
+        } else if (!st.water[t] && st.ground[t] === G_FIELD) {
+          const alongX = hash01(st.crop[t], Math.floor(x / 3), Math.floor(y / 3)) < 0.5;
+          const cc = biome === 'snow' ? '#f2f5f8' : CROP_COL[crop % 4];
+          for (let k = 0; k < 4; k++) {
+            const o = -0.33 + k * 0.22;
+            crops.put(wx + (alongX ? 0 : o), 0.04, wz + (alongX ? o : 0), alongX ? 0.86 : 0.1, 0.08, alongX ? 0.1 : 0.86, cc);
+          }
+        }
+
+        const nt = st.trees[t];
+        for (let k = 0; k < nt; k++) {
+          const hx = hash01(x, y, 31 + k), hz = hash01(x, y, 57 + k), hs = hash01(x, y, 83 + k);
+          const px = wx + (nt === 1 ? (hx - 0.5) * 0.4 : (hx - 0.5) * 0.75);
+          const pz = wz + (nt === 1 ? (hz - 0.5) * 0.4 : (hz - 0.5) * 0.75);
+          const s = 0.8 + hs * 0.6;
+          const park = st.ground[t] === G_PARK;
+          if (biome === 'desert' && !oasis[t] && !park) { if (k === 0 && hs < 0.55) cactus(px, pz, s); continue; }
+          if ((biome === 'desert' && hs < 0.6) || (biome === 'beach' && (st.beach[t] || hs < 0.3))) { palm(px, pz, s, hs); continue; }
+          if (biome === 'snow') {
+            trunks.put(px, 0.1 * s, pz, s, s, s, '#6a4a30');
+            pines.put(px, 0.45 * s, pz, s, s, s, hs < 0.5 ? '#2f5d3a' : '#35663f');
+            pines.put(px, 0.6 * s, pz, 0.62 * s, 0.4 * s, 0.62 * s, '#f4f8fb');
+            continue;
+          }
+          trunks.put(px, 0.1 * s, pz, s, s, s, '#7a5634');
+          if (!park && hs < 0.35) {
+            pines.put(px, 0.2 * s + 0.25 * s, pz, s, s, s, hs < 0.17 ? '#2f6b3a' : '#3b7a44');
+          } else {
+            col.setHSL(0.26 + (hx - 0.5) * 0.08, 0.5, 0.32 + hz * 0.1);
+            crowns.put(px, 0.2 * s + 0.16 * s, pz, s, s * 1.1, s, col.getHex(), hx * 6);
+          }
+        }
+        const free = !st.water[t] && !rl && !nt;
+        if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
+          const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
+          const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);
+          props.put(px, 0.13, pz, 0.014, 0.26, 0.014, '#e8e8e8');                              // umbrella
+          pines.put(px, 0.29, pz, 1.45, 0.16, 1.45, c);
+          props.put(px + Math.cos(r) * 0.14, 0.004, pz - Math.sin(r) * 0.14, 0.2, 0.006, 0.1, pick3(['#e2574c', '#3a78c2', '#f2c43d', '#9b6fd1'], x + y * 3), r); // towel
+          if (hash01(x, y, 212) < 0.5) {                                                    // someone on the beach
+            const qx = px + Math.cos(r + 1.5) * 0.16, qz = pz - Math.sin(r + 1.5) * 0.16;
+            if (hash01(x, y, 213) < 0.5) personAt((a, c, py, lA, h, lC, col) => props.put(qx + a, py, qz + c, lA, h, lC, col), 0, 0, 0, x + y * 11);
+            else { props.put(qx, 0.01, qz, 0.026, 0.016, 0.075, pick3(SHIRTS, x + y), r); props.put(qx + Math.sin(r) * 0.045, 0.012, qz + Math.cos(r) * 0.045, 0.017, 0.017, 0.017, pick3(SKIN, x * 3 + y), r); } // sunbathing
+          }
+          if (hash01(x, y, 211) < 0.6) props.put(px - Math.cos(r) * 0.12, 0.04, pz + Math.sin(r) * 0.12, 0.18, 0.014, 0.08, '#f4f4f4', r, 0, 0.3); // deck chair
         }
       }
-      const free = !st.water[t] && !rl && !nt;
-      if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
-        const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
-        const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);
-        props.put(px, 0.13, pz, 0.014, 0.26, 0.014, '#e8e8e8');                              // umbrella
-        pines.put(px, 0.29, pz, 1.45, 0.16, 1.45, c);
-        props.put(px + Math.cos(r) * 0.14, 0.004, pz - Math.sin(r) * 0.14, 0.2, 0.006, 0.1, pick3(['#e2574c', '#3a78c2', '#f2c43d', '#9b6fd1'], x + y * 3), r); // towel
-        if (hash01(x, y, 212) < 0.5) {                                                    // someone on the beach
-          const qx = px + Math.cos(r + 1.5) * 0.16, qz = pz - Math.sin(r + 1.5) * 0.16;
-          if (hash01(x, y, 213) < 0.5) personAt((a, c, py, lA, h, lC, col) => props.put(qx + a, py, qz + c, lA, h, lC, col), 0, 0, 0, x + y * 11);
-          else { props.put(qx, 0.01, qz, 0.026, 0.016, 0.075, pick3(SHIRTS, x + y), r); props.put(qx + Math.sin(r) * 0.045, 0.012, qz + Math.cos(r) * 0.045, 0.017, 0.017, 0.017, pick3(SKIN, x * 3 + y), r); } // sunbathing
-        }
-        if (hash01(x, y, 211) < 0.6) props.put(px - Math.cos(r) * 0.12, 0.04, pz + Math.sin(r) * 0.12, 0.18, 0.014, 0.08, '#f4f4f4', r, 0, 0.3); // deck chair
-      }
+      this.groundCache[ci] = Object.fromEntries(GROUND_LAYERS.map((k) => [k, { m: Float32Array.from(w[k].mats), c: Float32Array.from(w[k].cols) }]));
     }
+    const whole = fresh();
+    use(whole);
     // Riverside houses: some have a wooden deck over the water, a few a rowing boat.
     for (const b of B) {
       if (b.kind !== 'house' || b.w !== 1 || b.h !== 1) continue;
@@ -690,10 +705,48 @@ export class CityView {
       }
     }
     if (st.highway && st.hwLine !== undefined) this.drawHighway(st, props, trunks);
-    Object.assign(this, {
-      tiles: tiles.done(), water: water.done(), shores: shores.done(), roads: roads.done(), marks: marks.done(), bridges: bridges.done(),
-      rails: rails.done(), props: props.done(), crops: crops.done(), crowns: crowns.done(), pines: pines.done(), trunks: trunks.done(),
-    });
+    for (const k of GROUND_LAYERS) {                    // all pieces into the instanced meshes
+      let nm = whole[k].mats.length, nc = whole[k].cols.length;
+      for (const c of this.groundCache) if (c) { nm += c[k].m.length; nc += c[k].c.length; }
+      const out = new Writer(this[k]);
+      out.mats = new Float32Array(nm);
+      out.cols = new Float32Array(nc);
+      let om = 0, oc = 0;
+      for (const c of this.groundCache) if (c) { out.mats.set(c[k].m, om); om += c[k].m.length; out.cols.set(c[k].c, oc); oc += c[k].c.length; }
+      out.mats.set(whole[k].mats, om);
+      out.cols.set(whole[k].cols, oc);
+      this[k] = out.done();
+    }
+  }
+
+  // Which ground chunks to redraw: those within two tiles (roads, shores and fields
+  // look at their neighbours) of a tile whose look changed since the last sync.
+  // Everything, for a new city or when the street furniture thresholds are crossed.
+  groundDirty(st) {
+    const B = st.buildings, sig = new Int32Array(N * N);
+    for (let t = 0; t < N * N; t++) {
+      const o = st.owner[t], b = o >= 0 ? B[o] : null;
+      const lot = !b ? 0 : PAVED_LOT.has(b.kind) || (b.kind === 'house' && (b.floors >= 3 || b.comm)) ? 1 : INDUSTRIAL_LOT.has(b.kind) ? 2 : 3;
+      sig[t] = st.road[t] | (st.ground[t] << 4) | (st.crop[t] << 8) | (st.trees[t] << 12) | (lot << 16) |
+        ((st.highway && st.highway[t] ? 1 : 0) << 18) | ((st.rail && st.rail[t] ? 1 : 0) << 19) | ((st.beach && st.beach[t] ? 1 : 0) << 20);
+    }
+    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}`, prev = this.groundSig;
+    this.groundSig = sig;
+    if (!prev || this.groundKey !== key || this.groundWater !== st.water) {
+      this.groundKey = key;
+      this.groundWater = st.water;
+      this.groundCache = new Array(NGC * NGC).fill(null);
+      return [...Array(NGC * NGC).keys()];
+    }
+    const dirty = new Set();
+    for (let t = 0; t < N * N; t++) {
+      if (sig[t] === prev[t]) continue;
+      const x = t % N, y = (t - x) / N;
+      const cy0 = Math.floor(Math.max(0, y - 2) / GC), cy1 = Math.floor(Math.min(N - 1, y + 2) / GC);
+      const cx0 = Math.floor(Math.max(0, x - 2) / GC), cx1 = Math.floor(Math.min(N - 1, x + 2) / GC);
+      for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) dirty.add(cx + cy * NGC);
+    }
+    return [...dirty];
   }
 
   // Highway: two lanes on a two-tile corridor. It rises on ramps to bridge the
@@ -793,7 +846,10 @@ export class CityView {
     const animate = changes.length + removed.length <= MAX_ANIMATED && this.keys.size > 0;
     for (const { b, prev } of changes) {
       this.keys.set(b.id, modelKey(b));
-      this.shown.set(b.id, { ...b });
+      const was = this.shown.get(b.id), copy = { ...b };
+      if (was) this.byChunk[this.chunkOf(was)].delete(b.id);
+      this.shown.set(b.id, copy);
+      this.byChunk[this.chunkOf(copy)].set(b.id, copy);
       this.dirty.add(this.chunkOf(b));
       this.stopAnim(b.id);
       if (animate) {
@@ -806,6 +862,7 @@ export class CityView {
     for (const old of removed) {
       this.keys.delete(old.id);
       this.shown.delete(old.id);
+      this.byChunk[this.chunkOf(old)].delete(old.id);
       this.dirty.add(this.chunkOf(old));
       this.stopAnim(old.id);
       if (animate) {
@@ -828,19 +885,38 @@ export class CityView {
     const group = this.chunks[ci];
     for (const m of group.children) m.geometry.dispose();
     group.clear();
-    const parts = { plain: [], wall: [], glass: [] };
-    const obj = new THREE.Object3D();
-    for (const b of this.shown.values()) {
-      if (this.chunkOf(b) !== ci || this.anims.has(b.id)) continue;
+    // Copy each building's cached model straight into one buffer per material,
+    // moved to its lot and turned by a quarter turn (b.rot), as placeMatrix does.
+    const parts = { plain: [], wall: [], glass: [] }, count = { plain: 0, wall: 0, glass: 0 };
+    for (const b of this.byChunk[ci].values()) {
+      if (this.anims.has(b.id)) continue;
       const m = getModel(b);
-      this.placeMatrix(b, obj);
-      obj.updateMatrix();
-      for (const k of Object.keys(parts)) if (m[k]) parts[k].push(m[k].clone().applyMatrix4(obj.matrix));
+      for (const k in parts) if (m[k]) { parts[k].push(m[k], b); count[k] += m[k].attributes.position.count; }
     }
-    for (const k of Object.keys(parts)) {
-      if (!parts[k].length) continue;
-      const geo = mergeGeometries(parts[k]);
-      parts[k].forEach((g) => g.dispose());
+    for (const k in parts) {
+      const n = count[k];
+      if (!n) continue;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      let o = 0;
+      for (let i = 0; i < parts[k].length; i += 2) {
+        const g = parts[k][i], b = parts[k][i + 1], A = g.attributes, c = A.position.count;
+        const p = A.position.array, q = A.normal.array, r = ((b.rot % 4) + 4) % 4;
+        const cs = COS4[r], sn = SIN4[r], cx = b.x + b.w / 2 - HALF, cz = b.y + b.h / 2 - HALF;
+        for (let v = 0, j = 0, J = o * 3; v < c; v++, j += 3, J += 3) {
+          const x = p[j], z = p[j + 2], nx = q[j], nz = q[j + 2];
+          pos[J] = x * cs + z * sn + cx; pos[J + 1] = p[j + 1]; pos[J + 2] = z * cs - x * sn + cz;
+          nor[J] = nx * cs + nz * sn; nor[J + 1] = q[j + 1]; nor[J + 2] = nz * cs - nx * sn;
+        }
+        col.set(A.color.array, o * 3);
+        uv.set(A.uv.array, o * 2);
+        o += c;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, this.mats[k]);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
@@ -855,6 +931,23 @@ export class CityView {
     this.ready = true;
     this.sceneChanged = true;
     this.frame(performance.now());
+  }
+
+  // Rebuilds changed chunks, nearest the view first, for at most CHUNK_BUDGET ms a
+  // frame once the city is on screen, so dragging the slider stays smooth; the
+  // rest follow in the next frames. Before the first draw everything is built.
+  rebuildDirty() {
+    if (!this.dirty.size) return;
+    if (!this.ready) { for (const ci of this.dirty) this.rebuildChunk(ci); this.dirty.clear(); return; }
+    const tx = this.target.x + HALF, tz = this.target.z + HALF;
+    const far = (ci) => Math.hypot(((ci % NC) + 0.5) * CHUNK - tx, (Math.floor(ci / NC) + 0.5) * CHUNK - tz);
+    const order = [...this.dirty].sort((a, b) => far(a) - far(b));
+    const t0 = performance.now();
+    for (const ci of order) {
+      this.rebuildChunk(ci);
+      this.dirty.delete(ci);
+      if (performance.now() - t0 > CHUNK_BUDGET) break;
+    }
   }
 
   // Draws only when something changed; an idle city costs nothing.
@@ -876,8 +969,7 @@ export class CityView {
         if (!a.remove) this.dirty.add(this.chunkOf(this.shown.get(id) || { x: 0, y: 0 }));
       }
     }
-    for (const ci of this.dirty) this.rebuildChunk(ci);
-    this.dirty.clear();
+    this.rebuildDirty();
     if (!this.ready) return;
     const cameraMoving = this.yaw !== this.yawTo || this.zoom !== this.camera.zoom;
     if (!this.sceneChanged && !this.needsRender && !cameraMoving) return;
