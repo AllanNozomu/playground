@@ -120,6 +120,7 @@ export const SPECIALS = [
   { kind: 'circus',        at: 10000,  w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'club',          at: 20000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
   { kind: 'karttrack',     at: 50000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  { kind: 'bigstadium',    at: 150000, w: 7, h: 3, place: 'edge', big: true, rotatable: true, faceRoad: true },
   { kind: 'circuit',       at: 250000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   // Sports fields: common, so not in the landmarks list.

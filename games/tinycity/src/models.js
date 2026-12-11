@@ -818,6 +818,71 @@ function stadium(B) {
   }
 }
 
+// Grand stadium on 7x3 tiles: an oval bowl with four tiers of stands, a ring
+// roof, a striped pitch in a running track, floodlights, a big screen and
+// gates on the street side (+z); a plaza at one end and parking at the other.
+function bigstadium(B, b) {
+  const v = b.v;
+  const ring = (rx, rz, n, fn) => {
+    for (let i = 0; i < n; i++) {
+      const a1 = (i / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2;
+      const x1 = Math.cos(a1) * rx, z1 = Math.sin(a1) * rz, x2 = Math.cos(a2) * rx, z2 = Math.sin(a2) * rz;
+      fn((x1 + x2) / 2, (z1 + z2) / 2, Math.hypot(x2 - x1, z2 - z1) + 0.02, Math.atan2(-(z2 - z1), x2 - x1), i);
+    }
+  };
+  B.box('plain', 3.0, 0.014, 1.6, 0, 0, 0, '#b8573f');                            // floor of the bowl
+  ring(1.38, 0.66, 40, (x, z, len, rot) => B.box('plain', len, 0.016, 0.12, x, 0, z, '#c4543f', { rot })); // track
+  B.box('plain', 1.8, 0.02, 0.9, 0, 0, 0, '#4fa24a');                             // pitch, mown in stripes
+  for (let k = 0; k < 6; k++) B.box('plain', 0.15, 0.022, 0.9, -0.75 + k * 0.3, 0, 0, '#5bb055');
+  B.box('plain', 0.015, 0.026, 0.9, 0, 0, 0, '#f4f4f4');
+  for (const s of [-1, 1]) {
+    B.box('plain', 1.8, 0.026, 0.015, 0, 0, s * 0.44, '#f4f4f4');
+    B.box('plain', 0.015, 0.026, 0.9, s * 0.89, 0, 0, '#f4f4f4');
+    B.box('plain', 0.2, 0.026, 0.015, s * 0.8, 0, 0.17, '#f4f4f4');
+    B.box('plain', 0.2, 0.026, 0.015, s * 0.8, 0, -0.17, '#f4f4f4');
+    B.box('plain', 0.015, 0.026, 0.35, s * 0.7, 0, 0, '#f4f4f4');
+    B.box('plain', 0.03, 0.08, 0.16, s * 0.91, 0, 0, '#f4f4f4');                  // goals
+  }
+  B.cyl(0.12, 0.12, 0.024, 0, 0, 0, '#f4f4f4', 16);
+  B.cyl(0.11, 0.11, 0.026, 0, 0, 0, '#4fa24a', 16);
+  // Four tiers of stands, each higher than the one inside it, with the crowd.
+  const seat = pick(['#c22f2f', '#2f6db5', '#2e8b57', '#e0a52a'], v);
+  for (let k = 0; k < 4; k++) {
+    const rx = 1.5 + k * 0.18, rz = 0.8 + k * 0.18, h = 0.1 + k * 0.12;
+    ring(rx, rz, 44, (x, z, len, rot, i) => {
+      B.box('plain', len, h, 0.2, x, 0, z, k % 2 ? '#d5d9de' : seat, { rot });
+      if (k > 0 && (i + k) % 2 === 0) B.box('plain', len * 0.6, 0.03, 0.06, x, h, z, pick(BRIGHT, v + i + k * 7, 1), { rot });
+    });
+  }
+  // Outer facade with gates on the street side, and the ring roof over the top tiers.
+  ring(2.16, 1.46, 48, (x, z, len, rot, i) => {
+    B.box('plain', len, 0.66, 0.04, x, 0, z, '#e8e6e1', { rot });
+    if (z > 1.2 && i % 4 === 0) B.box('plain', 0.14, 0.24, 0.045, x, 0, z + 0.005, '#2b3440', { rot });
+  });
+  ring(1.94, 1.24, 48, (x, z, len, rot) => B.box('plain', len, 0.03, 0.48, x, 0.72, z, '#f4f6f8', { rot }));
+  ring(2.16, 1.46, 48, (x, z, len, rot, i) => { if (i % 3 === 0) B.beam(x, 0.66, z, x * 0.82, 0.74, z * 0.78, 0.012, '#9aa3ab'); });
+  // Floodlights and the big screen.
+  for (const [x, z] of [[-1.75, -1.25], [1.75, -1.25], [-1.75, 1.25], [1.75, 1.25]]) {
+    B.cyl(0.03, 0.045, 1.5, x, 0, z, '#8c939a', 6);
+    B.box('plain', 0.26, 0.16, 0.05, x, 1.48, z, '#fff7c2', { rot: Math.atan2(x, z) });
+  }
+  B.box('plain', 0.05, 0.3, 0.6, -2.0, 0.66, 0, '#1b2128');
+  B.box('plain', 0.052, 0.24, 0.52, -1.98, 0.69, 0, '#3a78c2');
+  // Plaza with a statue and flags at the left end.
+  B.box('plain', 1.25, 0.014, 2.8, -2.85, 0, 0, '#d8d1c3');
+  B.box('plain', 0.22, 0.2, 0.22, -2.95, 0, 0, '#bdb5a6');
+  B.cyl(0.03, 0.05, 0.24, -2.95, 0.2, 0, '#8a7a5a', 6);
+  B.sphere(0.05, -2.95, 0.48, 0, '#8a7a5a');
+  for (let k = 0; k < 5; k++) {
+    const z = -1.0 + k * 0.5;
+    B.cyl(0.01, 0.01, 0.55, -3.35, 0, z, '#9aa3ab', 4);
+    B.box('plain', 0.005, 0.08, 0.13, -3.35, 0.45, z + 0.07, pick(BRIGHT, v + k, 3));
+  }
+  // Parking at the right end.
+  carPark(B, 2.85, -0.7, 1.2, 1.2, v);
+  carPark(B, 2.85, 0.7, 1.2, 1.2, v + 5);
+}
+
 function tvtower(B) {
   B.box('plain', 0.6, 0.2, 0.6, 0, 0, 0, '#b7bcc2');
   B.cyl(0.07, 0.14, 6.5, 0, 0.2, 0, '#e8e6e1', 10);
@@ -2633,7 +2698,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, club, forestpark, lakepark, circus,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, circus,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
