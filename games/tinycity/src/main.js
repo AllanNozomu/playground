@@ -22,7 +22,7 @@ const LANDMARK_NAMES = {
   bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
-  parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral',
+  parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse',
 };
 const TOWNHALL_NAMES = ['Town hall', 'Town hall', 'City hall', 'Town hall palace']; // by size
 const landmarkName = (b) => b.kind === 'townhall' ? TOWNHALL_NAMES[b.w]

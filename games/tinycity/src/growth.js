@@ -782,8 +782,8 @@ export class City {
 
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
-// small parks, playgrounds, parking lots, stores, plazas) are left out of the list and the count.
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza']);
+// small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

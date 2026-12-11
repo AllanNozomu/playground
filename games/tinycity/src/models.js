@@ -1285,20 +1285,20 @@ function market(B, b) {
 }
 
 function lighthouse(B, b) {
-  const x0 = -0.06, z0 = -0.06;
+  const x0 = -0.06, z0 = -0.06, n = 7, top = 0.08 + n * 0.2;                    // seven red and white bands
   B.box('plain', 0.66, 0.08, 0.66, 0, 0, 0, '#9a948a');                         // rock base
-  for (let i = 0; i < 5; i++) {
-    const rb = 0.17 - i * 0.013;
-    B.cyl(rb - 0.013, rb, 0.2, x0, 0.08 + i * 0.2, z0, i % 2 ? '#f4f1ea' : '#d9433a', 12);
+  for (let i = 0; i < n; i++) {
+    const rb = 0.18 - i * 0.012;
+    B.cyl(rb - 0.012, rb, 0.2, x0, 0.08 + i * 0.2, z0, i % 2 ? '#f4f1ea' : '#d9433a', 12);
   }
-  B.cyl(0.17, 0.17, 0.03, x0, 1.08, z0, '#3a3f45', 12);                         // gallery
+  B.cyl(0.15, 0.15, 0.03, x0, top, z0, '#3a3f45', 12);                          // gallery
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    B.cyl(0.006, 0.006, 0.07, x0 + Math.cos(a) * 0.16, 1.11, z0 + Math.sin(a) * 0.16, '#3a3f45', 4);
+    B.cyl(0.006, 0.006, 0.07, x0 + Math.cos(a) * 0.14, top + 0.03, z0 + Math.sin(a) * 0.14, '#3a3f45', 4);
   }
-  B.cyl(0.085, 0.085, 0.14, x0, 1.11, z0, '#ffe08a', 10);                       // lantern
-  B.pyramid(0.12, 0.12, x0, 1.25, z0, '#d9433a', 10);
-  B.sphere(0.022, x0, 1.39, z0, '#3a3f45');
+  B.cyl(0.08, 0.08, 0.14, x0, top + 0.03, z0, '#ffe08a', 10);                   // lantern
+  B.pyramid(0.11, 0.12, x0, top + 0.17, z0, '#d9433a', 10);
+  B.sphere(0.022, x0, top + 0.31, z0, '#3a3f45');
   B.box('wall', 0.2, 0.17, 0.18, 0.2, 0.08, 0.22, '#f4f1ea', { cell: 0.2, floorH: 0.17 }); // keeper's house
   B.gable(0.24, 0.09, 0.22, 0.2, 0.25, 0.22, '#5a4a45');
 }
@@ -1660,6 +1660,222 @@ function cathedral(B, b) {
   B.turn = 0;
 }
 
+// Zoo on 3x3 tiles: paths round enclosures for elephants, giraffes and lions,
+// a penguin pool, a monkey island, an aviary dome and a gate with a kiosk.
+function zoo(B, b) {
+  const v = b.v, path = '#e4d6b0', fence = '#8a6a48';
+  B.box('plain', 2.9, 0.012, 0.22, 0, 0, 0.1, path);                              // main paths
+  B.box('plain', 0.22, 0.012, 2.9, 0, 0, 0, path);
+  const pen = (x, z, w, d, ground) => {                                          // fenced enclosure
+    B.box('plain', w, 0.015, d, x, 0, z, ground);
+    for (const s of [-1, 1]) {
+      B.box('plain', w, 0.06, 0.015, x, 0, z + s * d / 2, fence);
+      B.box('plain', 0.015, 0.06, d, x + s * w / 2, 0, z, fence);
+    }
+  };
+  const animal = (x, z, len, hgt, col, rot = 0) => {                             // body on legs
+    B.box('plain', len, hgt * 0.5, len * 0.45, x, hgt * 0.45, z, col, { rot });
+    for (const s of [-1, 1]) for (const d of [-1, 1]) {
+      const c = Math.cos(rot), sn = Math.sin(rot), lx = s * len * 0.35, lz = d * len * 0.15;
+      B.box('plain', len * 0.1, hgt * 0.45, len * 0.1, x + lx * c + lz * sn, 0, z - lx * sn + lz * c, col);
+    }
+  };
+  // Elephants (back left).
+  pen(-0.8, -0.8, 1.15, 1.15, '#c9b48a');
+  B.cyl(0.18, 0.2, 0.03, -0.55, 0, -0.55, '#5aa6d6', 12);                          // bathing pool
+  for (const [x, z, s] of [[-1.0, -0.95, 1], [-0.7, -1.1, 0.75]]) {
+    animal(x, z, 0.26 * s, 0.24 * s, '#8f9196');
+    B.box('plain', 0.1 * s, 0.11 * s, 0.11 * s, x - 0.16 * s, 0.17 * s, z, '#8f9196');   // head
+    B.box('plain', 0.03 * s, 0.12 * s, 0.03 * s, x - 0.21 * s, 0.06 * s, z, '#8f9196');  // trunk
+  }
+  // Giraffes (back right) under a few acacias.
+  pen(0.8, -0.8, 1.15, 1.15, '#d8c48f');
+  for (const [x, z] of [[0.65, -0.95], [1.0, -0.7]]) {
+    animal(x, z, 0.16, 0.2, '#d9a441');
+    B.box('plain', 0.035, 0.24, 0.035, x - 0.06, 0.2, z, '#d9a441');                // neck
+    B.box('plain', 0.07, 0.04, 0.035, x - 0.08, 0.44, z, '#d9a441');                // head
+  }
+  for (const [x, z] of [[1.2, -1.2], [0.5, -0.5]]) {
+    B.cyl(0.015, 0.02, 0.28, x, 0, z, '#7a5634', 5);
+    B.cyl(0.16, 0.12, 0.04, x, 0.28, z, '#6a9a3a', 10);
+  }
+  // Lions (front left) on rocks.
+  pen(-0.8, 0.85, 1.15, 0.95, '#d6c08a');
+  B.box('plain', 0.3, 0.14, 0.24, -1.0, 0, 0.75, '#a39a8c');
+  B.box('plain', 0.2, 0.08, 0.18, -0.92, 0.14, 0.72, '#b3aa9c');
+  for (const [x, z, y] of [[-0.95, 0.73, 0.22], [-0.55, 1.0, 0]]) {
+    B.box('plain', 0.14, 0.06, 0.06, x, y + 0.03, z, '#c98e3a');
+    B.box('plain', 0.07, 0.07, 0.08, x - 0.08, y + 0.05, z, '#8a5a2a');              // mane
+  }
+  // Penguin pool and monkey island (front right).
+  B.box('plain', 0.62, 0.06, 0.5, 0.55, 0, 0.7, '#e8eef2');
+  B.box('plain', 0.54, 0.065, 0.42, 0.55, 0, 0.7, '#4fb6e0');
+  for (let k = 0; k < 4; k++) {
+    const x = 0.32 + k * 0.05, z = 0.48 + (k % 2) * 0.03;
+    B.box('plain', 0.03, 0.06, 0.03, x, 0.06, z, '#222');
+    B.box('plain', 0.031, 0.04, 0.012, x, 0.065, z + 0.015, '#f2f2ee');
+  }
+  B.cyl(0.32, 0.34, 0.03, 1.1, 0, 1.0, '#4f9fd0', 14);                             // moat
+  B.cyl(0.22, 0.24, 0.06, 1.1, 0, 1.0, '#8fbf62', 12);                             // island
+  B.cyl(0.02, 0.025, 0.3, 1.1, 0.06, 1.0, '#7a5634', 5);
+  B.sphere(0.12, 1.1, 0.4, 1.0, '#4f8f3e');
+  B.box('plain', 0.04, 0.05, 0.04, 1.0, 0.07, 0.95, '#6b4a33');                     // monkeys
+  B.box('plain', 0.04, 0.05, 0.04, 1.14, 0.3, 1.0, '#6b4a33');
+  // Aviary dome at the crossing.
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI;
+    for (let k = 0; k < 6; k++) {
+      const t1 = (k / 6) * Math.PI / 2, t2 = ((k + 1) / 6) * Math.PI / 2, r = 0.3;
+      B.beam(Math.cos(a) * Math.cos(t1) * r, Math.sin(t1) * r, Math.sin(a) * Math.cos(t1) * r,
+        Math.cos(a) * Math.cos(t2) * r, Math.sin(t2) * r, Math.sin(a) * Math.cos(t2) * r, 0.006, '#e8e8e8');
+      B.beam(-Math.cos(a) * Math.cos(t1) * r, Math.sin(t1) * r, -Math.sin(a) * Math.cos(t1) * r,
+        -Math.cos(a) * Math.cos(t2) * r, Math.sin(t2) * r, -Math.sin(a) * Math.cos(t2) * r, 0.006, '#e8e8e8');
+    }
+  }
+  B.cyl(0.04, 0.05, 0.16, 0, 0, 0, '#7a5634', 5);
+  B.sphere(0.12, 0, 0.18, 0, '#5f9a3a');
+  for (const [x, z, c] of [[0.1, 0.05, '#e2574c'], [-0.08, -0.06, '#3a78c2'], [0.02, 0.12, '#f2c43d']]) B.box('plain', 0.03, 0.02, 0.03, x, 0.24, z, c);
+  // Gate and kiosk at the front.
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.08, 0.38, 0.08, s * 0.2, 0, 1.4, '#8a6a48');
+    B.pyramid(0.07, 0.1, s * 0.2, 0.38, 1.4, '#3f7d3a');
+  }
+  B.box('plain', 0.5, 0.1, 0.04, 0, 0.3, 1.4, '#3f7d3a');
+  B.box('plain', 0.3, 0.04, 0.045, 0, 0.33, 1.4, '#f2c43d');
+  B.box('plain', 0.2, 0.16, 0.16, 0.5, 0, 1.3, '#f6f1e6');
+  B.pyramid(0.16, 0.12, 0.5, 0.16, 1.3, pick(BRIGHT, v, 3));
+}
+
+// Racecourse on 7x3 tiles: an oval dirt track with white rails round a grass
+// infield, horses with jockeys, a roofed grandstand along the home straight
+// (facing the street), a finish post, a scoreboard and stables.
+function racecourse(B, b) {
+  const v = b.v, dirt = '#b88a5a', rail = '#f4f4f4';
+  const R = 0.95, X = 2.2, W = 0.36;                                             // bend radius, straight half-length, track width
+  const loop = [];                                                               // centreline, anticlockwise
+  for (let i = 0; i <= 20; i++) { const a = -Math.PI / 2 + (i / 20) * Math.PI; loop.push([X + Math.cos(a) * R, Math.sin(a) * R]); }
+  for (let i = 0; i <= 20; i++) { const a = Math.PI / 2 + (i / 20) * Math.PI; loop.push([-X + Math.cos(a) * R, Math.sin(a) * R]); }
+  for (const z of [-R, R]) B.box('plain', 2 * X, 0.02, W, 0, 0, z, dirt);          // straights
+  for (let i = 0; i < loop.length - 1; i++) {                                    // bends, in short pieces
+    const [x1, z1] = loop[i], [x2, z2] = loop[i + 1];
+    if (Math.abs(x1) < X - 0.01 && Math.abs(x2) < X - 0.01) continue;
+    if (Math.hypot(x2 - x1, z2 - z1) > 0.5) continue;
+    B.box('plain', Math.hypot(x2 - x1, z2 - z1) + 0.02, 0.02, W, (x1 + x2) / 2, 0, (z1 + z2) / 2, dirt, { rot: Math.atan2(-(z2 - z1), x2 - x1) });
+  }
+  const ring = (r) => {                                                          // a rail at radius r from the bend centres
+    const pts = [];
+    for (let i = 0; i <= 20; i++) { const a = -Math.PI / 2 + (i / 20) * Math.PI; pts.push([X + Math.cos(a) * r, Math.sin(a) * r]); }
+    for (let i = 0; i <= 20; i++) { const a = Math.PI / 2 + (i / 20) * Math.PI; pts.push([-X + Math.cos(a) * r, Math.sin(a) * r]); }
+    pts.push(pts[0]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
+      B.beam(x1, 0.07, z1, x2, 0.07, z2, 0.008, rail);
+      if (i % 2 === 0) B.beam(x1, 0.02, z1, x1, 0.07, z1, 0.006, rail);
+    }
+  };
+  ring(R - W / 2); ring(R + W / 2);
+  // Horses with jockeys on the far straight, galloping towards -x.
+  const silks = ['#e2574c', '#3a78c2', '#f2c43d', '#3aa776', '#8e5bb5', '#f08a3c'];
+  for (let k = 0; k < 6; k++) {
+    const x = -0.6 + k * 0.17 + ((v >>> k) & 1) * 0.06, z = -R + (k % 3 - 1) * 0.1;
+    const coat = pick(['#6b4a33', '#3b2a20', '#8a5a3a', '#d9c7a8'], v, k * 2);
+    B.box('plain', 0.12, 0.05, 0.04, x, 0.06, z, coat);
+    B.box('plain', 0.03, 0.05, 0.03, x - 0.07, 0.09, z, coat);                      // neck and head
+    B.box('plain', 0.04, 0.02, 0.025, x - 0.09, 0.12, z, coat);
+    for (const lx of [-0.04, 0.04]) for (const s of [-1, 1]) B.box('plain', 0.012, 0.06, 0.012, x + lx + s * 0.012, 0, z + s * 0.012, coat);
+    B.box('plain', 0.03, 0.04, 0.025, x + 0.01, 0.11, z, pick(silks, v, k * 3));     // jockey
+    B.box('plain', 0.02, 0.015, 0.02, x + 0.01, 0.15, z, '#f2f2ee');
+  }
+  // Infield: a pond, the scoreboard and a few trees.
+  B.cyl(0.32, 0.34, 0.02, -1.4, 0, 0, '#5aa6d6', 16);
+  B.box('plain', 0.8, 0.3, 0.05, 1.2, 0.08, -0.2, '#2f3a33');                      // scoreboard
+  for (const x of [0.88, 1.52]) B.box('plain', 0.03, 0.08, 0.03, x, 0, -0.2, '#5d6b78');
+  for (let k = 0; k < 3; k++) B.box('plain', 0.18, 0.04, 0.052, 1.0 + k * 0.2, 0.25, -0.2, '#f2c43d');
+  for (const [x, z] of [[-0.3, 0.2], [0.2, -0.25], [-2.2, 0.3], [2.4, 0.2]]) {
+    B.cyl(0.02, 0.025, 0.14, x, 0, z, '#7a5634', 5);
+    B.sphere(0.12, x, 0.24, z, '#5f9a3a');
+  }
+  // Grandstand along the home straight, facing the track.
+  const gz = 1.32;
+  for (let k = 0; k < 5; k++) B.box('plain', 2.4, 0.07 + k * 0.07, 0.06, 0, 0, gz + 0.12 - k * 0.06, k % 2 ? '#cfd3d8' : '#bfc4ca'); // tiers
+  for (let k = 0; k < 30; k++) B.box('plain', 0.03, 0.03, 0.03, -1.15 + k * 0.08, 0.08 + (k % 5) * 0.07, gz + 0.12 - (k % 5) * 0.06 + 0.01, pick(BRIGHT, v + k, 1)); // crowd
+  for (const x of [-1.15, -0.4, 0.4, 1.15]) B.box('plain', 0.03, 0.55, 0.03, x, 0, gz - 0.12, '#e8e8e8');
+  B.box('plain', 2.5, 0.03, 0.42, 0, 0.55, gz + 0.02, pick(['#2e6b4a', '#2f5d8a', '#8a2e2e'], v));  // roof
+  B.box('wall', 0.6, 0.45, 0.28, 1.65, 0, gz + 0.02, '#f2efe8', { cell: 0.15, floorH: 0.22 });     // club house
+  B.box('plain', 0.64, 0.04, 0.32, 1.65, 0.45, gz + 0.02, '#7d8792');
+  // Finish post and stables.
+  B.cyl(0.012, 0.012, 0.3, 0.6, 0, R + W / 2 + 0.02, rail, 6);
+  B.cyl(0.04, 0.04, 0.02, 0.6, 0.3, R + W / 2 + 0.02, '#d9302a', 10);
+  B.box('wall', 0.9, 0.16, 0.22, -2.1, 0, -1.32, '#a8583a', { cell: 0.15, floorH: 0.16 });
+  B.gable(0.94, 0.12, 0.26, -2.1, 0.16, -1.32, '#5a4a45');
+}
+
+// Soccer pitch on 2x1 tiles: striped grass, white lines, goals, benches, players.
+function soccer(B, b) {
+  const v = b.v, line = '#f4f4f4', L = 1.76, Dp = 0.8;
+  for (let k = 0; k < 8; k++) B.box('plain', L / 8, 0.014, Dp, -L / 2 + L / 16 + k * (L / 8), 0, 0, k % 2 ? '#5fa83f' : '#6cb548');
+  const ln = (x, z, w, d) => B.box('plain', w, 0.004, d, x, 0.014, z, line);
+  ln(0, -Dp / 2 + 0.02, L - 0.04, 0.015); ln(0, Dp / 2 - 0.02, L - 0.04, 0.015);  // touchlines
+  for (const s of [-1, 1]) {
+    ln(s * (L / 2 - 0.02), 0, 0.015, Dp - 0.04);                                // goal lines
+    ln(s * (L / 2 - 0.17), 0, 0.015, 0.44);                                     // penalty boxes
+    for (const d of [-1, 1]) ln(s * (L / 2 - 0.095), d * 0.22, 0.15, 0.015);
+    B.box('plain', 0.012, 0.08, 0.012, s * (L / 2 - 0.01), 0.014, -0.1, line);     // goal posts and bar
+    B.box('plain', 0.012, 0.08, 0.012, s * (L / 2 - 0.01), 0.014, 0.1, line);
+    B.box('plain', 0.012, 0.012, 0.21, s * (L / 2 - 0.01), 0.094, 0, line);
+    B.box('plain', 0.05, 0.004, 0.2, s * (L / 2 + 0.015), 0.05, 0, '#dcdcdc');     // net
+  }
+  ln(0, 0, 0.015, Dp - 0.04);                                                    // halfway line
+  for (let i = 0; i < 16; i++) {                                                 // centre circle
+    const a = (i / 16) * Math.PI * 2, a2 = ((i + 1) / 16) * Math.PI * 2, r = 0.13;
+    B.beam(Math.cos(a) * r, 0.018, Math.sin(a) * r, Math.cos(a2) * r, 0.018, Math.sin(a2) * r, 0.006, line);
+  }
+  for (const s of [-1, 1]) B.box('plain', 0.24, 0.05, 0.05, s * 0.3, 0, Dp / 2 + 0.05, '#3a78c2'); // benches
+  const kits = [pick(BRIGHT, v, 1), pick(BRIGHT, v, 6)];
+  const rnd = (k, s) => ((Math.imul(v ^ Math.imul(k + 1, 2654435761), 40503 + s * 2) >>> 8) % 1000) / 1000;
+  for (let k = 0; k < 10; k++) {
+    const x = (rnd(k, 1) - 0.5) * (L - 0.3), z = (rnd(k, 2) - 0.5) * (Dp - 0.2);
+    B.box('plain', 0.025, 0.05, 0.025, x, 0.014, z, kits[k % 2]);
+  }
+  B.sphere(0.012, 0.05, 0.026, 0.02, '#f4f4f4');                                 // ball
+}
+
+// Baseball field on 2x2 tiles: home plate at the front corner of a dirt
+// diamond, grass outfield inside a fence, a backstop, dugouts and bleachers.
+function baseball(B, b) {
+  const v = b.v, hz = 0.75, line = '#f4f4f4', dirt = '#c79b6a';
+  B.box('plain', 1.86, 0.012, 1.86, 0, 0, 0, '#68b246');                           // outfield grass
+  for (let k = 0; k < 6; k++) B.box('plain', 1.86, 0.002, 0.15, 0, 0.012, -0.85 + k * 0.3, '#5fa83f'); // mowing stripes
+  B.box('plain', 0.62, 0.016, 0.62, 0, 0, hz - 0.44, dirt, { rot: Math.PI / 4 });  // infield dirt
+  B.box('plain', 0.4, 0.018, 0.4, 0, 0, hz - 0.44, '#68b246', { rot: Math.PI / 4 }); // infield grass
+  const base = (x, z) => B.box('plain', 0.04, 0.012, 0.04, x, 0.018, z, line);
+  base(0.31, hz - 0.31); base(0, hz - 0.62); base(-0.31, hz - 0.31);
+  B.box('plain', 0.04, 0.012, 0.04, 0, 0.018, hz, line);                           // home plate
+  B.cyl(0.05, 0.06, 0.025, 0, 0.012, hz - 0.31, dirt, 10);                          // pitcher's mound
+  B.cyl(0.12, 0.12, 0.016, 0, 0, hz, dirt, 12);                                     // batter's circle
+  for (const s of [-1, 1]) {                                                       // foul lines
+    B.beam(0, 0.02, hz, s * 0.9, 0.02, hz - 0.9, 0.005, line);
+  }
+  const R = 1.3;                                                                   // outfield fence
+  for (let i = 0; i < 12; i++) {
+    const t1 = -Math.PI / 4 + (i / 12) * (Math.PI / 2), t2 = -Math.PI / 4 + ((i + 1) / 12) * (Math.PI / 2);
+    const x1 = Math.sin(t1) * R, z1 = hz - Math.cos(t1) * R, x2 = Math.sin(t2) * R, z2 = hz - Math.cos(t2) * R;
+    B.beam(x1, 0.04, z1, x2, 0.04, z2, 0.02, '#2e6b4a');
+  }
+  for (const s of [-1, 1]) B.box('plain', 0.02, 0.2, 0.02, s * 0.88, 0, hz - 0.87, '#f2c43d'); // foul poles
+  B.box('plain', 0.5, 0.18, 0.012, 0, 0, hz + 0.15, '#5d6b78');                      // backstop
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.3, 0.06, 0.1, s * 0.45, 0, hz + 0.05, '#7a8590');               // dugouts
+    B.box('plain', 0.32, 0.015, 0.12, s * 0.45, 0.06, hz + 0.05, pick(BRIGHT, v, 3));
+    for (let k = 0; k < 3; k++) B.box('plain', 0.3, 0.03 + k * 0.03, 0.05, s * 0.68, 0, hz + 0.18 - k * 0.05, '#bfc4ca'); // bleachers
+  }
+  const team = pick(BRIGHT, v, 5);
+  for (const [x, z] of [[0, hz - 0.31], [0.31, hz - 0.36], [-0.31, hz - 0.36], [0.12, hz - 0.58], [0, hz - 1.0], [0.45, hz - 0.85], [-0.45, hz - 0.85]]) {
+    B.box('plain', 0.025, 0.05, 0.025, x, 0.014, z, team);
+  }
+  B.box('plain', 0.025, 0.05, 0.025, 0.05, 0.014, hz + 0.02, '#f4f4f4');           // batter
+}
+
 // Bus station on 2x2 tiles: waiting hall at the back, a canopy over three bays, buses.
 function busstation(B, b) {
   const v = b.v;
@@ -1714,7 +1930,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
