@@ -1243,26 +1243,37 @@ function lighthouse(B, b) {
   B.gable(0.24, 0.09, 0.22, 0.2, 0.25, 0.22, '#5a4a45');
 }
 
+// Parking lot of any size (2x1, 2x2, 3x2...): drawn with its long side along x
+// (rotatable lots turn it to fit). One row of bays on a 1-deep lot, two rows
+// facing a middle aisle on deeper ones.
 function parkinglot(B, b) {
-  const v = b.v;
-  B.box('plain', 1.88, 0.012, 1.88, 0, 0, 0, '#5a5f66');
+  const v = b.v, L = Math.max(b.w, b.h), D = Math.min(b.w, b.h);
+  B.box('plain', L - 0.12, 0.012, D - 0.12, 0, 0, 0, '#5a5f66');
   const cars = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#9aa0a6', '#f2c43d', '#3aa776', '#7a4b9a'];
+  const n = Math.floor((L - 0.34) / 0.22), x0 = -((n - 1) * 0.22) / 2;
+  const rows = D === 1 ? [-0.2] : [-(D / 2) + 0.4, D / 2 - 0.4];
+  const aisle = D === 1 ? 0.24 : 0;
   let i = 0;
-  for (const z of [-0.6, 0.6]) {
-    for (let k = 0; k <= 7; k++) B.box('plain', 0.012, 0.004, 0.44, -0.77 + k * 0.22, 0.012, z, '#f2f2ee'); // bay lines
-    for (let k = 0; k < 7; k++, i++) {
+  for (const z of rows) {
+    for (let k = 0; k <= n; k++) B.box('plain', 0.012, 0.004, 0.44, x0 - 0.11 + k * 0.22, 0.012, z, '#f2f2ee'); // bay lines
+    for (let k = 0; k < n; k++, i++) {
       if (((v >>> (i % 28)) & 3) === 0) continue;                                 // free bay
-      const x = -0.66 + k * 0.22, c = pick(cars, v, (i * 3) % 27);
+      const x = x0 + k * 0.22, c = pick(cars, v, (i * 3) % 27);
+      const nose = z > aisle ? 0.02 : -0.02;                                      // cars park facing the aisle
       B.box('plain', 0.14, 0.06, 0.3, x, 0.012, z, c);
-      B.box('plain', 0.12, 0.05, 0.15, x, 0.072, z + (z > 0 ? 0.02 : -0.02), '#2b3440');
+      B.box('plain', 0.12, 0.05, 0.15, x, 0.072, z - nose, '#2b3440');
     }
   }
-  for (let k = 0; k < 6; k++) B.box('plain', 0.14, 0.004, 0.02, -0.6 + k * 0.24, 0.012, 0, '#f2f2ee'); // aisle dashes
-  B.box('plain', 0.14, 0.14, 0.14, 0.82, 0.012, 0.84, '#e8e0cc');               // ticket booth
-  B.box('plain', 0.18, 0.02, 0.18, 0.82, 0.152, 0.84, '#2f5d8a');
-  for (const x of [-0.85, 0.85]) {
-    B.cyl(0.012, 0.015, 0.4, x, 0.012, -0.05, '#3d4248', 6);
-    B.box('plain', 0.12, 0.02, 0.05, x + (x > 0 ? -0.05 : 0.05), 0.4, -0.05, '#f6f2e0');
+  const dashes = Math.floor((L - 0.6) / 0.24);
+  for (let k = 0; k < dashes; k++) B.box('plain', 0.14, 0.004, 0.02, -((dashes - 1) * 0.24) / 2 + k * 0.24, 0.012, aisle, '#f2f2ee'); // aisle dashes
+  const bx = L / 2 - 0.18, bz = D / 2 - 0.16;
+  B.box('plain', 0.14, 0.14, 0.14, bx, 0.012, bz, '#e8e0cc');                    // ticket booth
+  B.box('plain', 0.18, 0.02, 0.18, bx, 0.152, bz, '#2f5d8a');
+  for (let k = 0; k < Math.max(2, L); k++) {                                     // lamps along the aisle
+    const x = -L / 2 + 0.15 + (k * (L - 0.3)) / (Math.max(2, L) - 1);
+    if (Math.abs(x - bx) < 0.2 && D === 1) continue;
+    B.cyl(0.012, 0.015, 0.4, x, 0.012, aisle - 0.05, '#3d4248', 6);
+    B.box('plain', 0.12, 0.02, 0.05, x + (x > 0 ? -0.05 : 0.05), 0.4, aisle - 0.05, '#f6f2e0');
   }
 }
 
@@ -1600,7 +1611,7 @@ function busstation(B, b) {
 // Floors decide the building type: cottage -> block -> apartment -> tower.
 export function modelKey(b) {
   if (b.kind === 'big') return `big|${b.w}|${b.floors}|${b.v % 64}|${b.comm ? 1 : 0}`;
-  if (b.kind !== 'house') return `${b.kind}|${b.v % 64}|${Math.max(b.w, b.h)}`;
+  if (b.kind !== 'house') return `${b.kind}|${b.v % 64}|${Math.max(b.w, b.h)}|${Math.min(b.w, b.h)}`;
   const f = b.floors;
   const style = f <= 2 ? 'h' : f <= 5 ? 'b' : f <= 14 ? 'a' : 't';
   return `${style}|${f}|${b.v % 64}|${b.comm ? 1 : 0}`;
