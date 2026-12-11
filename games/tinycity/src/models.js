@@ -2137,10 +2137,95 @@ function baseball(B, b) {
   B.box('plain', 0.025, 0.05, 0.025, 0.05, 0.014, hz + 0.02, '#f4f4f4');           // batter
 }
 
-// Racing circuit on 7x3 tiles: a winding track (main straight along the front,
-// a hairpin and a chicane at the back), kerbs, pits, grandstands, a start
-// gantry and race cars.
+// Racing circuit on 7x7 tiles (as big as the central park): a long main
+// straight with big grandstands and the pit building, then a twisty lap with a
+// hairpin, esses and a long back straight; kerbs on every corner, gravel traps,
+// tyre walls, a paddock with team trucks, a lake in the infield, a footbridge,
+// a big screen and race cars.
 function circuit(B, b) {
+  const v = b.v, asphalt = '#43474e', W = 0.34;
+  const pts = [[-2.6, 2.35], [2.5, 2.35], [3.05, 2.0], [3.15, 1.2], [2.9, 0.5], [2.2, 0.3], [1.6, 0.6], [1.1, 1.2], [0.5, 1.25],
+    [0.1, 0.8], [0.3, 0.1], [1.2, -0.4], [2.6, -0.6], [3.1, -1.2], [3.0, -2.4], [2.4, -3.0], [0.8, -3.05], [-0.2, -2.6], [-1.0, -3.0],
+    [-2.4, -3.05], [-3.05, -2.5], [-3.1, -1.0], [-2.6, -0.5], [-2.0, -0.9], [-1.4, -0.5], [-1.8, 0.2], [-2.6, 0.5], [-3.1, 1.0], [-3.1, 1.9]];
+  const n = pts.length, P = (i) => pts[((i % n) + n) % n];
+  B.box('plain', 7, 0.008, 7, 0, 0, 0, '#79a957');
+  // Gravel traps on the outside of the sharpest corners.
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = P(i - 1), [bx, bz] = P(i), [cx, cz] = P(i + 1);
+    const a1 = Math.atan2(bz - az, bx - ax), a2 = Math.atan2(cz - bz, cx - bx);
+    let turn = a2 - a1; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI;
+    if (Math.abs(turn) < 0.9) continue;
+    const ox = bx - (Math.cos(a1) - Math.cos(a2)) * 0.25, oz = bz - (Math.sin(a1) - Math.sin(a2)) * 0.25;
+    const gx = Math.max(-3.2, Math.min(3.2, ox)), gz = Math.max(-3.2, Math.min(3.2, oz));
+    B.cyl(0.32, 0.32, 0.012, gx, 0, gz, '#d9c79a', 14);
+    for (let k = 0; k < 4; k++) B.cyl(0.03, 0.03, 0.045, gx + (k - 1.5) * 0.07, 0.012, gz + (gz > bz ? 0.3 : -0.3), '#222', 8); // tyre wall
+  }
+  for (let i = 0; i < n; i++) {
+    const [x1, z1] = P(i), [x2, z2] = P(i + 1), len = Math.hypot(x2 - x1, z2 - z1), rot = Math.atan2(-(z2 - z1), x2 - x1);
+    B.box('plain', len, 0.02, W, (x1 + x2) / 2, 0, (z1 + z2) / 2, asphalt, { rot });
+    B.cyl(W / 2, W / 2, 0.02, x1, 0, z1, asphalt, 14);
+    if (len > 2) continue;                                                        // no kerbs on the straights
+    const nx = -(z2 - z1) / len, nz = (x2 - x1) / len;
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const t = 0.06 + k * 0.07;
+      B.box('plain', 0.07, 0.026, 0.04, x1 + (x2 - x1) * t + s * nx * (W / 2 + 0.02), 0, z1 + (z2 - z1) * t + s * nz * (W / 2 + 0.02), k % 2 ? '#f4f4f4' : '#d9302a', { rot });
+    }
+  }
+  for (let k = 0; k < 14; k++) B.box('plain', 0.16, 0.004, 0.014, -2.3 + k * 0.36, 0.022, 2.35, '#f4f4f4'); // centre dashes
+  for (let k = 0; k < 7; k++) for (let r = 0; r < 2; r++) B.box('plain', 0.042, 0.005, 0.042, 0.6 + r * 0.042, 0.022, 2.2 + k * 0.048 + (r ? 0.024 : 0), '#222'); // chequered line
+  for (const z of [2.12, 2.58]) B.box('plain', 0.035, 0.42, 0.035, 0.62, 0, z, '#5d6b78');   // start gantry
+  B.box('plain', 0.06, 0.1, 0.5, 0.62, 0.4, 2.35, '#2b3440');
+  for (const z of [2.22, 2.35, 2.48]) B.box('plain', 0.062, 0.035, 0.035, 0.62, 0.43, z, '#ff3b30');
+  // Pit lane and pit building inside the main straight, race control on top.
+  B.box('plain', 3.6, 0.016, 0.18, -0.6, 0, 2.0, '#5a5f66');
+  B.box('wall', 2.7, 0.26, 0.36, -1.0, 0, 1.66, '#e8ecef', { cell: 0.18, floorH: 0.26 });
+  B.box('plain', 2.74, 0.04, 0.4, -1.0, 0.26, 1.66, '#c22f2f');
+  for (let k = 0; k < 10; k++) B.box('plain', 0.2, 0.16, 0.01, -2.2 + k * 0.265, 0, 1.845, '#2b3440');    // garages
+  B.box('glass', 0.9, 0.18, 0.3, -1.0, 0.3, 1.66, '#bcd6ea', { cell: 0.15, floorH: 0.18 });
+  B.box('plain', 0.94, 0.03, 0.34, -1.0, 0.48, 1.66, '#e8ecef');
+  // Grandstands along the front straight, roofed.
+  for (const [x, w] of [[-1.7, 2.6], [1.5, 2.6]]) {
+    for (let k = 0; k < 6; k++) B.box('plain', w, 0.06 + k * 0.06, 0.07, x, 0, 2.72 + k * 0.07, k % 2 ? '#cfd3d8' : '#bfc4ca');
+    for (let k = 0; k < 40; k++) B.box('plain', 0.03, 0.03, 0.03, x - w / 2 + 0.06 + (k % 20) * (w - 0.12) / 19, 0.07 + ((k * 7) % 6) * 0.06, 2.72 + ((k * 7) % 6) * 0.07, pick(BRIGHT, v + k, 1));
+    B.box('plain', w + 0.06, 0.03, 0.5, x, 0.55, 2.9, pick(['#c22f2f', '#2f6db5', '#2b3440'], v, 2));
+    for (const s of [-1, 0, 1]) B.box('plain', 0.03, 0.55, 0.03, x + s * w / 2, 0, 3.12, '#9aa3ab');
+  }
+  // Grandstand at the hairpin and a big screen at turn one.
+  for (let k = 0; k < 4; k++) B.box('plain', 0.9, 0.05 + k * 0.05, 0.06, -2.4, 0, -3.25 + k * 0.06, k % 2 ? '#cfd3d8' : '#bfc4ca');
+  B.box('plain', 0.03, 0.5, 0.03, 3.35, 0, 1.6, '#5d6b78');
+  B.box('plain', 0.03, 0.26, 0.5, 3.35, 0.45, 1.6, '#1b2128');
+  B.box('plain', 0.032, 0.2, 0.42, 3.35, 0.48, 1.6, '#3a78c2');
+  // Footbridge over the straight with an advert.
+  for (const z of [2.05, 2.68]) B.box('plain', 0.08, 0.34, 0.08, 1.9, 0, z, '#9aa3ab');
+  B.box('plain', 0.14, 0.04, 0.7, 1.9, 0.34, 2.36, '#d8d4cc');
+  B.box('plain', 0.02, 0.09, 0.66, 1.83, 0.38, 2.36, pick(['#f2c43d', '#d9302a', '#2e8b57'], v, 4));
+  // Paddock: team trucks and motorhomes in the infield.
+  for (let k = 0; k < 5; k++) {
+    const x = -2.3 + k * 0.42, c = pick(['#d9302a', '#2f6db5', '#f2c43d', '#2e8b57', '#f08a3c', '#f4f4f4'], v + k, 6);
+    B.box('plain', 0.12, 0.13, 0.4, x, 0, 1.0, c);
+    B.box('plain', 0.12, 0.11, 0.1, x, 0, 0.72, '#2b3440');
+  }
+  // Lake in the infield with trees.
+  for (const [x, z, r] of [[0.7, -1.7, 0.55], [1.3, -1.5, 0.4], [0.2, -1.4, 0.35]]) { B.cyl(r + 0.06, r + 0.06, 0.02, x, 0, z, '#cbb98c', 18); B.cyl(r, r, 0.025, x, 0, z, '#3f8fb9', 18); }
+  for (const [x, z] of [[-0.6, -1.6], [-0.4, -2.1], [1.9, -2.2], [2.3, -1.5], [-1.1, -1.3], [0.9, -0.95], [2.0, 1.35], [2.5, 1.0], [-0.4, 0.3], [-2.6, -1.6], [-2.4, -2.2], [-2.0, -1.8]]) {
+    B.cyl(0.025, 0.03, 0.16, x, 0, z, '#7a5634', 5);
+    B.sphere(0.16, x, 0.28, z, '#5a9a44');
+  }
+  // Race cars around the lap.
+  const cars = ['#d9302a', '#2f6db5', '#f2c43d', '#2e8b57', '#f08a3c', '#f4f4f4', '#9b6fd1', '#1b2128'];
+  for (let k = 0; k < 10; k++) {
+    const i = [0, 0, 2, 5, 9, 11, 13, 16, 19, 23][k], [x1, z1] = P(i), [x2, z2] = P(i + 1), t = [0.25, 0.4, 0.5, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.5][k];
+    const x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, rot = Math.atan2(-(z2 - z1), x2 - x1);
+    B.box('plain', 0.15, 0.03, 0.065, x, 0.03, z, cars[(k + v) % cars.length], { rot });
+    B.box('plain', 0.045, 0.022, 0.032, x, 0.06, z, '#222', { rot });
+    B.box('plain', 0.03, 0.012, 0.09, x - Math.cos(rot) * 0.07, 0.065, z + Math.sin(rot) * 0.07, '#222', { rot });
+  }
+}
+
+// Kart track on 7x3 tiles: a winding track (main straight along the front,
+// a hairpin and a chicane at the back), kerbs, pits, grandstands, a start
+// gantry and karts.
+function karttrack(B, b) {
   const v = b.v, asphalt = '#4a4e55', W = 0.28;
   const pts = [[-2.6, 0.95], [2.6, 0.95], [3.1, 0.75], [3.25, 0.2], [3.15, -0.6], [2.7, -1.05], [1.6, -1.1], [1.15, -0.7],
     [0.55, -0.7], [0.1, -1.1], [-1.5, -1.1], [-2.3, -1.05], [-2.85, -0.7], [-2.6, -0.3], [-2.0, -0.05], [-2.4, 0.3], [-3.05, 0.5], [-3.05, 0.8]];
@@ -2176,14 +2261,16 @@ function circuit(B, b) {
     B.box('plain', w + 0.06, 0.025, 0.3, x, 0.4, 1.3, pick(['#d9302a', '#3a78c2', '#2b3440'], v, 2));
     for (const s of [-1, 1]) B.box('plain', 0.025, 0.4, 0.025, x + s * w / 2, 0, 1.42, '#9aa3ab');
   }
-  // Race cars along the track.
-  const cars = ['#d9302a', '#2f6db5', '#f2c43d', '#2e8b57', '#f08a3c', '#f4f4f4'];
-  for (let k = 0; k < 6; k++) {
-    const [[x1, z1], [x2, z2]] = seg([0, 0, 3, 6, 10, 14][k]), t = [0.3, 0.55, 0.5, 0.4, 0.6, 0.5][k];
+  // Karts along the track: a low frame, four wheels and a driver in a helmet.
+  const karts = ['#d9302a', '#2f6db5', '#f2c43d', '#2e8b57', '#f08a3c', '#f4f4f4', '#9b6fd1'];
+  for (let k = 0; k < 8; k++) {
+    const [[x1, z1], [x2, z2]] = seg([0, 0, 0, 3, 6, 10, 14, 16][k]), t = [0.2, 0.45, 0.7, 0.5, 0.4, 0.6, 0.5, 0.5][k];
     const x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, rot = Math.atan2(-(z2 - z1), x2 - x1);
-    B.box('plain', 0.13, 0.03, 0.06, x, 0.03, z, pick(cars, v, k * 3), { rot });
-    B.box('plain', 0.04, 0.02, 0.03, x, 0.06, z, '#222', { rot });                         // cockpit
-    B.box('plain', 0.03, 0.012, 0.08, x - Math.cos(rot) * 0.06, 0.06, z + Math.sin(rot) * 0.06, '#222', { rot }); // rear wing
+    const c = Math.cos(rot), s = Math.sin(rot);
+    B.box('plain', 0.08, 0.015, 0.05, x, 0.02, z, karts[(k + v) % karts.length], { rot });
+    for (const [lx, lz] of [[-0.03, -0.03], [-0.03, 0.03], [0.03, -0.03], [0.03, 0.03]]) B.box('plain', 0.02, 0.02, 0.012, x + lx * c + lz * s, 0.01, z - lx * s + lz * c, '#222', { rot });
+    B.box('plain', 0.022, 0.03, 0.026, x - c * 0.01, 0.035, z + s * 0.01, '#2b3440', { rot });
+    B.sphere(0.016, x - c * 0.01, 0.075, z + s * 0.01, karts[(k + v + 3) % karts.length]);
   }
   // Infield trees and a tyre wall at the hairpin.
   for (const [x, z] of [[-0.8, -0.35], [1.9, -0.45], [2.6, 0.25], [-1.3, 0.0]]) { B.cyl(0.02, 0.025, 0.14, x, 0, z, '#7a5634', 5); B.sphere(0.12, x, 0.24, z, '#5f9a3a'); }
@@ -2546,7 +2633,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, club, forestpark, lakepark, circus,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, club, forestpark, lakepark, circus,
     })[b.kind]?.(B, vb);
   }
   m = B.build();

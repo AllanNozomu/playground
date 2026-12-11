@@ -119,7 +119,8 @@ export const SPECIALS = [
   { kind: 'lakepark',      at: 90000,  w: 7, h: 7, place: 'edge', ground: 'park', trees: 'none', big: true },
   { kind: 'circus',        at: 10000,  w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'club',          at: 20000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
-  { kind: 'circuit',       at: 250000, w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  { kind: 'karttrack',     at: 50000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  { kind: 'circuit',       at: 250000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   // Sports fields: common, so not in the landmarks list.
   { kind: 'soccer',        at: 1500,   w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true },

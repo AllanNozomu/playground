@@ -10,10 +10,12 @@ import {
   tierIndex, tierMaxFloors, coreRadius, reach, UPGRADE_CHANCE, SPECIALS, capacity,
 } from './tiers.js';
 
-export const N = 128;         // grid size in tiles
+// One more than a multiple of the street spacing, so the outermost streets run
+// along both edges of the map and the last row of blocks can be built on too.
+export const N = 129;         // grid size in tiles
 export const S = 4;           // road lattice spacing (blocks are 3x3 tiles)
-const NI = N / S;             // lattice nodes per side
-const C = N / 2;              // centre tile (a lattice node)
+const NI = (N - 1) / S + 1;   // lattice nodes per side (0 and N - 1 are both streets)
+const C = (N - 1) / 2;        // centre tile (a lattice node)
 const CI = C / S;             // centre node index
 
 export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;

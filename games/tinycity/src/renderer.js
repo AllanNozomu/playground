@@ -10,7 +10,7 @@ import { makeMaterials, getModel, modelKey, modelHeight } from './models.js';
 const PITCH = THREE.MathUtils.degToRad(32);
 const VIEW_H = 30;            // world units visible vertically at zoom 1
 const CHUNK = 16;
-const NC = N / CHUNK;
+const NC = Math.ceil(N / CHUNK);
 const ANIM_MS = 420;
 const MAX_ANIMATED = 160;     // beyond this, big jumps just snap into place
 const HALF = N / 2;
