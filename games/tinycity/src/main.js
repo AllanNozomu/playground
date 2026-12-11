@@ -24,8 +24,8 @@ const LANDMARK_NAMES = {
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse',
 };
-const TOWNHALL_NAMES = ['Town hall', 'Town hall', 'City hall', 'Town hall palace']; // by size
-const landmarkName = (b) => b.kind === 'townhall' ? TOWNHALL_NAMES[b.w]
+const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
+const landmarkName = (b) => b.kind === 'townhall' ? TOWNHALL_NAMES[b.w * b.h]
   : LANDMARK_NAMES[b.kind] || b.kind.charAt(0).toUpperCase() + b.kind.slice(1);
 
 const store = {

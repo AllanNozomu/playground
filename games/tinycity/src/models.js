@@ -314,14 +314,6 @@ function well(B) {
   B.gable(0.44, 0.14, 0.3, 0, 0.34, 0, '#a8452f', Math.PI / 2);
 }
 
-function church(B, b) {
-  B.box('wall', 0.44, 0.48, 0.64, 0, 0, -0.08, '#f2eee6', { cell: 0.22, floorH: 0.48 });
-  B.gable(0.52, 0.28, 0.72, 0, 0.48, -0.08, '#5a4a45', Math.PI / 2);
-  B.box('wall', 0.24, 0.9, 0.24, 0, 0, 0.3, '#f2eee6', { cell: 0.24, floorH: 0.45 });
-  B.pyramid(0.2, 0.5, 0, 0.9, 0.3, '#5a4a45');
-  B.box('plain', 0.02, 0.14, 0.02, 0, 1.4, 0.3, '#d8b74a');
-  B.box('plain', 0.08, 0.02, 0.02, 0, 1.48, 0.3, '#d8b74a');
-}
 
 function store(B, b) {
   B.box('glass', 0.74, FLOOR_H, 0.6, 0, 0, 0, '#d6ecf5', { cell: 0.25 });
@@ -341,10 +333,95 @@ function plaza(B) {
   }
 }
 
-// The town hall grows with the city: 1x1 town hall, 2x2 city hall, 3x3 palace.
+// Church on 2x1 tiles: a nave along the street, a bell tower with a spire at one end.
+function church(B, b) {
+  const wall = '#f2eee6', roof = pick(['#5a4a45', '#6b4f3a', '#4f5a66'], b.v);
+  B.box('wall', 1.2, 0.5, 0.55, -0.2, 0, -0.05, wall, { cell: 0.22, floorH: 0.5 });
+  B.gable(1.28, 0.3, 0.63, -0.2, 0.5, -0.05, roof);
+  B.drum('wall', 0.2, 0.42, -0.8, 0, -0.05, wall, { cell: 0.2, floorH: 0.42 });   // apse
+  B.pyramid(0.24, 0.2, -0.8, 0.42, -0.05, roof, 10);
+  B.box('wall', 0.3, 1.0, 0.3, 0.55, 0, 0.0, wall, { cell: 0.15, floorH: 0.33 });  // tower
+  B.box('plain', 0.33, 0.04, 0.33, 0.55, 1.0, 0.0, '#c9c2b4');
+  B.pyramid(0.24, 0.62, 0.55, 1.04, 0.0, roof);
+  B.box('plain', 0.02, 0.14, 0.02, 0.55, 1.66, 0.0, '#d8b74a');
+  B.box('plain', 0.09, 0.02, 0.02, 0.55, 1.74, 0.0, '#d8b74a');
+  B.box('plain', 0.12, 0.22, 0.012, 0.55, 0, 0.156, '#5a3e2b');                    // door
+  B.add('plain', new THREE.CircleGeometry(0.06, 12), '#6a8fc0', 0.55, 0.72, 0.152); // round window
+  B.box('plain', 0.5, 0.012, 0.2, -0.2, 0, 0.36, '#d9cdb0');                       // path
+  for (const x of [-0.75, 0.9]) { B.cyl(0.015, 0.02, 0.06, x, 0, 0.3, '#5a3c2a', 5); B.pyramid(0.07, 0.36, x, 0.05, 0.3, '#2f5a3a', 6); }
+}
+
+// Town hall on 2x1 tiles: a columned front, a clock cupola and a flag.
+function townhallSmall(B, b) {
+  const stone = '#efe6d2', trim = '#c9bfa8';
+  B.box('wall', 1.6, 0.66, 0.56, 0, 0, -0.12, stone, { cell: 0.2, floorH: 0.33 });
+  B.box('plain', 1.64, 0.05, 0.6, 0, 0.66, -0.12, trim);
+  portico(B, 0, 0.16, 0.56, 0.42, 4, stone, trim);
+  B.box('plain', 0.3, 0.2, 0.3, 0, 0.71, -0.12, stone);                            // cupola base
+  B.add('plain', new THREE.CircleGeometry(0.06, 12), '#f4f1ea', 0, 0.81, 0.032);  // clock
+  B.cyl(0.13, 0.15, 0.14, 0, 0.91, -0.12, stone, 12);
+  B.sphere(0.13, 0, 1.05, -0.12, '#5f8f87');
+  B.box('plain', 0.015, 0.36, 0.015, 0, 1.15, -0.12, '#888');
+  B.box('plain', 0.16, 0.1, 0.01, 0.08, 1.4, -0.12, '#3a78c2');
+  for (const s of [-1, 1]) B.box('plain', 0.22, 0.012, 0.2, s * 0.6, 0, 0.36, '#d8d0be'); // forecourt
+}
+
+// School on 2x1 tiles: a two-storey wing with an entrance, a yard with a
+// basketball hoop and a flag, and a school bus.
+function school(B, b) {
+  const brick = pick(['#cf7a55', '#c46a4a', '#d48c62'], b.v);
+  B.box('wall', 1.15, 0.6, 0.5, -0.4, 0, -0.18, brick, { cell: 0.18, floorH: 0.3 });
+  B.box('plain', 1.19, 0.04, 0.54, -0.4, 0.6, -0.18, '#8d8a86');
+  B.box('plain', 0.3, 0.7, 0.12, -0.4, 0, 0.12, '#e8dfcf');                         // entrance block
+  B.box('glass', 0.18, 0.24, 0.012, -0.4, 0, 0.186, '#bcd6ea', { cell: 0.09, floorH: 0.24 });
+  B.add('plain', new THREE.CircleGeometry(0.05, 12), '#f4f1ea', -0.4, 0.55, 0.183); // clock
+  B.box('plain', 0.78, 0.012, 0.88, 0.58, 0, 0, '#d9c7a0');                         // yard
+  B.box('plain', 0.5, 0.004, 0.012, 0.58, 0.012, 0, '#f2f2ee');                      // court line
+  B.box('plain', 0.02, 0.28, 0.02, 0.92, 0, 0, '#888');                              // hoop
+  B.box('plain', 0.012, 0.08, 0.12, 0.9, 0.26, 0, '#f2f2ee');
+  B.box('plain', 0.015, 0.7, 0.015, 0.3, 0, 0.38, '#999');                           // flagpole
+  B.box('plain', 0.14, 0.09, 0.01, 0.37, 0.6, 0.38, '#2e9c61');
+  B.box('plain', 0.46, 0.15, 0.16, -0.5, 0.012, 0.38, '#f2c43d');                    // school bus
+  B.box('plain', 0.44, 0.05, 0.162, -0.5, 0.1, 0.38, '#2b3440');
+}
+
+// Library on 2x1 tiles: a classical reading hall with a long colonnade.
+function library(B, b) {
+  const stone = '#e8e0cc';
+  B.box('plain', 1.84, 0.05, 0.76, 0, 0, -0.06, '#cfc6b4');                          // plinth
+  B.box('wall', 1.6, 0.5, 0.46, 0, 0.05, -0.16, stone, { cell: 0.18, floorH: 0.5 });
+  for (let i = 0; i < 3; i++) B.box('plain', 0.7, 0.05 - i * 0.015, 0.06, 0, 0, 0.33 + i * 0.05, '#d8d0be'); // steps
+  for (let i = 0; i < 8; i++) B.cyl(0.022, 0.026, 0.4, -0.7 + i * 0.2, 0.05, 0.17, '#faf6ee', 8);
+  B.box('plain', 1.56, 0.05, 0.16, 0, 0.45, 0.17, '#e6dcc6');                         // entablature
+  B.gable(0.16, 0.14, 0.62, 0, 0.5, 0.17, stone, Math.PI / 2);                        // pediment over the door
+  B.gable(1.66, 0.16, 0.52, 0, 0.55, -0.16, '#6d7a80');                               // roof
+  B.drum('glass', 0.16, 0.12, 0, 0.71, -0.16, '#cfe3ee', { cell: 0.1, floorH: 0.12 });  // reading-room lantern
+  B.sphere(0.16, 0, 0.83, -0.16, '#6d8a8a');
+  B.box('plain', 0.3, 0.04, 0.01, 0, 0.48, 0.255, '#3a5a78');                          // name plate
+}
+
+// Clinic on 2x1 tiles: a white block with a red cross, an ambulance bay.
+function clinic(B, b) {
+  B.box('wall', 1.2, 0.6, 0.6, -0.3, 0, -0.1, '#f6f7f7', { cell: 0.2 });
+  B.box('plain', 1.24, 0.05, 0.64, -0.3, 0.6, -0.1, '#9aa3a8');
+  B.box('plain', 0.18, 0.05, 0.02, -0.3, 0.42, 0.21, '#e03b3b');
+  B.box('plain', 0.05, 0.18, 0.02, -0.3, 0.355, 0.21, '#e03b3b');
+  B.box('plain', 0.36, 0.03, 0.16, -0.3, 0.27, 0.28, '#8fc7a8');                     // canopy
+  B.box('glass', 0.2, 0.24, 0.012, -0.3, 0, 0.206, '#bcd6ea', { cell: 0.1, floorH: 0.24 });
+  B.box('plain', 0.62, 0.012, 0.86, 0.62, 0, 0, '#5a5f66');                           // ambulance bay
+  B.box('plain', 0.5, 0.03, 0.4, 0.6, 0.3, -0.18, '#d6dadd');                         // bay roof
+  for (const x of [0.38, 0.82]) B.box('plain', 0.025, 0.3, 0.025, x, 0, 0.0, '#9aa3ab');
+  B.box('plain', 0.16, 0.12, 0.32, 0.6, 0.012, -0.12, '#f4f4f4');                      // ambulance
+  B.box('plain', 0.162, 0.03, 0.32, 0.6, 0.07, -0.12, '#e03b3b');
+  B.box('plain', 0.06, 0.02, 0.04, 0.6, 0.132, -0.02, '#3f7df0');
+}
+
+// The town hall grows with the city: 2x1 town hall, 2x2 city hall, 3x3 palace.
 function townhall(B, b) {
-  if (b.w >= 3) return townhallPalace(B, b);
-  if (b.w === 2) return cityhall(B, b);
+  const area = b.w * b.h;
+  if (area >= 9) return townhallPalace(B, b);
+  if (area === 4) return cityhall(B, b);
+  if (area === 2) return townhallSmall(B, b);
   B.box('wall', 0.86, 0.66, 0.56, 0, 0, -0.1, '#efe6d2', { cell: 0.2, floorH: 0.33 });
   B.box('plain', 0.9, 0.05, 0.6, 0, 0.66, -0.1, '#c9bfa8');
   for (let i = 0; i < 4; i++) B.cyl(0.025, 0.025, 0.5, -0.24 + i * 0.16, 0.06, 0.24, '#faf6ee', 8);
@@ -465,15 +542,6 @@ function townhallPalace(B, b) {
   B.box('plain', 0.34, 0.2, 0.01, 0, 0.05, 1.0, gold);                           // gate
 }
 
-function school(B) {
-  B.box('wall', 0.86, 0.6, 0.36, 0, 0, -0.22, '#cf7a55', { cell: 0.2 });
-  B.box('wall', 0.32, 0.6, 0.5, -0.27, 0, 0.18, '#cf7a55', { cell: 0.2 });
-  B.box('plain', 0.9, 0.04, 0.4, 0, 0.6, -0.22, '#8d8a86');
-  B.box('plain', 0.36, 0.04, 0.54, -0.27, 0.6, 0.18, '#8d8a86');
-  B.box('plain', 0.46, 0.01, 0.46, 0.2, 0, 0.18, '#d9c7a0'); // yard
-  B.box('plain', 0.015, 0.7, 0.015, 0.38, 0, 0.38, '#999');
-  B.box('plain', 0.14, 0.09, 0.01, 0.31, 0.6, 0.38, '#2e9c61');
-}
 
 function park(B, b) {
   const s = b.w;
@@ -841,13 +909,6 @@ function police(B, b) {
   B.box('plain', 0.62, 0.06, 0.02, 0.64, 0, 0.42, '#9aa3ab');                       // low wall to the street
 }
 
-function clinic(B) {
-  B.box('wall', 0.74, 0.6, 0.6, 0, 0, -0.06, '#f6f7f7', { cell: 0.2 });
-  B.box('plain', 0.78, 0.05, 0.64, 0, 0.6, -0.06, '#9aa3a8');
-  B.box('plain', 0.18, 0.05, 0.02, 0, 0.42, 0.25, '#e03b3b');
-  B.box('plain', 0.05, 0.18, 0.02, 0, 0.355, 0.25, '#e03b3b');
-  B.box('plain', 0.3, 0.03, 0.14, 0, 0.27, 0.3, '#8fc7a8');
-}
 
 const CAR_COLS = ['#e2574c', '#3d8fd1', '#f0f0f0', '#2d2d2d', '#f0a430', '#7a8ea0', '#4caf7a'];
 
@@ -1283,17 +1344,6 @@ function watertower(B, b) {
   B.sphere(0.025, 0, 1.19, 0, '#5d6b78');
 }
 
-function library(B, b) {
-  const stone = '#e8e0cc';
-  B.box('plain', 0.84, 0.05, 0.66, 0, 0, -0.03, '#cfc6b4');                     // plinth
-  B.box('wall', 0.74, 0.46, 0.44, 0, 0.05, -0.1, stone, { cell: 0.18, floorH: 0.46 });
-  for (let i = 0; i < 3; i++) B.box('plain', 0.54, 0.05 - i * 0.015, 0.06, 0, 0, 0.33 + i * 0.05, '#d8d0be'); // steps
-  for (let i = 0; i < 4; i++) B.cyl(0.022, 0.026, 0.36, -0.21 + i * 0.14, 0.05, 0.2, '#faf6ee', 8);
-  B.box('plain', 0.58, 0.05, 0.17, 0, 0.41, 0.2, '#e6dcc6');                     // entablature
-  B.gable(0.17, 0.12, 0.6, 0, 0.46, 0.2, stone, Math.PI / 2);                     // pediment
-  B.gable(0.8, 0.16, 0.5, 0, 0.51, -0.1, '#6d7a80');                              // roof
-  B.box('plain', 0.2, 0.04, 0.01, 0, 0.44, 0.29, '#3a5a78');                      // name plate
-}
 
 function market(B, b) {
   const v = b.v;
@@ -1691,90 +1741,113 @@ function cathedral(B, b) {
   B.turn = 0;
 }
 
-// Zoo on 3x3 tiles: paths round enclosures for elephants, giraffes and lions,
-// a penguin pool, a monkey island, an aviary dome and a gate with a kiosk.
+// Zoo on 7x3 tiles, front (+z) on the street. Back row of big enclosures:
+// elephants, a savanna with giraffes and zebras, lions, bears with a pool.
+// Front row: penguins, an aviary, a petting farm, the gate and a fountain
+// plaza, a reptile house, a monkey island. A promenade runs between the rows.
 function zoo(B, b) {
   const v = b.v, path = '#e4d6b0', fence = '#8a6a48';
-  B.box('plain', 2.9, 0.012, 0.22, 0, 0, 0.1, path);                              // main paths
-  B.box('plain', 0.22, 0.012, 2.9, 0, 0, 0, path);
-  const pen = (x, z, w, d, ground) => {                                          // fenced enclosure
+  const pen = (x, z, w, d, ground) => {
     B.box('plain', w, 0.015, d, x, 0, z, ground);
     for (const s of [-1, 1]) {
       B.box('plain', w, 0.06, 0.015, x, 0, z + s * d / 2, fence);
       B.box('plain', 0.015, 0.06, d, x + s * w / 2, 0, z, fence);
     }
   };
-  const animal = (x, z, len, hgt, col, rot = 0) => {                             // body on legs
-    B.box('plain', len, hgt * 0.5, len * 0.45, x, hgt * 0.45, z, col, { rot });
-    for (const s of [-1, 1]) for (const d of [-1, 1]) {
-      const c = Math.cos(rot), sn = Math.sin(rot), lx = s * len * 0.35, lz = d * len * 0.15;
-      B.box('plain', len * 0.1, hgt * 0.45, len * 0.1, x + lx * c + lz * sn, 0, z - lx * sn + lz * c, col);
-    }
+  const animal = (x, z, len, hgt, col) => {
+    B.box('plain', len, hgt * 0.5, len * 0.45, x, hgt * 0.45, z, col);
+    for (const s of [-1, 1]) for (const d of [-1, 1]) B.box('plain', len * 0.1, hgt * 0.45, len * 0.1, x + s * len * 0.35, 0, z + d * len * 0.15, col);
   };
-  // Elephants (back left).
-  pen(-0.8, -0.8, 1.15, 1.15, '#c9b48a');
-  B.cyl(0.18, 0.2, 0.03, -0.55, 0, -0.55, '#5aa6d6', 12);                          // bathing pool
-  for (const [x, z, s] of [[-1.0, -0.95, 1], [-0.7, -1.1, 0.75]]) {
+  const tree = (x, z, s = 1, col = '#5f9a3a') => { B.cyl(0.02 * s, 0.025 * s, 0.16 * s, x, 0, z, '#7a5634', 5); B.sphere(0.14 * s, x, 0.26 * s, z, col); };
+  B.box('plain', 6.9, 0.012, 0.3, 0, 0, 0.0, path);                                // promenade
+  B.box('plain', 0.3, 0.012, 1.2, 0, 0, 0.85, path);                               // entrance path
+  // Elephants.
+  pen(-2.65, -0.85, 1.5, 1.1, '#c9b48a');
+  B.cyl(0.25, 0.27, 0.03, -2.2, 0, -0.6, '#5aa6d6', 14);
+  for (const [x, z, s] of [[-3.0, -1.0, 1.1], [-2.65, -1.15, 0.8], [-2.45, -0.85, 1.0]]) {
     animal(x, z, 0.26 * s, 0.24 * s, '#8f9196');
-    B.box('plain', 0.1 * s, 0.11 * s, 0.11 * s, x - 0.16 * s, 0.17 * s, z, '#8f9196');   // head
-    B.box('plain', 0.03 * s, 0.12 * s, 0.03 * s, x - 0.21 * s, 0.06 * s, z, '#8f9196');  // trunk
+    B.box('plain', 0.1 * s, 0.11 * s, 0.11 * s, x - 0.16 * s, 0.17 * s, z, '#8f9196');
+    B.box('plain', 0.03 * s, 0.12 * s, 0.03 * s, x - 0.21 * s, 0.06 * s, z, '#8f9196');
   }
-  // Giraffes (back right) under a few acacias.
-  pen(0.8, -0.8, 1.15, 1.15, '#d8c48f');
-  for (const [x, z] of [[0.65, -0.95], [1.0, -0.7]]) {
+  // Savanna: giraffes and zebras under acacias.
+  pen(-0.85, -0.85, 1.9, 1.1, '#d8c48f');
+  for (const [x, z] of [[-1.4, -1.05], [-1.1, -0.7], [-0.5, -1.1]]) {
     animal(x, z, 0.16, 0.2, '#d9a441');
-    B.box('plain', 0.035, 0.24, 0.035, x - 0.06, 0.2, z, '#d9a441');                // neck
-    B.box('plain', 0.07, 0.04, 0.035, x - 0.08, 0.44, z, '#d9a441');                // head
+    B.box('plain', 0.035, 0.24, 0.035, x - 0.06, 0.2, z, '#d9a441');
+    B.box('plain', 0.07, 0.04, 0.035, x - 0.08, 0.44, z, '#d9a441');
   }
-  for (const [x, z] of [[1.2, -1.2], [0.5, -0.5]]) {
-    B.cyl(0.015, 0.02, 0.28, x, 0, z, '#7a5634', 5);
-    B.cyl(0.16, 0.12, 0.04, x, 0.28, z, '#6a9a3a', 10);
+  for (const [x, z] of [[-0.3, -0.7], [-0.15, -0.95], [0.0, -0.75]]) {
+    animal(x, z, 0.14, 0.12, '#f2f2ee');
+    B.box('plain', 0.142, 0.02, 0.064, x, 0.075, z, '#222');                        // stripes
   }
-  // Lions (front left) on rocks.
-  pen(-0.8, 0.85, 1.15, 0.95, '#d6c08a');
-  B.box('plain', 0.3, 0.14, 0.24, -1.0, 0, 0.75, '#a39a8c');
-  B.box('plain', 0.2, 0.08, 0.18, -0.92, 0.14, 0.72, '#b3aa9c');
-  for (const [x, z, y] of [[-0.95, 0.73, 0.22], [-0.55, 1.0, 0]]) {
+  for (const [x, z] of [[-1.7, -0.45], [-0.6, -0.5], [0.0, -1.25]]) { B.cyl(0.015, 0.02, 0.28, x, 0, z, '#7a5634', 5); B.cyl(0.16, 0.12, 0.04, x, 0.28, z, '#6a9a3a', 10); }
+  // Lions on rocks.
+  pen(0.9, -0.85, 1.4, 1.1, '#d6c08a');
+  B.box('plain', 0.4, 0.16, 0.3, 0.7, 0, -1.0, '#a39a8c');
+  B.box('plain', 0.24, 0.1, 0.2, 0.8, 0.16, -1.02, '#b3aa9c');
+  for (const [x, z, y] of [[0.8, -1.02, 0.26], [1.2, -0.65, 0], [1.4, -0.9, 0]]) {
     B.box('plain', 0.14, 0.06, 0.06, x, y + 0.03, z, '#c98e3a');
-    B.box('plain', 0.07, 0.07, 0.08, x - 0.08, y + 0.05, z, '#8a5a2a');              // mane
+    B.box('plain', 0.07, 0.07, 0.08, x - 0.08, y + 0.05, z, '#8a5a2a');
   }
-  // Penguin pool and monkey island (front right).
-  B.box('plain', 0.62, 0.06, 0.5, 0.55, 0, 0.7, '#e8eef2');
-  B.box('plain', 0.54, 0.065, 0.42, 0.55, 0, 0.7, '#4fb6e0');
-  for (let k = 0; k < 4; k++) {
-    const x = 0.32 + k * 0.05, z = 0.48 + (k % 2) * 0.03;
-    B.box('plain', 0.03, 0.06, 0.03, x, 0.06, z, '#222');
-    B.box('plain', 0.031, 0.04, 0.012, x, 0.065, z + 0.015, '#f2f2ee');
+  // Bears with a pool and a cave.
+  pen(2.65, -0.85, 1.5, 1.1, '#9a8f7a');
+  B.cyl(0.26, 0.28, 0.03, 2.95, 0, -0.65, '#4f9fd0', 14);
+  B.box('plain', 0.5, 0.25, 0.35, 2.4, 0, -1.15, '#7d7466');
+  B.box('plain', 0.18, 0.14, 0.02, 2.4, 0, -0.97, '#3a342c');
+  for (const [x, z] of [[2.3, -0.7], [2.75, -0.95]]) { animal(x, z, 0.2, 0.16, '#5a3e2b'); B.box('plain', 0.07, 0.07, 0.07, x - 0.13, 0.1, z, '#5a3e2b'); }
+  for (const x of [2.0, 3.25]) tree(x, -0.4, 1, '#3f7d3a');
+  // Front row: penguins.
+  B.box('plain', 0.9, 0.06, 0.62, -2.85, 0, 0.75, '#e8eef2');
+  B.box('plain', 0.8, 0.065, 0.52, -2.85, 0, 0.75, '#4fb6e0');
+  B.box('plain', 0.3, 0.14, 0.2, -3.1, 0, 0.6, '#f4f6f8');                          // ice rock
+  for (let k = 0; k < 6; k++) {
+    const x = -3.2 + (k % 3) * 0.08, z = 0.52 + Math.floor(k / 3) * 0.06;
+    B.box('plain', 0.03, 0.06, 0.03, x, 0.14, z, '#222');
+    B.box('plain', 0.031, 0.04, 0.012, x, 0.145, z + 0.015, '#f2f2ee');
   }
-  B.cyl(0.32, 0.34, 0.03, 1.1, 0, 1.0, '#4f9fd0', 14);                             // moat
-  B.cyl(0.22, 0.24, 0.06, 1.1, 0, 1.0, '#8fbf62', 12);                             // island
-  B.cyl(0.02, 0.025, 0.3, 1.1, 0.06, 1.0, '#7a5634', 5);
-  B.sphere(0.12, 1.1, 0.4, 1.0, '#4f8f3e');
-  B.box('plain', 0.04, 0.05, 0.04, 1.0, 0.07, 0.95, '#6b4a33');                     // monkeys
-  B.box('plain', 0.04, 0.05, 0.04, 1.14, 0.3, 1.0, '#6b4a33');
-  // Aviary dome at the crossing.
+  // Aviary dome.
+  const ax = -1.7, az = 0.7;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI;
     for (let k = 0; k < 6; k++) {
-      const t1 = (k / 6) * Math.PI / 2, t2 = ((k + 1) / 6) * Math.PI / 2, r = 0.3;
-      B.beam(Math.cos(a) * Math.cos(t1) * r, Math.sin(t1) * r, Math.sin(a) * Math.cos(t1) * r,
-        Math.cos(a) * Math.cos(t2) * r, Math.sin(t2) * r, Math.sin(a) * Math.cos(t2) * r, 0.006, '#e8e8e8');
-      B.beam(-Math.cos(a) * Math.cos(t1) * r, Math.sin(t1) * r, -Math.sin(a) * Math.cos(t1) * r,
-        -Math.cos(a) * Math.cos(t2) * r, Math.sin(t2) * r, -Math.sin(a) * Math.cos(t2) * r, 0.006, '#e8e8e8');
+      const t1 = (k / 6) * Math.PI / 2, t2 = ((k + 1) / 6) * Math.PI / 2, r = 0.42;
+      for (const s of [-1, 1]) B.beam(ax + s * Math.cos(a) * Math.cos(t1) * r, Math.sin(t1) * r, az + s * Math.sin(a) * Math.cos(t1) * r,
+        ax + s * Math.cos(a) * Math.cos(t2) * r, Math.sin(t2) * r, az + s * Math.sin(a) * Math.cos(t2) * r, 0.006, '#e8e8e8');
     }
   }
-  B.cyl(0.04, 0.05, 0.16, 0, 0, 0, '#7a5634', 5);
-  B.sphere(0.12, 0, 0.18, 0, '#5f9a3a');
-  for (const [x, z, c] of [[0.1, 0.05, '#e2574c'], [-0.08, -0.06, '#3a78c2'], [0.02, 0.12, '#f2c43d']]) B.box('plain', 0.03, 0.02, 0.03, x, 0.24, z, c);
-  // Gate and kiosk at the front.
+  tree(ax, az, 1.1);
+  for (const [x, z, c] of [[0.1, 0.05, '#e2574c'], [-0.08, -0.06, '#3a78c2'], [0.02, 0.12, '#f2c43d'], [-0.12, 0.1, '#3aa776']]) B.box('plain', 0.035, 0.025, 0.035, ax + x, 0.3, az + z, c);
+  // Petting farm: a barn, goats and sheep.
+  pen(-0.75, 0.75, 0.75, 0.62, '#b8c97a');
+  B.box('plain', 0.24, 0.16, 0.2, -0.95, 0, 0.6, '#a8452f');
+  B.gable(0.28, 0.1, 0.24, -0.95, 0.16, 0.6, '#5a4a45');
+  for (const [x, z, c] of [[-0.6, 0.65, '#f2f2ee'], [-0.5, 0.88, '#f2f2ee'], [-0.75, 0.9, '#8a6a48']]) animal(x, z, 0.1, 0.08, c);
+  // Gate and fountain plaza in the middle.
+  B.cyl(0.24, 0.26, 0.06, 0, 0, 0.55, '#bdb5a6', 16);
+  B.cyl(0.2, 0.2, 0.02, 0, 0.05, 0.55, '#5aa6d6', 16);
+  B.cyl(0.03, 0.04, 0.16, 0, 0.06, 0.55, '#cfc8ba', 8);
   for (const s of [-1, 1]) {
-    B.box('plain', 0.08, 0.38, 0.08, s * 0.2, 0, 1.4, '#8a6a48');
-    B.pyramid(0.07, 0.1, s * 0.2, 0.38, 1.4, '#3f7d3a');
+    B.box('plain', 0.1, 0.48, 0.1, s * 0.28, 0, 1.38, '#8a6a48');
+    B.pyramid(0.08, 0.12, s * 0.28, 0.48, 1.38, '#3f7d3a');
   }
-  B.box('plain', 0.5, 0.1, 0.04, 0, 0.3, 1.4, '#3f7d3a');
-  B.box('plain', 0.3, 0.04, 0.045, 0, 0.33, 1.4, '#f2c43d');
-  B.box('plain', 0.2, 0.16, 0.16, 0.5, 0, 1.3, '#f6f1e6');
-  B.pyramid(0.16, 0.12, 0.5, 0.16, 1.3, pick(BRIGHT, v, 3));
+  B.box('plain', 0.66, 0.12, 0.05, 0, 0.38, 1.38, '#3f7d3a');
+  B.box('plain', 0.42, 0.05, 0.055, 0, 0.42, 1.38, '#f2c43d');
+  B.box('plain', 0.22, 0.16, 0.18, 0.55, 0, 1.2, '#f6f1e6');                         // kiosk
+  B.pyramid(0.17, 0.12, 0.55, 0.16, 1.2, pick(BRIGHT, v, 3));
+  // Reptile house.
+  B.box('wall', 0.8, 0.3, 0.5, 1.35, 0, 0.75, '#7a9a5a', { cell: 0.2, floorH: 0.3 });
+  B.drum('glass', 0.22, 0.12, 1.35, 0.3, 0.75, '#bfe0d4', { cell: 0.12, floorH: 0.12 });
+  B.box('plain', 0.14, 0.2, 0.012, 1.35, 0, 1.006, '#3a342c');
+  // Monkey island.
+  B.cyl(0.45, 0.47, 0.03, 2.75, 0, 0.75, '#4f9fd0', 16);
+  B.cyl(0.32, 0.34, 0.07, 2.75, 0, 0.75, '#8fbf62', 14);
+  B.beam(2.6, 0.07, 0.75, 2.6, 0.45, 0.75, 0.02, '#7a5634');
+  B.beam(2.9, 0.07, 0.7, 2.9, 0.4, 0.7, 0.02, '#7a5634');
+  B.beam(2.6, 0.42, 0.75, 2.9, 0.38, 0.7, 0.008, '#6b4a33');                          // rope
+  for (const [x, y, z] of [[2.62, 0.45, 0.75], [2.75, 0.1, 0.85], [2.85, 0.39, 0.7]]) B.box('plain', 0.045, 0.05, 0.045, x, y, z, '#6b4a33');
+  tree(2.95, 0.9, 0.9);
+  // Trees along the promenade.
+  for (const x of [-3.3, -2.0, -1.2, 1.9, 3.35]) tree(x, 1.3, 0.9);
 }
 
 // Racecourse on 7x3 tiles: an oval dirt track with white rails round a grass

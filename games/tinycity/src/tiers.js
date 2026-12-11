@@ -45,19 +45,19 @@ export const UPGRADE_CHANCE = [0, 0.3, 0.45, 0.45, 0.4, 0.4];
 // rotatable: may be turned 90 degrees to fit. ground: paving or lawn under it.
 export const SPECIALS = [
   { kind: 'well',        at: 25,     w: 1, h: 1, place: 'center' },
-  { kind: 'church',      at: 130,    w: 1, h: 1, place: 'center' },
+  { kind: 'church',      at: 130,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
   { kind: 'store',       at: 180,    w: 1, h: 1, place: 'center' },
   { kind: 'plaza',       at: 350,    w: 1, h: 1, place: 'center', ground: 'plaza' },
-  { kind: 'townhall',    at: 650,    w: 1, h: 1, place: 'center' },
+  { kind: 'townhall',    at: 650,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
   // The town hall grows with the city: a city hall, then a palace by the central park.
   { kind: 'townhall',    at: 12000,  w: 2, h: 2, place: 'park', ground: 'plaza', replaces: 'townhall' },
   { kind: 'townhall',    at: 100000, w: 3, h: 3, place: 'park', ground: 'plaza', replaces: 'townhall' },
   { kind: 'firestation', at: 750,    w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
-  { kind: 'school',      at: 1000,   w: 1, h: 1, place: 'mid' },
+  { kind: 'school',      at: 1000,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'police',      at: 1300,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'centralpark', at: 800,    w: 7, h: 7, reserved: true },
   { kind: 'park',        at: 1400,   w: 2, h: 2, place: 'mid', ground: 'park' },
-  { kind: 'clinic',      at: 2200,   w: 1, h: 1, place: 'mid' },
+  { kind: 'clinic',      at: 2200,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'factory',     at: 2500,   w: 1, h: 1, place: 'industry' },
   { kind: 'factory',     at: 3200,   w: 1, h: 1, place: 'industry' },
   // Railway stations (at most three), the first on the line near the centre, the others further out.
@@ -93,7 +93,7 @@ export const SPECIALS = [
   { kind: 'cemetery',      at: 120000, w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true, replaces: 'cemetery' },
   { kind: 'playground',    at: 300,    w: 1, h: 1, place: 'mid', ground: 'lawn' },
   { kind: 'watertower',    at: 400,    w: 1, h: 1, place: 'mid' },
-  { kind: 'library',       at: 900,    w: 1, h: 1, place: 'center' },
+  { kind: 'library',       at: 900,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
   { kind: 'market',        at: 1600,   w: 2, h: 1, place: 'center', ground: 'plaza', rotatable: true },
   { kind: 'playground',    at: 4000,   w: 1, h: 1, place: 'mid', ground: 'lawn' },
   { kind: 'lighthouse',    at: 5000,   w: 1, h: 1, place: 'mid', water: true, needsRoad: false },
@@ -106,7 +106,7 @@ export const SPECIALS = [
   { kind: 'amusementpark', at: 80000,  w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   { kind: 'parkinglot',    at: 120000, w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'cathedral',     at: 25000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true, faceRoad: true },
-  { kind: 'zoo',           at: 35000,  w: 3, h: 3, place: 'mid', ground: 'lawn', big: true },
+  { kind: 'zoo',           at: 35000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
   { kind: 'racecourse',    at: 70000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true },
   // Sports fields: common, so not in the landmarks list.
