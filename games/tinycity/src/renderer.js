@@ -75,8 +75,9 @@ export class CityView {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
-    this.renderer.shadowMap.enabled = true;
-    this.shadows = true;
+    // Shadows start off (lighter on memory); the toolbar button turns them on.
+    this.renderer.shadowMap.enabled = false;
+    this.shadows = false;
     // The sun never moves, so shadows are only redrawn when the city changes.
     this.renderer.shadowMap.autoUpdate = false;
     this.needsRender = true;   // camera moved: redraw the view
@@ -113,7 +114,7 @@ export class CityView {
     this.scene.add(new THREE.HemisphereLight('#dff1ff', '#7a6a4f', 0.75));
     const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
     sun.position.set(-60, 110, 45);
-    sun.castShadow = true;
+    sun.castShadow = false;
     this.sun = sun;
     sun.shadow.mapSize.set(2048, 2048);
     const s = sun.shadow.camera;
