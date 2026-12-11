@@ -322,7 +322,8 @@ function plantFields(st, rng, farm, want) {
 }
 
 // The countryside keeps pace with the town: new farms open just beyond its edge.
-const targetFarms = (pop) => 8 + Math.sqrt(pop) / 5;
+// Farms: lots of them while the town is small (up to 10,000 people), then the count holds.
+const targetFarms = (pop) => 12 + Math.sqrt(Math.min(pop, 10000)) * 0.88;
 
 function newFarm(st, rng, tier) {
   const r = reach(st.pop);
@@ -713,7 +714,7 @@ function step(st) {
   if (!done && st.pop >= RAIL_AT && rng.next() < 0.3) done = buildRail(st);
   if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
   if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
-  if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < 0.2) done = newFarm(st, rng, tier);
+  if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < (st.pop < 10000 ? 0.4 : 0.2)) done = newFarm(st, rng, tier);
   if (!done && tier >= 1 && st.farmCount > 0 && rng.next() < 0.06) done = growFarm(st, rng);
   if (!done && rng.next() < UPGRADE_CHANCE[tier]) done = tryUpgrade(st, rng, tier, false);
   if (!done) {
