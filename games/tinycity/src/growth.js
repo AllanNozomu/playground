@@ -578,7 +578,8 @@ function placeSpecial(st, spec, n) {
       const t = idx(x + dx, y + dy);
       st.ground[t] = g === 'plaza' ? G_PLAZA : G_PARK;
       if (g !== 'park') continue;
-      if (spec.trees === 'corners') st.trees[t] = dx !== 1 && dy !== 1 ? 1 : 0; // one tree per corner keeps the features clear
+      if (spec.trees === 'none') st.trees[t] = 0;          // the model plants its own woods
+      else if (spec.trees === 'corners') st.trees[t] = dx !== 1 && dy !== 1 ? 1 : 0; // one tree per corner keeps the features clear
       else st.trees[t] = (dx + dy + n) % 3 === 0 ? 0 : 1 + (hash01(t, n) < 0.4);
     }
   }

@@ -2095,6 +2095,178 @@ function club(B, b) {
   for (const [x, z] of [[-1.35, -0.6], [-1.35, 0.7], [0.2, 0.75], [0.2, -0.55], [-0.4, 0.95]]) palm(x, z);
 }
 
+// Shared helpers for the two big parks: a seeded random, distance to a path,
+// and a mixed broadleaf / pine tree.
+function parkRnd(v) {
+  return (k, s = 0) => ((Math.imul(v ^ Math.imul(k + 1, 2654435761), 40503 + s * 2) >>> 8) % 1000) / 1000;
+}
+function distToPath(px, pz, path) {
+  let best = Infinity;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const [x1, z1] = path[i], [x2, z2] = path[i + 1], dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(px - x1 - dx * t, pz - z1 - dz * t));
+  }
+  return best;
+}
+function drawPath(B, path, w, color, y = 0) {
+  for (let i = 0; i + 1 < path.length; i++) {
+    const [x1, z1] = path[i], [x2, z2] = path[i + 1];
+    B.box('plain', Math.hypot(x2 - x1, z2 - z1) + w * 0.6, 0.014, w, (x1 + x2) / 2, y, (z1 + z2) / 2, color, { rot: Math.atan2(-(z2 - z1), x2 - x1) });
+  }
+}
+function parkTree(B, x, z, r, s, pine) {
+  if (pine) {
+    B.cyl(0.02 * s, 0.025 * s, 0.12 * s, x, 0, z, '#6e4c2e', 5);
+    B.pyramid(0.17 * s, 0.42 * s, x, 0.08 * s, z, r < 0.5 ? '#2f6b3a' : '#3b7a44', 7);
+  } else {
+    B.cyl(0.02 * s, 0.026 * s, 0.16 * s, x, 0, z, '#7a5634', 5);
+    const c = ['#4f8f3e', '#5a9a44', '#447f37', '#679f45', '#3f7a3a'][(r * 5) | 0];
+    B.sphere(0.17 * s, x, 0.26 * s, z, c);
+  }
+}
+// Fills the park with trees on a jittered grid wherever `free(x, z)` allows.
+function plantWoods(B, rnd, free, step, pineShare, half = 3.35) {
+  let i = 0;
+  for (let gz = -half; gz <= half; gz += step) for (let gx = -half; gx <= half; gx += step) {
+    i++;
+    const x = gx + (rnd(i, 1) - 0.5) * step * 0.8, z = gz + (rnd(i, 2) - 0.5) * step * 0.8;
+    if (Math.abs(x) > half || Math.abs(z) > half || !free(x, z)) continue;
+    parkTree(B, x, z, rnd(i, 3), 0.85 + rnd(i, 4) * 0.55, rnd(i, 5) < pineShare);
+  }
+}
+
+// Forest park on 7x7 tiles (as big as the central park): dense mixed woods
+// crossed by winding paths that meet at a meadow with a picnic area, a
+// wooden pavilion and an observation tower.
+function forestpark(B, b) {
+  const rnd = parkRnd(b.v), dirt = '#cdb88e';
+  B.box('plain', 7, 0.01, 7, 0, 0, 0, '#5e8f45');                                // woodland floor
+  B.cyl(1.45, 1.5, 0.014, 0.1, 0, 0.1, '#8fc261', 28);                           // meadow
+  const paths = [
+    [[0, 3.5], [0.35, 2.7], [-0.25, 2.0], [0.05, 1.45]],
+    [[0, -3.5], [-0.45, -2.6], [0.3, -1.9], [0.1, -1.3]],
+    [[3.5, 0], [2.7, 0.45], [2.1, -0.2], [1.5, 0.05]],
+    [[-3.5, 0], [-2.6, -0.4], [-1.9, 0.35], [-1.35, 0.1]],
+    [[-2.6, -0.4], [-2.4, -1.6], [-1.6, -2.5], [-0.45, -2.6]],                  // a loop through the woods
+    [[2.7, 0.45], [2.5, 1.7], [1.5, 2.5], [0.35, 2.7]],
+  ];
+  for (const p of paths) drawPath(B, p, 0.2, dirt, 0.004);
+  B.cyl(0.45, 0.45, 0.016, 0.1, 0, 0.1, dirt, 16);
+  // Meadow: pavilion, picnic tables, a tower to look over the trees.
+  B.cyl(0.32, 0.34, 0.04, -0.6, 0, -0.5, '#d8cfbe', 8);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; B.cyl(0.018, 0.018, 0.3, -0.6 + Math.cos(a) * 0.27, 0.04, -0.5 + Math.sin(a) * 0.27, '#8a6a48', 5); }
+  B.pyramid(0.4, 0.2, -0.6, 0.34, -0.5, '#7a4a32', 8);
+  for (const [x, z] of [[0.7, -0.6], [0.9, 0.0], [0.65, 0.65], [-0.5, 0.75]]) {
+    B.box('plain', 0.22, 0.012, 0.12, x, 0.07, z, '#9b7b5a');
+    for (const s of [-1, 1]) B.box('plain', 0.22, 0.012, 0.04, x, 0.04, z + s * 0.11, '#8a6a48');
+    B.box('plain', 0.03, 0.07, 0.03, x, 0, z, '#7a5a40');
+  }
+  const tx = -2.0, tz = 1.9;                                                      // observation tower
+  for (const dx of [-0.12, 0.12]) for (const dz of [-0.12, 0.12]) B.beam(tx + dx * 1.5, 0, tz + dz * 1.5, tx + dx, 1.0, tz + dz, 0.025, '#8a6a48');
+  for (const y of [0.33, 0.66]) B.box('plain', 0.3, 0.02, 0.3, tx, y, tz, '#9b7b5a');
+  B.box('plain', 0.34, 0.03, 0.34, tx, 1.0, tz, '#9b7b5a');
+  for (const [dx, dz, w, d] of [[0, 0.16, 0.34, 0.02], [0, -0.16, 0.34, 0.02], [0.16, 0, 0.02, 0.34], [-0.16, 0, 0.02, 0.34]]) B.box('plain', w, 0.08, d, tx + dx, 1.03, tz + dz, '#8a6a48');
+  B.pyramid(0.28, 0.16, tx, 1.12, tz, '#7a4a32', 4);
+  B.box('plain', 0.18, 0.1, 0.012, 0.4, 0, 3.3, '#7a5a40');                      // entrance sign
+  B.box('plain', 0.2, 0.05, 0.015, 0.4, 0.1, 3.3, '#3f6b4a');
+  const free = (x, z) => Math.hypot(x - 0.1, z - 0.1) > 1.55 && paths.every((p) => distToPath(x, z, p) > 0.22) &&
+    Math.hypot(x - tx, z - tz) > 0.35;
+  plantWoods(B, rnd, free, 0.36, 0.3);
+  for (let i = 0; i < 5; i++) {                                                   // a few trees out on the meadow
+    const a = rnd(i, 7) * Math.PI * 2, r = 0.9 + rnd(i, 8) * 0.4, x = 0.1 + Math.cos(a) * r, z = 0.1 + Math.sin(a) * r;
+    if (Math.hypot(x + 0.6, z + 0.5) > 0.5 && distToPath(x, z, [[0.1, 0.1], [0.05, 1.45]]) > 0.2) parkTree(B, x, z, rnd(i, 9), 1.3, false);
+  }
+}
+
+// Lake park on 7x7 tiles: a natural, irregular lake with an island, reeds,
+// boats and ducks, ringed by a running track with runners, an outdoor gym and
+// benches, all inside thick woods.
+function lakepark(B, b) {
+  const rnd = parkRnd(b.v);
+  B.box('plain', 7, 0.01, 7, 0, 0, 0, '#6a9d4c');
+  const blobs = [[-1.25, -0.35, 1.0], [0.1, 0.0, 1.2], [1.35, -0.45, 0.85], [0.55, 0.85, 0.7], [-0.55, 0.75, 0.62], [-1.9, 0.35, 0.5]];
+  const inLake = (x, z, m = 0) => blobs.some(([bx, bz, r]) => Math.hypot(x - bx, z - bz) < r + m);
+  for (const [x, z, r] of blobs) B.cyl(r + 0.14, r + 0.16, 0.022, x, 0, z, '#cbb98c', 24);  // shore
+  for (const [x, z, r] of blobs) B.cyl(r + 0.05, r + 0.05, 0.026, x, 0, z, '#3f8fb9', 24);  // shallows
+  for (const [x, z, r] of blobs) B.cyl(r - 0.05, r - 0.05, 0.032, x, 0, z, '#2f7aa8', 24);  // deep water
+  // The island, with a couple of trees.
+  B.cyl(0.26, 0.3, 0.05, 0.25, 0, -0.1, '#7aa35a', 10);
+  parkTree(B, 0.2, -0.15, 0.2, 1.1, false); parkTree(B, 0.36, 0.0, 0.7, 0.9, true);
+  // Running track, following the shore at a distance.
+  const cx = -0.05, cz = 0.1, track = [];
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * Math.PI * 2, ux = Math.cos(a), uz = Math.sin(a);
+    let t = 0.2;
+    while (t < 3.2 && inLake(cx + ux * t, cz + uz * t, 0.35)) t += 0.05;
+    track.push([cx + ux * Math.min(t + 0.25, 3.15), cz + uz * Math.min(t + 0.25, 3.15)]);
+  }
+  for (let k = 0; k < 2; k++) for (let i = 1; i < track.length - 1; i++)       // smooth the loop
+    track[i] = [(track[i - 1][0] + track[i][0] * 2 + track[i + 1][0]) / 4, (track[i - 1][1] + track[i][1] * 2 + track[i + 1][1]) / 4];
+  track[track.length - 1] = track[0];
+  drawPath(B, track, 0.24, '#b5644a', 0.006);
+  for (let i = 0; i < track.length - 1; i += 2) drawPath(B, [track[i], track[i + 1]], 0.015, '#f2ede2', 0.012);  // lane line
+  const entry = [[0.3, 3.5], [0.2, 2.9]];
+  drawPath(B, [entry[0], [0.25, 3.0], track.reduce((m, p) => (Math.hypot(p[0] - 0.3, p[1] - 3.3) < Math.hypot(m[0] - 0.3, m[1] - 3.3) ? p : m))], 0.22, '#cdb88e', 0.004);
+  // Runners on the track.
+  const shirts = ['#e2574c', '#3a78c2', '#f2c43d', '#3aa776', '#f08a3c', '#f4f4f4', '#9b6fd1'];
+  for (let k = 0; k < 9; k++) {
+    const [x, z] = track[(k * 9 + 3) % (track.length - 1)];
+    const off = (k % 2 ? 0.05 : -0.05);
+    B.box('plain', 0.035, 0.07, 0.03, x + off, 0.04, z, shirts[k % shirts.length]);
+    B.box('plain', 0.03, 0.045, 0.025, x + off, 0, z, '#2b3440');
+    B.sphere(0.02, x + off, 0.13, z, '#e0b48c');
+  }
+  // Outdoor gym in the front-left clearing.
+  const gx = -2.55, gz = 2.55;
+  B.box('plain', 0.9, 0.014, 0.75, gx, 0, gz, '#c98a5e');
+  for (const dx of [-0.3, -0.05]) B.box('plain', 0.025, 0.32, 0.025, gx + dx, 0, gz - 0.2, '#5d6b78');    // pull-up bar
+  B.box('plain', 0.27, 0.02, 0.02, gx - 0.175, 0.31, gz - 0.2, '#5d6b78');
+  for (const s of [-1, 1]) {                                                      // parallel bars
+    B.box('plain', 0.3, 0.018, 0.018, gx + 0.2, 0.18, gz - 0.2 + s * 0.06, '#5d6b78');
+    for (const dx of [-0.12, 0.12]) B.box('plain', 0.018, 0.18, 0.018, gx + 0.2 + dx, 0, gz - 0.2 + s * 0.06, '#5d6b78');
+  }
+  B.box('plain', 0.28, 0.04, 0.08, gx - 0.15, 0.06, gz + 0.15, '#3f6b4a', { rot: 0.25 });                // sit-up bench
+  B.box('plain', 0.03, 0.06, 0.03, gx - 0.27, 0, gz + 0.13, '#5d6b78');
+  for (let k = 0; k < 3; k++) B.box('plain', 0.04, 0.1 + k * 0.05, 0.04, gx + 0.15 + k * 0.1, 0, gz + 0.2, '#5d6b78'); // step posts
+  for (const [x, z] of [[gx + 0.05, gz - 0.05], [gx + 0.3, gz + 0.05]]) {         // two people training
+    B.box('plain', 0.035, 0.07, 0.03, x, 0.045, z, shirts[(x * 10 | 0) & 3]);
+    B.box('plain', 0.03, 0.045, 0.025, x, 0, z, '#2b3440');
+    B.sphere(0.02, x, 0.135, z, '#c99a72');
+  }
+  // Jetty with rowing boats, ducks and reeds.
+  B.box('plain', 0.14, 0.03, 0.55, 1.15, 0.03, 0.55, '#9b7b5a', { rot: -0.4 });
+  for (const [x, z, r, c] of [[1.05, 0.05, 0.3, '#d9534a'], [0.75, -0.6, 1.2, '#f4f4f4'], [-1.4, -0.5, 2.0, '#3a78c2']]) {
+    B.box('plain', 0.22, 0.04, 0.09, x, 0.03, z, c, { rot: r });
+    B.box('plain', 0.18, 0.012, 0.06, x, 0.07, z, '#8a6a48', { rot: r });
+  }
+  for (let k = 0; k < 6; k++) {
+    const [bx, bz, br] = blobs[k % blobs.length], a = rnd(k, 11) * 6.28, r = br * 0.5;
+    B.box('plain', 0.04, 0.025, 0.025, bx + Math.cos(a) * r, 0.032, bz + Math.sin(a) * r, k % 3 ? '#f2f0e8' : '#7a6a4a');
+  }
+  for (let k = 0; k < 40; k++) {                                                  // reeds along the shore
+    const [bx, bz, br] = blobs[k % blobs.length], a = rnd(k, 13) * 6.28;
+    const x = bx + Math.cos(a) * (br + 0.1), z = bz + Math.sin(a) * (br + 0.1);
+    if (inLake(x, z, -0.02)) continue;
+    B.cyl(0.006, 0.01, 0.12 + rnd(k, 14) * 0.08, x, 0.02, z, k % 4 ? '#6f8f3a' : '#8a7a3a', 4);
+  }
+  // Benches and lamps along the track (on the lake side), a sign at the gate.
+  for (let i = 3; i < track.length - 1; i += 6) {
+    const [x, z] = track[i], dx = cx - x, dz = cz - z, l = Math.hypot(dx, dz);
+    const bx = x + (dx / l) * 0.2, bz = z + (dz / l) * 0.2;
+    if (inLake(bx, bz, 0.12)) continue;
+    B.box('plain', 0.18, 0.05, 0.06, bx, 0, bz, '#7a5a40', { rot: Math.atan2(dx, dz) });
+    B.cyl(0.01, 0.014, 0.3, x - (dx / l) * 0.18, 0, z - (dz / l) * 0.18, '#3d4248', 6);
+    B.sphere(0.03, x - (dx / l) * 0.18, 0.32, z - (dz / l) * 0.18, '#fff1b8');
+  }
+  B.box('plain', 0.2, 0.05, 0.015, 0.55, 0.1, 3.3, '#2f6db5');
+  B.box('plain', 0.02, 0.1, 0.02, 0.55, 0, 3.3, '#5d6b78');
+  // Thick woods everywhere else.
+  const free = (x, z) => !inLake(x, z, 0.3) && distToPath(x, z, track) > 0.26 && distToPath(x, z, [[0.3, 3.5], [0.25, 3.0], [0.25, 2.2]]) > 0.2 &&
+    !(Math.abs(x - gx) < 0.6 && Math.abs(z - gz) < 0.55);
+  plantWoods(B, rnd, free, 0.36, 0.25);
+}
+
 // Bus station on 3x3 tiles: a terminal hall along the back, a long platform
 // under a sawtooth canopy, five bus bays (front, buses nose-in), a taxi rank
 // and an entrance plaza at the side.
@@ -2168,7 +2340,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, club,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, club, forestpark, lakepark,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
