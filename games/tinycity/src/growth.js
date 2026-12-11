@@ -65,7 +65,8 @@ function createWorld(seedText) {
     industryAngle: hash01(seed, 7) * Math.PI * 2,
   };
 
-  // River: a meandering band, vertical or horizontal, off to one side of the centre.
+  // River: a meandering band three tiles wide, vertical or horizontal, off to one
+  // side of the centre. water is 1 for open water, 2 for a diagonal shore tile.
   const vertical = hash01(seed, 1) < 0.5;
   const side = hash01(seed, 2) < 0.5 ? -1 : 1;
   const off = side * (16 + Math.floor(hash01(seed, 3) * 12));
@@ -74,13 +75,24 @@ function createWorld(seedText) {
   const phase = hash01(seed, 6) * 10;
   for (let a = 0; a < N; a++) {
     const c = Math.round(C + off + amp * Math.sin(a * freq + phase));
-    for (let w = -1; w <= 0; w++) {
+    for (let w = -1; w <= 1; w++) {
       const b = c + w;
       if (b < 0 || b >= N) continue;
       const [x, y] = vertical ? [b, a] : [a, b];
       st.water[idx(x, y)] = 1;
     }
   }
+  // Smooth the banks: where the river steps sideways, the land tile in the inner
+  // corner (water on two adjacent sides only) becomes half water, cut diagonally,
+  // so the steps join up into a slanting bank. Nothing is built there.
+  const wet = (x, y) => inside(x, y) && st.water[idx(x, y)] === 1;
+  const shore = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (st.water[idx(x, y)]) continue;
+    const n = wet(x, y - 1), e = wet(x + 1, y), s = wet(x, y + 1), w = wet(x - 1, y);
+    if (n + e + s + w === 2 && n !== s) shore.push(idx(x, y));
+  }
+  for (const t of shore) st.water[t] = 2;
 
   // Woods from value noise, kept away from the founding crossroads.
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

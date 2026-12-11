@@ -157,6 +157,21 @@ export class CityView {
     const flat = new THREE.MeshLambertMaterial({ flatShading: true });
     const tileMat = flat;
     this.tiles = instanced(new THREE.BoxGeometry(1, 1, 1), tileMat);
+    // The land half of a diagonal shore tile: a triangular prism, land in the
+    // -x/+z corner when not turned (water to the north and east).
+    const tri = new THREE.BufferGeometry();
+    const P = [[-0.5, 0.5], [-0.5, -0.5], [0.5, 0.5]], v = [];
+    const tp = (i, y) => [P[i][0], y, P[i][1]];
+    v.push(...tp(0, 0.5), ...tp(2, 0.5), ...tp(1, 0.5));                           // top
+    v.push(...tp(0, -0.5), ...tp(1, -0.5), ...tp(2, -0.5));                        // bottom
+    for (let i = 0; i < 3; i++) {                                                   // sides
+      const j = (i + 1) % 3;
+      v.push(...tp(j, -0.5), ...tp(i, -0.5), ...tp(i, 0.5), ...tp(j, -0.5), ...tp(i, 0.5), ...tp(j, 0.5));
+    }
+    tri.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    tri.computeVertexNormals();
+    this.shores = instanced(tri, flat);
+    this.scene.add(this.shores);
     this.water = instanced(new THREE.BoxGeometry(1, 0.04, 1),
       new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.88 }));
     this.roads = instanced(new THREE.BoxGeometry(1, 1, 1), flat);
@@ -340,7 +355,8 @@ export class CityView {
   }
 
   syncGround(st) {
-    const tiles = new Writer(this.tiles), water = new Writer(this.water);
+    const tiles = new Writer(this.tiles), water = new Writer(this.water), shores = new Writer(this.shores);
+    const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && st.water[x + y * N] === 1;
     const roads = new Writer(this.roads), marks = new Writer(this.marks), bridges = new Writer(this.bridges);
     const rails = new Writer(this.rails), props = new Writer(this.props);
     const railH = st.railAxis === 'h';
@@ -367,6 +383,12 @@ export class CityView {
       if (st.water[t]) {
         tiles.put(wx, -0.25 + 0.04, wz, 1, 0.08, 1, '#c9b98f');
         water.put(wx, -0.08, wz, 1, 1, 1, h < 0.5 ? '#4aa3df' : '#47a0dc');
+        if (st.water[t] === 2) {                       // diagonal shore: grass on the dry half
+          const n = open(x, y - 1), e = open(x + 1, y);
+          const turn = n ? (e ? 0 : 1) : (e ? 3 : 2);  // which corner is dry (see the prism)
+          col.setHSL(0.24 + (h - 0.5) * 0.03, 0.5, 0.5 + ((x + y) % 2) * 0.012 + h * 0.025);
+          shores.put(wx, -0.125, wz, 1, 0.25, 1, col.getHex(), (turn * Math.PI) / 2);
+        }
       } else {
         const g = st.ground[t];
         const o = st.owner[t] >= 0 ? B[st.owner[t]] : null;
@@ -541,7 +563,7 @@ export class CityView {
     }
     if (st.highway && st.hwLine !== undefined) this.drawHighway(st, props, trunks);
     Object.assign(this, {
-      tiles: tiles.done(), water: water.done(), roads: roads.done(), marks: marks.done(), bridges: bridges.done(),
+      tiles: tiles.done(), water: water.done(), shores: shores.done(), roads: roads.done(), marks: marks.done(), bridges: bridges.done(),
       rails: rails.done(), props: props.done(), crops: crops.done(), crowns: crowns.done(), pines: pines.done(), trunks: trunks.done(),
     });
   }
