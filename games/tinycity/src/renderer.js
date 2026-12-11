@@ -179,6 +179,43 @@ export class CityView {
     this.sceneChanged = true;
   }
 
+  // Highlights one building: a glowing copy over it and an outline that shows
+  // through other buildings, and moves the view to it. null removes it.
+  setHighlight(b) {
+    if (this.highlight) {
+      this.scene.remove(this.highlight);
+      this.highlight.traverse((o) => { if (o.isLineSegments) { o.geometry.dispose(); o.material.dispose(); } });
+      this.highlight = null;
+    }
+    this.needsRender = true;
+    if (!b) return;
+    this.hlMat ??= new THREE.MeshBasicMaterial({
+      color: '#ffd23f', transparent: true, opacity: 0.55, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, // drawn over the building itself
+    });
+    const model = getModel(b);
+    const g = new THREE.Group();
+    const box = new THREE.Box3();
+    for (const k of ['plain', 'wall', 'glass']) {
+      if (!model[k]) continue;
+      model[k].computeBoundingBox();
+      box.union(model[k].boundingBox);
+      g.add(new THREE.Mesh(model[k], this.hlMat));
+    }
+    const size = box.getSize(new THREE.Vector3()).addScalar(0.15);
+    const outline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)),
+      new THREE.LineBasicMaterial({ color: '#ff9f1c', depthTest: false, transparent: true }),
+    );
+    box.getCenter(outline.position);
+    outline.renderOrder = 10;
+    g.add(outline);
+    this.placeMatrix(b, g);
+    this.scene.add(g);
+    this.highlight = g;
+    this.target.set(g.position.x, 0, g.position.z);
+  }
+
   // ------------------------------------------------------------ camera & input
 
   resize() {

@@ -1,5 +1,6 @@
 import { City, cityStats, isLandmark } from './growth.js';
 import { CityView } from './renderer.js';
+import { ModelPreview } from './preview.js';
 import { TIERS, tierIndex, reach } from './tiers.js';
 
 // Startup timing: the first statement runs once every module has downloaded.
@@ -13,6 +14,7 @@ const ui = {
   tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
   sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
   landmarks: $('landmarks'), landmarksBtn: $('landmarksBtn'), landmarkList: $('landmarkList'), landmarkNone: $('landmarkNone'),
+  lmDialog: $('lmDialog'), lmTitle: $('lmTitle'), lmBuilt: $('lmBuilt'),
 };
 
 const LANDMARK_NAMES = {
@@ -53,6 +55,8 @@ function render() {
   ui.sLand.textContent = fmt(s.landmarks);
   ui.sTall.textContent = `${s.tallest} floor${s.tallest === 1 ? '' : 's'}`;
   ui.sFarms.textContent = fmt(s.farms);
+  // The selected landmark is gone when the city shrinks below the point it was built.
+  if (selected !== null && !(st.buildings[selected] && isLandmark(st.buildings[selected]))) closeLandmark();
   if (!ui.landmarks.hidden) renderLandmarks(st);
 }
 
@@ -62,12 +66,17 @@ function renderLandmarks(st) {
   for (const b of st.buildings) {
     if (!isLandmark(b)) continue;
     const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    if (b.id === selected) btn.setAttribute('aria-current', 'true');
     const name = document.createElement('span');
     name.textContent = landmarkName(b.kind);
     const at = document.createElement('span');
     at.className = 'at';
     at.textContent = fmt(b.builtAt);
-    li.append(name, at);
+    btn.append(name, at);
+    btn.addEventListener('click', () => selectLandmark(b));
+    li.append(btn);
     rows.push(li);
   }
   ui.landmarkList.replaceChildren(...rows);
@@ -95,6 +104,7 @@ function newCity(s) {
   ui.seed.value = seed;
   store.set('seed', seed);
   city = new City(seed);
+  closeLandmark(); // building ids belong to the old map
   view.reset();
   render();
 }
@@ -123,6 +133,32 @@ $('rotL').addEventListener('click', () => rotate(-1));
 $('rotR').addEventListener('click', () => rotate(1));
 $('zoomIn').addEventListener('click', () => view.zoomBy(1.25));
 $('zoomOut').addEventListener('click', () => view.zoomBy(0.8));
+// Clicking a landmark highlights it in the city and shows it in a window.
+let selected = null; // id of the landmark shown, or null
+const preview = new ModelPreview($('lmPreview'), view.mats);
+
+function selectLandmark(b) {
+  selected = b.id;
+  view.setHighlight(b);
+  ui.lmTitle.textContent = landmarkName(b.kind);
+  ui.lmBuilt.textContent = `Built when the city had ${fmt(b.builtAt)} people`;
+  if (!ui.lmDialog.open) ui.lmDialog.show();
+  preview.show(b);
+  renderLandmarks(city.st);
+}
+
+// Cleans up right away rather than on the dialog's 'close' event, which some
+// browsers fire a task later.
+function closeLandmark() {
+  if (selected === null) return;
+  selected = null;
+  ui.lmDialog.close();
+  view.setHighlight(null);
+  preview.stop();
+  if (!ui.landmarks.hidden) renderLandmarks(city.st);
+}
+$('lmClose').addEventListener('click', closeLandmark);
+
 ui.landmarksBtn.addEventListener('click', () => {
   ui.landmarks.hidden = !ui.landmarks.hidden;
   ui.landmarksBtn.setAttribute('aria-pressed', String(!ui.landmarks.hidden));
@@ -134,6 +170,7 @@ $('shadows').addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && selected !== null) { closeLandmark(); return; }
   if (e.target instanceof HTMLInputElement) return;
   const k = e.key.toLowerCase();
   if (k === 'q') rotate(-1);
