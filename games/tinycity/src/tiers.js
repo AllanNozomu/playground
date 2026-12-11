@@ -158,6 +158,7 @@ export const SPECIALS = [
 // People housed per building.
 export function capacity(b) {
   if (b.kind === 'farm') return 5;
+  if (b.kind === 'mansion') return Math.max(6, b.rehoused || 0);
   if (b.kind === 'big') return b.floors * 22 * b.w * b.h; // hotels, offices, business centres
   if (b.kind !== 'house') return b.kind === 'gone' ? 0 : b.rehoused || 0; // a town hall keeps the homes it replaced
   const f = b.floors;

@@ -955,6 +955,46 @@ function mergeIndustry(st, rng, tier) {
   return false;
 }
 
+// A mansion: rare, out in the suburbs, on a 2x2 block corner that is empty or has
+// at most two small houses (whose homes it keeps, so the population never drops).
+function buildMansion(st, rng) {
+  let count = 0;
+  for (const b of st.buildings) if (b.kind === 'mansion') count++;
+  if (count >= Math.min(15, 2 + st.pop / 60000)) return false;
+  const R = coreRadius(st.pop), far = reach(st.pop);
+  for (let k = 0; k < 10; k++) {
+    const a = rng.next() * Math.PI * 2, r = R * 1.15 + rng.next() * Math.max(1, far - R * 1.15);
+    const bi = Math.floor((C + Math.cos(a) * r) / S), bj = Math.floor((C + Math.sin(a) * r) / S);
+    const x = bi * S + 1 + rng.int(2), y = bj * S + 1 + rng.int(2);
+    if (x < 1 || y < 1 || x + 2 >= N || y + 2 >= N) continue;
+    const ids = new Set();
+    let ok = true;
+    for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 2; dx++) {
+      const t = idx(x + dx, y + dy), o = st.owner[t];
+      if (st.water[t] || st.road[t] || st.reserved[t]) { ok = false; break; }
+      if (o < 0) continue;
+      const b = st.buildings[o];
+      if (b.kind !== 'house' || b.w !== 1 || b.floors > 2) { ok = false; break; }
+      ids.add(o);
+    }
+    if (!ok || ids.size > 2) continue;
+    let road = false;
+    for (let i = -1; i <= 2 && !road; i++) for (const [tx, ty] of [[x + i, y - 1], [x + i, y + 2], [x - 1, y + i], [x + 2, y + i]])
+      if (inside(tx, ty) && st.road[idx(tx, ty)]) { road = true; break; }
+    if (!road) continue;
+    let lost = 0;
+    for (const id of ids) { const b = st.buildings[id]; lost += capacity(b); st.pop -= capacity(b); b.kind = 'gone'; }
+    const m = {
+      id: 0, kind: 'mansion', x, y, w: 2, h: 2, floors: 2, d: distC(x + 0.5, y + 0.5),
+      rot: facing(st, x, y, 2, 2), v: rng.int(1 << 30), amb: 1, comm: false,
+    };
+    if (lost) m.rehoused = lost;
+    addBuilding(st, m);
+    return true;
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------- one step
 
 function step(st) {
@@ -976,6 +1016,7 @@ function step(st) {
   if (!done && st.pop >= HIGHWAY_AT && rng.next() < 0.3) done = buildHighway(st);
   if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
   if (!done && tier >= 3 && rng.next() < 0.03) done = mergeIndustry(st, rng, tier);
+  if (!done && tier >= 3 && rng.next() < 0.01) done = buildMansion(st, rng);
   if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
   if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < (st.pop < 10000 ? 0.4 : 0.2)) done = newFarm(st, rng, tier);
   if (!done && tier >= 1 && st.farmCount > 0 && rng.next() < 0.06) done = growFarm(st, rng);
@@ -1048,7 +1089,7 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

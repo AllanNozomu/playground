@@ -172,6 +172,7 @@ class Builder {
 // ------------------------------------------------------------- models
 
 function house(B, b) {
+  if ((b.v >>> 13) % 5 === 0) return bigHouse(B, b);
   const v = b.v, f = b.floors;
   const w = 0.56 + ((v >>> 3) % 4) * 0.04, d = 0.46 + ((v >>> 5) % 3) * 0.04;
   const jx = (((v >>> 7) % 5) - 2) * 0.02, jz = -0.06;
@@ -182,6 +183,32 @@ function house(B, b) {
   B.box('plain', 0.07, 0.2, 0.07, jx - w * 0.28, h + 0.05, jz - 0.08, '#8a6f62');
   if ((v >>> 9) % 3 === 0) B.box('plain', 0.24, 0.12, 0.2, jx - w / 2 - 0.1, 0, jz + 0.08, pick(HOUSE_WALLS, v, 2)); // shed
   if ((v >>> 11) % 2 === 0) B.box('plain', 0.9, 0.06, 0.02, 0, 0, 0.44, '#e9e1d0'); // picket fence
+}
+
+// A bigger house on one tile: an L-shaped house with an attached garage, a
+// driveway and a garden; about half of them have a swimming pool.
+function bigHouse(B, b) {
+  const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05;
+  const wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4), flip = (v >>> 15) & 1 ? -1 : 1;
+  B.box('wall', 0.7, h, 0.36, 0, 0, -0.22, wall, { cell: 0.24 });
+  B.gable(0.78, 0.24, 0.44, 0, h, -0.22, roof);
+  B.box('wall', 0.3, h, 0.36, flip * 0.2, 0, 0.1, wall, { cell: 0.24 });           // wing
+  B.gable(0.36, 0.2, 0.42, flip * 0.2, h, 0.1, roof, Math.PI / 2);
+  B.box('plain', 0.26, 0.2, 0.28, -flip * 0.27, 0, 0.06, pick(HOUSE_WALLS, v, 2)); // garage
+  B.box('plain', 0.3, 0.03, 0.32, -flip * 0.27, 0.2, 0.06, '#6d6a66');
+  B.box('plain', 0.2, 0.15, 0.01, -flip * 0.27, 0, 0.205, '#e8e6e1');
+  B.box('plain', 0.22, 0.01, 0.24, -flip * 0.27, 0, 0.33, '#c9c4b8');                // driveway
+  B.box('plain', 0.07, 0.07, 0.07, -0.2, h + 0.05, -0.3, '#8a6f62');
+  if ((v >>> 17) % 2 === 0) {                                                     // pool and deck
+    B.box('plain', 0.34, 0.012, 0.2, flip * 0.22, 0, 0.36, '#c9a77a');
+    B.box('plain', 0.26, 0.018, 0.13, flip * 0.24, 0, 0.36, '#e4e0d6');
+    B.box('plain', 0.23, 0.022, 0.1, flip * 0.24, 0, 0.36, '#4fc0e8');
+    B.box('plain', 0.05, 0.02, 0.1, flip * 0.06, 0.012, 0.36, '#f6f1e6');
+  } else {
+    B.sphere(0.1, flip * 0.3, 0.16, 0.36, '#4f8f3e');
+    B.cyl(0.015, 0.02, 0.1, flip * 0.3, 0, 0.36, '#7a5634', 5);
+  }
+  B.box('plain', 0.9, 0.06, 0.02, 0, 0, 0.47, '#e9e1d0');                          // fence
 }
 
 function farm(B, b) {
@@ -2842,6 +2869,46 @@ function lakepark(B, b) {
   plantWoods(B, rnd, free, 0.36, 0.25);
 }
 
+// Mansion on 2x2 tiles (rare, in the suburbs): a two-storey main house with a
+// columned portico and two wings, a circular drive with a fountain, a pool with
+// a deck, a tennis court, hedges, trees and a gated entrance. Front: +z.
+function mansion(B, b) {
+  const v = b.v, wall = pick(['#f2ede2', '#e8dcc6', '#f4efe6', '#d9cbb0'], v), roof = pick(['#4d5866', '#6b4a3a', '#3f4a40', '#5c3b2e'], v, 2);
+  B.box('plain', 2, 0.01, 2, 0, 0, 0, '#7cb257');                                 // lawn
+  B.box('wall', 1.1, 0.5, 0.5, 0, 0, -0.45, wall, { cell: 0.18, floorH: 0.25 });
+  B.pyramid(0.8, 0.28, 0, 0.5, -0.45, roof, 4);
+  for (const s of [-1, 1]) {
+    B.box('wall', 0.4, 0.34, 0.42, s * 0.72, 0, -0.42, wall, { cell: 0.18, floorH: 0.25 });
+    B.gable(0.44, 0.16, 0.46, s * 0.72, 0.34, -0.42, roof);
+  }
+  for (let k = 0; k < 4; k++) B.cyl(0.02, 0.02, 0.42, -0.18 + k * 0.12, 0, -0.14, '#f8f6f0', 8); // portico
+  B.box('plain', 0.46, 0.04, 0.16, 0, 0.42, -0.14, '#f8f6f0');
+  B.gable(0.48, 0.12, 0.18, 0, 0.46, -0.14, wall, Math.PI / 2);
+  for (const s of [-1, 1]) B.box('plain', 0.06, 0.08, 0.06, s * 0.4, 0.5, -0.62, '#8a6f62');   // chimneys
+  // Circular drive and fountain.
+  B.cyl(0.42, 0.42, 0.012, 0, 0, 0.35, '#d8cfbe', 24);
+  B.cyl(0.24, 0.24, 0.016, 0, 0, 0.35, '#6faa4f', 20);
+  B.cyl(0.1, 0.12, 0.05, 0, 0.016, 0.35, '#bdb5a6', 12);
+  B.cyl(0.08, 0.08, 0.01, 0, 0.06, 0.35, '#5aa6d6', 12);
+  B.box('plain', 0.22, 0.012, 0.3, 0, 0, 0.8, '#d8cfbe');
+  B.box('plain', 0.15, 0.06, 0.1, -0.2, 0.012, 0.42, pick(['#1b2128', '#f2f2ee', '#7a2e2e'], v, 3)); // car
+  // Pool behind the house, with a deck and loungers; tennis court on the side.
+  B.box('plain', 0.9, 0.014, 0.42, -0.35, 0, -0.84, '#c9a77a');
+  B.box('plain', 0.6, 0.02, 0.26, -0.45, 0, -0.84, '#e4e0d6');
+  B.box('plain', 0.56, 0.024, 0.22, -0.45, 0, -0.84, '#4fc0e8');
+  for (let k = 0; k < 2; k++) B.box('plain', 0.07, 0.025, 0.14, 0.0 + k * 0.1, 0.014, -0.84, '#f6f1e6');
+  B.box('plain', 0.6, 0.014, 0.4, 0.65, 0, -0.83, '#4f8f6a');
+  B.box('plain', 0.5, 0.003, 0.012, 0.65, 0.015, -0.83, '#f4f4f4');
+  B.box('plain', 0.012, 0.05, 0.38, 0.65, 0.014, -0.83, '#f4f4f4');
+  // Hedges, wall and gate, trees.
+  for (const [x, z, w, d] of [[-0.6, 0.97, 0.75, 0.05], [0.6, 0.97, 0.75, 0.05], [-0.97, 0.3, 0.05, 1.3], [0.97, 0.3, 0.05, 1.3]]) B.box('plain', w, 0.1, d, x, 0, z, '#3f7a3a');
+  for (const s of [-1, 1]) B.box('plain', 0.06, 0.18, 0.06, s * 0.14, 0, 0.97, '#cfc8ba');
+  for (const [x, z] of [[-0.75, 0.15], [0.75, 0.15], [-0.75, 0.65], [0.75, 0.65], [0.9, -0.3], [-0.9, -0.3]]) {
+    B.cyl(0.02, 0.025, 0.14, x, 0, z, '#7a5634', 5);
+    B.sphere(0.13, x, 0.24, z, '#4f8f3e');
+  }
+}
+
 // Circus on 3x2 tiles: a striped big top with flags, a small side tent, the
 // performers' caravans, an animal wagon, a ticket booth and strings of lights.
 function circus(B, b) {
@@ -2978,7 +3045,7 @@ export function getModel(b) {
       stadium, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion,
     })[b.kind]?.(B, vb);
   }
   m = B.build();
