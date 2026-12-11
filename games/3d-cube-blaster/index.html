@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Cube Blaster 3D</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-left">
+        <button id="prevBtn" class="icon-btn" title="Previous level">&#9664;</button>
+        <div class="level-info">
+          <div id="levelLabel" class="level-label">Level 1</div>
+          <div id="shapeLabel" class="shape-label"></div>
+        </div>
+        <button id="nextBtn" class="icon-btn" title="Next level">&#9654;</button>
+      </div>
+      <div id="colorChips" class="chips"></div>
+      <div class="hud-right">
+        <div id="cubesLeft" class="cubes-left"></div>
+        <button id="watchBtn" class="icon-btn speed-btn" title="Auto-play showcase: random objects, played automatically">Auto</button>
+        <button id="speedBtn" class="icon-btn speed-btn" title="Firing speed (1x / 2x / 4x / 8x)">1&times;</button>
+        <button id="restartBtn" class="icon-btn" title="Restart level">&#8635;</button>
+      </div>
+    </header>
+
+    <div id="stage">
+      <canvas id="scene"></canvas>
+      <div id="progress"><div id="progressFill"></div></div>
+      <div id="debugBar" class="hidden">
+        <button id="autoBtn">Auto-solve</button>
+        <button id="testBtn">Run self-test</button>
+      </div>
+    </div>
+
+    <section id="tray">
+      <div id="slots" class="slots"></div>
+      <div id="queues" class="queues"></div>
+    </section>
+
+    <div id="overlay" class="overlay hidden">
+      <div class="panel">
+        <h1 id="overlayTitle"></h1>
+        <p id="overlayText"></p>
+        <div class="panel-buttons">
+          <button id="overlayRetry" class="btn secondary">Retry</button>
+          <button id="overlayNext" class="btn">Next level</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

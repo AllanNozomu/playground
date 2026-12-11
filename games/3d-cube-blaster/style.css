@@ -1,0 +1,190 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #f2f4ff;
+  background: radial-gradient(ellipse at 50% 30%, #3a3f7a 0%, #1d1f3f 55%, #121329 100%);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+button { font: inherit; cursor: pointer; border: none; }
+.hidden { display: none !important; }
+
+/* ---------- HUD ---------- */
+#hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 4px;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; }
+.level-info { text-align: center; min-width: 84px; }
+.level-label { font-weight: 800; font-size: 20px; letter-spacing: 0.5px; }
+.shape-label { font-size: 12px; opacity: 0.65; }
+.cubes-left { font-weight: 700; font-size: 15px; opacity: 0.9; }
+.icon-btn {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 15px;
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.speed-btn.active { background: #5bd16a; }
+.watching .queue .cannon.front { cursor: default; }
+.speed-btn { width: auto; min-width: 42px; padding: 0 8px; font-weight: 800; font-size: 14px; }
+.icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.chip {
+  display: flex; align-items: center; gap: 4px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 12px; font-weight: 700;
+}
+.chip .dot { width: 14px; height: 14px; border-radius: 4px; background: var(--c); box-shadow: 0 0 0 1px rgba(255,255,255,0.5); }
+.chip.visible { box-shadow: 0 0 0 2px var(--c) inset; }
+.chip.done .n { text-decoration: line-through; }
+
+/* ---------- Stage ---------- */
+#stage { position: relative; flex: 1; min-height: 200px; }
+#scene { width: 100%; height: 100%; display: block; touch-action: none; }
+#progress {
+  position: absolute; left: 20%; right: 20%; top: 6px; height: 6px;
+  background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden;
+}
+#progressFill { height: 100%; width: 0; background: linear-gradient(90deg, #6cf, #b6f); transition: width 0.2s; }
+#debugBar { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; }
+#debugBar button {
+  padding: 6px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 12px;
+}
+
+/* ---------- Tray: slots + queues ---------- */
+#tray {
+  padding: 8px 10px 14px;
+  background: linear-gradient(180deg, rgba(10, 10, 30, 0) 0%, rgba(10, 10, 30, 0.55) 25%);
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.slot {
+  aspect-ratio: 1 / 1;
+  max-height: 76px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px dashed rgba(255, 255, 255, 0.18);
+  display: flex; align-items: center; justify-content: center;
+}
+.slot.filled { border: none; background: none; }
+
+.queues { display: flex; justify-content: center; gap: 10px; }
+.queue {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 56px;
+  gap: 5px;
+}
+.queue .more { font-size: 11px; opacity: 0.6; height: 14px; line-height: 14px; }
+.queue .cannon.empty { visibility: hidden; }
+
+/* ---------- Cannon card ---------- */
+.cannon {
+  --c: #888;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 56px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45), transparent 55%),
+    var(--c);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 -4px 0 rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 6px;
+  transition: transform 0.12s, opacity 0.2s, filter 0.2s;
+}
+.cannon::before { /* barrel */
+  content: "";
+  position: absolute; top: 10%; left: 50%;
+  width: 26%; height: 40%;
+  transform: translateX(-50%);
+  border-radius: 6px 6px 3px 3px;
+  background: var(--barrel, rgba(0, 0, 0, 0.32));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25);
+}
+.cannon .ammo {
+  position: relative;
+  font-weight: 900; font-size: 18px;
+  color: var(--ink, #fff);
+  text-shadow: none;
+}
+.queue .cannon { transform: scale(0.88); }
+.queue .cannon.front { transform: none; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 2px #111, 0 0 0 4px #fff; }
+.queue .cannon.front:hover { transform: translateY(-3px); }
+.queue .cannon.front:active { transform: scale(0.95); }
+.queue.locked .cannon.front { cursor: not-allowed; }
+.slot .cannon.idle { animation: idle 1.2s ease-in-out infinite; }
+.slot .cannon.firing { animation: recoil 0.1s linear infinite; }
+.slot .cannon.enter { animation: enter 0.22s ease-out; }
+
+@keyframes idle { 50% { transform: scale(0.94); } }
+@keyframes recoil { 50% { transform: translateY(2px); } }
+@keyframes enter { from { transform: translateY(40px) scale(0.6); opacity: 0; } }
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.slots.shake { animation: shake 0.35s; }
+
+/* ---------- Overlay ---------- */
+.overlay {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 8, 24, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 10;
+}
+.panel {
+  background: linear-gradient(180deg, #3a3f86, #262a5c);
+  padding: 28px 32px;
+  border-radius: 22px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  min-width: 260px;
+}
+.panel h1 { font-size: 30px; margin-bottom: 8px; }
+.panel p { opacity: 0.8; margin-bottom: 20px; white-space: pre-line; }
+.panel-buttons { display: flex; gap: 10px; justify-content: center; }
+.btn {
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: #5bd16a;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #2f8a3b;
+}
+.btn.secondary { background: #5866c9; box-shadow: 0 4px 0 #323c8a; }
+.btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+
+@media (max-width: 480px) {
+  .queue { width: 50px; }
+  .queues { gap: 6px; }
+  .cannon .ammo { font-size: 15px; }
+  .level-label { font-size: 17px; }
+}
