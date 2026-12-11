@@ -134,6 +134,7 @@ export class CityView {
     this.shown = new Map();      // building id -> building copy currently shown
     this.anims = new Map();      // building id -> {group, t0, s0, remove}
     this.dirty = new Set();
+    this.urgent = new Set();     // dirty chunks to rebuild this frame: a building in them starts or ends its animation
     this.chunks = [];
     this.byChunk = Array.from({ length: NC * NC }, () => new Map()); // chunk -> (building id -> building shown)
 
@@ -853,6 +854,7 @@ export class CityView {
       this.dirty.add(this.chunkOf(b));
       this.stopAnim(b.id);
       if (animate) {
+        this.urgent.add(this.chunkOf(b));
         const g = this.meshesFor(b);
         const s0 = prev ? modelHeight(prev) / modelHeight(b) : 0.01;
         this.animGroup.add(g);
@@ -866,6 +868,7 @@ export class CityView {
       this.dirty.add(this.chunkOf(old));
       this.stopAnim(old.id);
       if (animate) {
+        this.urgent.add(this.chunkOf(old));
         const g = this.meshesFor(old);
         this.animGroup.add(g);
         this.anims.set(old.id, { group: g, t0: now, s0: 1, remove: true });
@@ -878,7 +881,7 @@ export class CityView {
     if (!a) return;
     this.animGroup.remove(a.group);
     this.anims.delete(id);
-    if (!a.remove && this.shown.has(id)) this.dirty.add(this.chunkOf(this.shown.get(id)));
+    if (!a.remove && this.shown.has(id)) { const ci = this.chunkOf(this.shown.get(id)); this.dirty.add(ci); this.urgent.add(ci); }
   }
 
   rebuildChunk(ci) {
@@ -938,7 +941,12 @@ export class CityView {
   // rest follow in the next frames. Before the first draw everything is built.
   rebuildDirty() {
     if (!this.dirty.size) return;
-    if (!this.ready) { for (const ci of this.dirty) this.rebuildChunk(ci); this.dirty.clear(); return; }
+    if (!this.ready) { for (const ci of this.dirty) this.rebuildChunk(ci); this.dirty.clear(); this.urgent.clear(); return; }
+    // Chunks where an animation starts or ends now, at once: the static copy must go
+    // as the animated one appears (or the old building hides the growing one).
+    for (const ci of this.urgent) if (this.dirty.delete(ci)) this.rebuildChunk(ci);
+    this.urgent.clear();
+    if (!this.dirty.size) return;
     const tx = this.target.x + HALF, tz = this.target.z + HALF;
     const far = (ci) => Math.hypot(((ci % NC) + 0.5) * CHUNK - tx, (Math.floor(ci / NC) + 0.5) * CHUNK - tz);
     const order = [...this.dirty].sort((a, b) => far(a) - far(b));
@@ -966,7 +974,7 @@ export class CityView {
       if (t >= 1) {
         this.animGroup.remove(a.group);
         this.anims.delete(id);
-        if (!a.remove) this.dirty.add(this.chunkOf(this.shown.get(id) || { x: 0, y: 0 }));
+        if (!a.remove) { const ci = this.chunkOf(this.shown.get(id) || { x: 0, y: 0 }); this.dirty.add(ci); this.urgent.add(ci); }
       }
     }
     this.rebuildDirty();
