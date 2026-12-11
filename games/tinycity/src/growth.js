@@ -485,6 +485,7 @@ function tryUpgrade(st, rng, tier, force) {
   return true;
 }
 
+const REC_GAP = 5;            // clear tiles between neighbourhood parks and fields
 const REC = new Set(['park', 'playground', 'soccer', 'tennis', 'baseball', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden']);
 const DIST_PREF = {
   center: () => 0,
@@ -518,7 +519,7 @@ function placeSpecial(st, spec, n) {
   if (spec.replaces && st.buildings.some((b) => b.kind === spec.replaces && b.w * b.h > spec.w * spec.h)) return true;
   const R = coreRadius(st.pop);
   const target = spec.place === 'industry'
-    ? [C + Math.cos(st.industryAngle) * (R + 6), C + Math.sin(st.industryAngle) * (R + 6)]
+    ? [C + Math.cos(st.industryAngle + (spec.angle || 0)) * (R + 6), C + Math.sin(st.industryAngle + (spec.angle || 0)) * (R + 6)]
     : null;
   const byPark = spec.place === 'park';                 // grows next to the central park
   const byPower = spec.place === 'power';               // on the power line, just outside town
@@ -545,7 +546,8 @@ function placeSpecial(st, spec, n) {
           const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
           const suburb = clearsSuburbs && distC(x + dx, y + dy) > R;
           const small = o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb));
-          const clearable = (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
+          const plant = suburb && spec.place === 'industry' && o.kind === 'industry' && within; // in the industrial quarter
+          const clearable = plant || (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
             (spec.replaces && (o.kind === spec.replaces || (o.kind === 'big' && !spec.spread)) && within));
           if (!clearable) { ok = false; break; }
           houses += o.kind === 'big' ? 3 : 1;
@@ -585,10 +587,15 @@ function placeSpecial(st, spec, n) {
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
       if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : 1); // rather open land than knocking houses down
-      if (spec.spread === 'rec') {                          // among the homes, away from other parks and fields
-        let near = 14;
-        for (const o of st.buildings) if (REC.has(o.kind)) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
-        score = near - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 1.5 - (d < R * 0.5 ? 4 : 0);
+      if (spec.spread === 'rec') {                          // among the homes, well apart from other parks and fields
+        let gap = 20;
+        for (const o of st.buildings) {
+          if (!REC.has(o.kind)) continue;
+          const gx = Math.max(o.x - (x + w), x - (o.x + o.w), 0), gy = Math.max(o.y - (y + h), y - (o.y + o.h), 0);
+          gap = Math.min(gap, Math.max(gx, gy));
+        }
+        if (gap < REC_GAP) continue;                        // never close to another one
+        score = gap * 1.5 - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 1.5 - (d < R * 0.5 ? 4 : 0);
       } else if (spec.spread) {                             // as far as it can get from the others, within town
         let near = 40;
         for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
@@ -656,7 +663,7 @@ function demolishFor(st, old, x, y, w, h) {
     if (o < 0) continue;
     const ob = st.buildings[o];
     if (ob.kind === 'farm') st.farmCount--;
-    if (ob.kind === 'house' || ob.kind === 'big' || ob.kind === 'farm') knock(ob);
+    if (ob.kind === 'house' || ob.kind === 'big' || ob.kind === 'farm' || ob.kind === 'industry') knock(ob);
   }
   for (const b of st.buildings) {
     if (b.kind !== old) continue;
