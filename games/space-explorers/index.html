@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Explorers: The Race for Rare Minerals</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></svg>
+<canvas id="scene"></canvas>
+<div id="tooltip" hidden></div>
+
+<header>
+  <div class="brand">
+    <h1>Space Explorers</h1>
+    <div class="tag">The race for <em>rare minerals</em></div>
+  </div>
+  <nav>
+    <div class="themeswitch" role="group" aria-label="Theme">
+      <button class="themebtn on" data-theme="poly">Poly</button>
+      <button class="themebtn" data-theme="crayon">Crayon</button>
+    </div>
+    <button id="howto" class="nav">How to play</button>
+    <button id="abandon" class="nav danger" hidden>Abandon game</button>
+  </nav>
+</header>
+
+<div id="modal" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <div id="modalBody"></div>
+    <div id="modalActions"></div>
+  </div>
+</div>
+
+<template id="rulesTpl">
+  <h2>How to play</h2>
+  <p>You and your rivals share one spaceship and one tank of oxygen. Collect minerals deep in space and bring them back before the oxygen runs out. The player with the most points after <b>3 expeditions</b> wins.</p>
+  <h3>On your turn</h3>
+  <ol>
+    <li><b>Consume oxygen.</b> The shared oxygen goes down by the number of tiles you are carrying (this expedition only). At 0 or below, this is the final turn of the expedition, and you still finish it.</li>
+    <li><b>Go on or turn back.</b> Once you have left the ship you may turn toward it, but you can never turn around again. If you roll without turning back, you keep going out.</li>
+    <li><b>Roll and travel.</b> Move the total of both dice (each die is 1 to 3) minus the number of tiles you carry. Jump over explorers without counting their space. Past the last tile, you stop on the last one. Heavy cargo can leave you unable to move.</li>
+    <li><b>Explore.</b> Continue traveling; or <b>collect</b> the mineral you stand on (it becomes an empty space); or, on an empty space, <b>drop</b> one of your minerals to lighten your load.</li>
+  </ol>
+  <h3>The space objects</h3>
+  <ul class="legend">
+    <li><b>Asteroids</b> (level 1): 0 to 3 points</li>
+    <li><b>Moons</b> (level 2): 4 to 7 points</li>
+    <li><b>Planets</b> (level 3): 8 to 11 points</li>
+    <li><b>Rare minerals</b> (level 4): 12 to 15 points</li>
+    <li><b>Stacks</b> (red ring): abandoned cargo, up to 3 tiles that count as one. They are collected, moved and dropped together.</li>
+  </ul>
+  <p>Values stay hidden until an explorer is safely home.</p>
+  <h3>End of an expedition</h3>
+  <p>It ends when everyone is back aboard or the oxygen runs out. Explorers who made it back keep their minerals. Those who did not must abandon everything, nearest to the ship first, into stacks of up to 3 at the end of the path. Empty spaces are removed, oxygen is refilled to 25, and the next turn order is set by how far each explorer got: farthest from the ship plays first, and the first one home plays last.</p>
+  <h3>Winning</h3>
+  <p>After the third expedition, the highest total wins. A tie goes to whoever has more level 4 minerals. If still tied, it is a draw.</p>
+</template>
+
+<aside id="side">
+  <section id="setup" class="card">
+    <div class="eyebrow">A board game of greed and oxygen</div>
+    <h2>Share one ship.<br>Bring home the <em>riches.</em></h2>
+    <p class="intro">Three expeditions. One oxygen tank for everyone. The farther you go, the rarer the minerals, and the harder the way back.</p>
+    <div class="row">Explorers <div id="count" class="seg" role="group" aria-label="Number of explorers"></div></div>
+    <div id="names"></div>
+    <label class="row col">First player <small>(most recently traveled by plane (or spaceship) or visited a planetarium. Tied? Whoever has met an alien goes first. Aliens who refuse to be interviewed don't count.)</small> <select id="first"></select></label>
+    <button id="start" class="primary">Launch expedition <span>↗</span></button>
+  </section>
+
+  <section id="game" hidden>
+    <div id="status" class="card"></div>
+    <div id="controls" class="card"></div>
+    <details id="logbox" class="card">
+      <summary>Mission log</summary>
+      <ol id="log"></ol>
+    </details>
+  </section>
+</aside>
+
+<aside id="players" hidden></aside>
+<div id="hint">Hover a mineral for details</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="board3d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
