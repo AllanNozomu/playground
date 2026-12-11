@@ -1300,7 +1300,125 @@ function university(B) {
   B.cyl(0.18, 0.2, 0.06, 0, 0, 0.6, '#bdb5a6', 12);
 }
 
+// Big industry, merged from small lots: 2x2 and 3x3 plants. Front (+z) on the street.
+function chimney(B, x, z, h, r) {
+  B.cyl(r * 0.8, r, h, x, 0, z, '#c9c4bb', 12);
+  for (let k = 0; k < 2; k++) B.cyl(r * 0.82 - k * 0.01, r * 0.82 - k * 0.01, h * 0.06, x, h * (0.78 + k * 0.12), z, '#c94a3a', 12);
+}
+function bigTank(B, x, z, r, h, color = '#eceae4') {
+  B.cyl(r, r, h, x, 0, z, color, 24);
+  B.cyl(r, r * 0.94, h * 0.08, x, h, z, '#c9c6bf', 24);
+  for (let k = 0; k < 10; k++) {                                                   // spiral stair
+    const a = (k / 10) * Math.PI * 1.4, y = (k / 10) * h;
+    B.box('plain', 0.06, 0.012, 0.03, x + Math.cos(a) * (r + 0.02), y, z + Math.sin(a) * (r + 0.02), '#8d949b', { rot: -a });
+  }
+}
+function truck(B, x, z, rot, c) {
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  B.box('plain', 0.12, 0.12, 0.1, x + sn * 0.13, 0.02, z + cs * 0.13, '#e8e6e1', { rot });
+  B.box('plain', 0.12, 0.13, 0.32, x - sn * 0.06, 0.02, z - cs * 0.06, c, { rot });
+}
+function pipeRack(B, x1, z1, x2, z2, y) {
+  for (const o of [0, 0.04]) B.beam(x1, y + o, z1, x2, y + o, z2, 0.012, o ? '#d1a043' : '#8d949b');
+  const n = Math.max(2, Math.round(Math.hypot(x2 - x1, z2 - z1) / 0.3));
+  for (let k = 0; k <= n; k++) B.box('plain', 0.02, y, 0.02, x1 + (x2 - x1) * k / n, 0, z1 + (z2 - z1) * k / n, '#8d949b');
+}
+const IND_TRUCKS = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#f2f2f2'];
+
+function industry2(B, b) {
+  const v = b.v, type = (v >>> 3) % 6;
+  if (type === 0) {                                                               // one giant oil tank
+    bigTank(B, -0.1, -0.1, 0.78, 0.6);
+    B.box('plain', 1.9, 0.08, 0.08, 0, 0.04, 0.85, '#9aa3ab');
+    pipeRack(B, 0.7, 0.6, 0.85, -0.8, 0.2);
+  } else if (type === 1) {                                                        // tank farm
+    for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.42], [0.45, 0.42]]) bigTank(B, x, z, 0.4, 0.45, (v >> 5) & 1 ? '#eceae4' : '#d9dcd2');
+    pipeRack(B, -0.95, 0.0, 0.95, 0.0, 0.18);
+  } else if (type === 2) {                                                        // distribution warehouse
+    B.box('plain', 1.8, 0.5, 1.2, 0, 0, -0.3, pick(['#a8b0b8', '#b9a99a', '#9fb0a6', '#c4c0b6'], v, 3));
+    B.box('plain', 1.84, 0.04, 1.24, 0, 0.5, -0.3, '#6d7780');
+    for (let k = 0; k < 6; k++) {
+      B.box('plain', 0.2, 0.26, 0.02, -0.75 + k * 0.3, 0, 0.31, '#5d646b');
+      if (k % 2 === 0) truck(B, -0.75 + k * 0.3, 0.58, 0, pick(IND_TRUCKS, v + k, 1));
+    }
+    B.box('plain', 0.5, 0.06, 0.3, 0.6, 0.5, -0.5, '#8d949b');                       // roof plant
+  } else if (type === 3) {                                                        // steel mill
+    B.box('plain', 1.5, 0.6, 0.9, -0.2, 0, 0.0, '#7c6f66');
+    B.gable(1.54, 0.2, 0.94, -0.2, 0.6, 0.0, '#5a4f48', Math.PI / 2);
+    B.box('plain', 1.52, 0.1, 0.4, -0.2, 0.62, 0.0, '#c9a24a');                      // roof lantern
+    chimney(B, 0.75, -0.55, 2.2, 0.12);
+    chimney(B, 0.75, 0.15, 1.8, 0.1);
+    B.box('plain', 0.5, 0.25, 0.4, -0.5, 0, 0.7, '#8a7a70');
+  } else if (type === 4) {                                                        // chemical plant
+    for (const [x, z, h] of [[-0.6, -0.5, 1.6], [-0.3, -0.6, 2.0], [0.0, -0.5, 1.3]]) {
+      B.cyl(0.09, 0.09, h, x, 0, z, '#e2e2dc', 10);
+      for (let k = 1; k < 4; k++) B.cyl(0.11, 0.11, 0.02, x, h * k / 4, z, '#8d949b', 10);
+    }
+    for (const [x, z] of [[0.5, -0.45], [0.5, 0.25]]) { B.sphere(0.27, x, 0.36, z, '#eceae4'); for (const s of [-1, 1]) B.box('plain', 0.03, 0.2, 0.03, x + s * 0.15, 0, z, '#8d949b'); }
+    pipeRack(B, -0.85, 0.05, 0.85, 0.05, 0.3);
+    pipeRack(B, -0.1, 0.05, -0.1, 0.8, 0.3);
+    B.box('plain', 0.6, 0.3, 0.45, -0.55, 0, 0.55, '#c4c0b6');
+  } else {                                                                        // cement works
+    for (let i = 0; i < 4; i++) { B.cyl(0.16, 0.16, 1.4, -0.65 + i * 0.36, 0, -0.55, '#cfccc4', 14); B.pyramid(0.16, 0.12, -0.65 + i * 0.36, 1.4, -0.55, '#a3a099', 14); }
+    B.box('plain', 1.5, 0.12, 0.2, -0.1, 1.45, -0.55, '#8d949b');
+    B.beam(0.65, 1.45, -0.55, 0.6, 0.1, 0.55, 0.05, '#7a7f84');                       // conveyor
+    B.box('plain', 1.0, 0.45, 0.6, -0.35, 0, 0.45, '#b8b3a8');
+    B.box('plain', 1.02, 0.04, 0.62, -0.35, 0.45, 0.45, '#6d6a66');
+    B.cyl(0.25, 0.32, 0.25, 0.6, 0, 0.55, '#9a958c', 10);                              // gravel heap
+  }
+}
+
+function industry3(B, b) {
+  const v = b.v, type = (v >>> 3) % 4;
+  if (type === 0) {                                                               // refinery
+    for (const [x, z, h] of [[-1.0, -0.9, 2.6], [-0.6, -1.0, 2.1], [-0.2, -0.9, 2.9], [-1.0, -0.4, 1.7]]) {
+      B.cyl(0.12, 0.13, h, x, 0, z, '#e2e2dc', 12);
+      for (let k = 1; k < 5; k++) B.cyl(0.15, 0.15, 0.025, x, h * k / 5, z, '#8d949b', 12);
+    }
+    B.cyl(0.04, 0.05, 3.2, 1.2, 0, -1.2, '#8d949b', 8);                                  // flare stack
+    B.cyl(0.06, 0.02, 0.22, 1.2, 3.2, -1.2, '#f08a3c', 8);
+    B.sphere(0.05, 1.2, 3.42, -1.2, '#ffd34a');
+    for (const [x, z] of [[0.55, 0.1], [1.15, 0.1], [0.55, 0.9], [1.15, 0.9]]) bigTank(B, x, z, 0.32, 0.4);
+    pipeRack(B, -1.3, -0.1, 1.3, -0.35, 0.3);
+    pipeRack(B, -0.2, -0.3, -0.2, 1.2, 0.3);
+    B.box('plain', 0.8, 0.3, 0.5, -0.8, 0, 0.8, '#c4c0b6');
+  } else if (type === 1) {                                                        // logistics centre
+    B.box('plain', 2.7, 0.6, 1.9, 0, 0, -0.4, pick(['#a8b0b8', '#c4c0b6', '#9fb0a6'], v, 3));
+    B.box('plain', 2.74, 0.04, 1.94, 0, 0.6, -0.4, '#6d7780');
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) B.box('plain', 0.36, 0.02, 0.3, -1.05 + c * 0.42, 0.64, -1.1 + r * 0.42, '#2b3f5c'); // solar
+    for (let k = 0; k < 9; k++) {
+      B.box('plain', 0.2, 0.28, 0.02, -1.2 + k * 0.3, 0, 0.56, '#5d646b');
+      if (k % 2 === 1) truck(B, -1.2 + k * 0.3, 0.85, 0, pick(IND_TRUCKS, v + k, 2));
+    }
+    B.box('plain', 2.7, 0.012, 0.6, 0, 0, 1.15, '#8d9198');
+  } else if (type === 2) {                                                        // steelworks
+    B.cyl(0.32, 0.4, 1.2, -0.9, 0, -0.8, '#6f6259', 14);                              // blast furnace
+    B.cyl(0.22, 0.32, 1.0, -0.9, 1.2, -0.8, '#5a4f48', 14);
+    B.cyl(0.08, 0.1, 0.9, -0.9, 2.2, -0.8, '#5a4f48', 8);
+    for (const [x, z] of [[-0.35, -1.1], [-0.35, -0.5]]) B.cyl(0.18, 0.18, 1.3, x, 0, z, '#7c6f66', 12); // stoves
+    B.beam(-0.9, 2.0, -0.8, 0.2, 0.3, -0.9, 0.06, '#7a7f84');                            // skip incline
+    B.box('plain', 2.2, 0.75, 1.0, 0.2, 0, 0.55, '#7c6f66');
+    B.gable(2.24, 0.25, 1.04, 0.2, 0.75, 0.55, '#5a4f48', Math.PI / 2);
+    chimney(B, 1.1, -0.7, 2.8, 0.14);
+    chimney(B, 1.1, -0.2, 2.3, 0.12);
+  } else {                                                                        // car factory
+    for (let k = 0; k < 2; k++) {
+      const z = -0.95 + k * 0.85;
+      B.box('plain', 2.6, 0.45, 0.75, 0, 0, z, '#d8d6d0');
+      for (let i = 0; i < 8; i++) B.gable(0.34, 0.14, 0.75, -1.12 + i * 0.32, 0.45, z, i % 2 ? '#9fb8cc' : '#8d949b'); // sawtooth roof
+    }
+    B.box('plain', 0.7, 0.012, 0.65, 0.95, 0, 0.85, '#8d9198');                         // new cars waiting
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B.box('plain', 0.12, 0.05, 0.08, 0.7 + c * 0.16, 0.012, 0.65 + r * 0.18, pick(IND_TRUCKS, v + r, c));
+    B.cyl(0.55, 0.55, 0.012, -0.6, 0, 0.85, '#55595f', 24);                             // test track
+    B.cyl(0.42, 0.42, 0.016, -0.6, 0, 0.85, '#79a957', 24);
+    B.box('plain', 0.12, 0.05, 0.08, -0.12, 0.014, 0.85, '#d9302a', { rot: Math.PI / 2 });
+    B.box('wall', 0.5, 0.5, 0.35, 1.1, 0, 0.1, '#c9c1b3', { cell: 0.14, floorH: 0.17 });
+  }
+}
+
 function industry(B, b) {
+  if (b.w >= 3) return industry3(B, b);
+  if (b.w >= 2) return industry2(B, b);
   const v = b.v, type = v % 4;
   if (type === 0) {                                                             // warehouse
     B.box('plain', 0.86, 0.38, 0.62, 0, 0, -0.06, pick(['#a8b0b8', '#b9a99a', '#9fb0a6'], v, 3));

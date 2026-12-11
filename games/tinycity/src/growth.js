@@ -911,6 +911,45 @@ function redevelop(st, rng, tier) {
   return true;
 }
 
+// Industrial merger: a 2x2 corner of a block, or (in a bigger city) a whole 3x3
+// block, of small industry becomes one big plant. Industry houses nobody, so the
+// population does not change.
+function mergeIndustry(st, rng, tier) {
+  const small = [];
+  for (let k = 0; k < 24 && small.length < 6; k++) {
+    const b = st.buildings[rng.int(st.buildings.length)];
+    if (b.kind === 'industry' && b.w <= 2) small.push(b);
+  }
+  if (!small.length) return false;
+  const size = tier >= 4 && rng.next() < 0.4 ? 3 : 2;
+  for (const s of small) {
+    const bi = Math.floor(s.x / S), bj = Math.floor(s.y / S);
+    const x = bi * S + 1 + (size === 2 ? (s.x - bi * S - 1 >= 1 ? 1 : 0) : 0);
+    const y = bj * S + 1 + (size === 2 ? (s.y - bj * S - 1 >= 1 ? 1 : 0) : 0);
+    if (x + size > N || y + size > N) continue;
+    const ids = new Set();
+    let ok = true;
+    for (let dy = 0; dy < size && ok; dy++) for (let dx = 0; dx < size; dx++) {
+      const t = idx(x + dx, y + dy), o = st.owner[t];
+      if (o < 0) { if (st.water[t] || st.road[t] || st.reserved[t]) { ok = false; break; } continue; }
+      const b = st.buildings[o];
+      const within = b.x >= x && b.y >= y && b.x + b.w <= x + size && b.y + b.h <= y + size;
+      if (b.kind !== 'industry' || b.w >= size || !within) { ok = false; break; }
+      ids.add(o);
+    }
+    let tiles = 0;
+    for (const id of ids) tiles += st.buildings[id].w * st.buildings[id].h;
+    if (!ok || tiles < size * size - (size === 3 ? 2 : 1)) continue;
+    for (const id of ids) st.buildings[id].kind = 'gone';
+    addBuilding(st, {
+      id: 0, kind: 'industry', x, y, w: size, h: size, floors: 1, d: distC(x + size / 2, y + size / 2),
+      rot: facing(st, x, y, size, size), v: rng.int(1 << 30), amb: 1, comm: false,
+    });
+    return true;
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------- one step
 
 function step(st) {
@@ -931,6 +970,7 @@ function step(st) {
   if (!done && st.pop >= POWER_AT && rng.next() < 0.3) done = buildPower(st);
   if (!done && st.pop >= HIGHWAY_AT && rng.next() < 0.3) done = buildHighway(st);
   if (!done && tier >= 4 && rng.next() < 0.03) done = redevelop(st, rng, tier);
+  if (!done && tier >= 3 && rng.next() < 0.03) done = mergeIndustry(st, rng, tier);
   if (!done && tier >= 1 && rng.next() < 0.12) done = paveRoad(st, tier);
   if (!done && tier >= 1 && st.farmCount < targetFarms(st.pop) && rng.next() < (st.pop < 10000 ? 0.4 : 0.2)) done = newFarm(st, rng, tier);
   if (!done && tier >= 1 && st.farmCount > 0 && rng.next() < 0.06) done = growFarm(st, rng);
