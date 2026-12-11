@@ -469,19 +469,32 @@ function placeSpecial(st, spec, n) {
     }
     return true;
   }
+  // A later, bigger version may already stand (this one kept failing): skip it.
+  if (spec.replaces && st.buildings.some((b) => b.kind === spec.replaces && b.w * b.h >= spec.w * spec.h)) return true;
   const R = coreRadius(st.pop);
   const target = spec.place === 'industry'
     ? [C + Math.cos(st.industryAngle) * (R + 6), C + Math.sin(st.industryAngle) * (R + 6)]
     : null;
-  const want = target ? 0 : DIST_PREF[spec.place](st);
+  const byPark = spec.place === 'park';                 // grows next to the central park
+  const want = target || byPark ? 0 : DIST_PREF[spec.place](st);
+  const pk = st.park;
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
   let best = null, bestScore = -Infinity;
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
-      let ok = true, trees = 0;
+      let ok = true, trees = 0, houses = 0;
       for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
         const t = idx(x + dx, y + dy);
-        if (st.water[t] || st.road[t] || st.owner[t] >= 0 || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
+        if (st.water[t] || st.road[t] || st.reserved[t] || (!spec.big && onLattice(x + dx, y + dy))) { ok = false; break; }
+        if (st.owner[t] >= 0) {
+          // A replacement may clear small houses and the building it replaces.
+          const o = st.buildings[st.owner[t]];
+          const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
+          const clearable = spec.replaces && ((o.kind === 'house' && o.w === 1 && o.h === 1) ||
+            ((o.kind === spec.replaces || o.kind === 'big') && within));
+          if (!clearable) { ok = false; break; }
+          houses += o.kind === 'big' ? 3 : 1;
+        }
         trees += st.trees[t];
       }
       if (!ok) continue;
@@ -505,6 +518,11 @@ function placeSpecial(st, spec, n) {
       const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
       const d = distC(cx, cy);
       let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
+      if (byPark) {
+        const gx = Math.max(pk.x - (x + w), x - (pk.x + pk.w), 0);
+        const gy = Math.max(pk.y - (y + h), y - (pk.y + pk.h), 0);
+        score = -(gx + gy) * 6 - Math.hypot(cx - (pk.x + pk.w / 2 - 0.5), cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - houses * 0.1;
+      }
       score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
       if (score > bestScore) {
         bestScore = score;
@@ -515,12 +533,16 @@ function placeSpecial(st, spec, n) {
   }
   if (!best) return false;
   const { x, y, w, h, rot } = best;
+  const popBefore = st.pop;
+  const rehoused = spec.replaces ? demolishFor(st, spec.replaces, x, y, w, h) : 0;
   const b = {
     id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot,
     d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5),
     v: hash01(x, y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
   };
+  if (rehoused) b.rehoused = rehoused;
   addBuilding(st, b);
+  b.builtAt = popBefore;
   const g = spec.ground;
   if (g) {
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
@@ -532,6 +554,32 @@ function placeSpecial(st, spec, n) {
     }
   }
   return true;
+}
+
+// Clears the footprint (small houses, big buildings inside it) and takes down
+// every building of kind `old`, the one being replaced. Land left outside the
+// footprint is freed for new houses. Returns the homes lost, which the new
+// building keeps (`rehoused`), so the population never drops.
+function demolishFor(st, old, x, y, w, h) {
+  const inside = (t) => { const tx = t % N, ty = (t / N) | 0; return tx >= x && ty >= y && tx < x + w && ty < y + h; };
+  let lost = 0;
+  const knock = (b) => { lost += capacity(b); st.pop -= capacity(b); b.kind = 'gone'; };
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+    const o = st.owner[idx(x + dx, y + dy)];
+    if (o >= 0 && (st.buildings[o].kind === 'house' || st.buildings[o].kind === 'big')) knock(st.buildings[o]);
+  }
+  for (const b of st.buildings) {
+    if (b.kind !== old) continue;
+    knock(b);
+    for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+      const t = idx(b.x + dx, b.y + dy);
+      if (inside(t)) continue;
+      st.owner[t] = -1;
+      st.ground[t] = G_GRASS;
+      if (!st.inLots[t]) { st.inLots[t] = 1; st.lots.push(t); }
+    }
+  }
+  return lost;
 }
 
 // ---------------------------------------------------------------- railway

@@ -24,7 +24,9 @@ const LANDMARK_NAMES = {
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral',
 };
-const landmarkName = (kind) => LANDMARK_NAMES[kind] || kind.charAt(0).toUpperCase() + kind.slice(1);
+const TOWNHALL_NAMES = ['Town hall', 'Town hall', 'City hall', 'Town hall palace']; // by size
+const landmarkName = (b) => b.kind === 'townhall' ? TOWNHALL_NAMES[b.w]
+  : LANDMARK_NAMES[b.kind] || b.kind.charAt(0).toUpperCase() + b.kind.slice(1);
 
 const store = {
   get(k, d) { try { return localStorage.getItem('tinycity.' + k) ?? d; } catch { return d; } },
@@ -72,7 +74,7 @@ function renderLandmarks(st) {
     btn.type = 'button';
     if (b.id === selected) btn.setAttribute('aria-current', 'true');
     const name = document.createElement('span');
-    name.textContent = landmarkName(b.kind);
+    name.textContent = landmarkName(b);
     const at = document.createElement('span');
     at.className = 'at';
     at.textContent = fmt(b.builtAt);
@@ -142,7 +144,7 @@ const preview = new ModelPreview($('lmPreview'), view.mats);
 function selectLandmark(b) {
   selected = b.id;
   view.setHighlight(b);
-  ui.lmTitle.textContent = landmarkName(b.kind);
+  ui.lmTitle.textContent = landmarkName(b);
   ui.lmBuilt.textContent = `Built when the city had ${fmt(b.builtAt)} people`;
   if (!ui.lmDialog.open) ui.lmDialog.show();
   preview.show(b);

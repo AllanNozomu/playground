@@ -340,7 +340,10 @@ function plaza(B) {
   }
 }
 
-function townhall(B) {
+// The town hall grows with the city: 1x1 town hall, 2x2 city hall, 3x3 palace.
+function townhall(B, b) {
+  if (b.w >= 3) return townhallPalace(B, b);
+  if (b.w === 2) return cityhall(B, b);
   B.box('wall', 0.86, 0.66, 0.56, 0, 0, -0.1, '#efe6d2', { cell: 0.2, floorH: 0.33 });
   B.box('plain', 0.9, 0.05, 0.6, 0, 0.66, -0.1, '#c9bfa8');
   for (let i = 0; i < 4; i++) B.cyl(0.025, 0.025, 0.5, -0.24 + i * 0.16, 0.06, 0.24, '#faf6ee', 8);
@@ -350,6 +353,115 @@ function townhall(B) {
   B.sphere(0.18, 0, 0.92, -0.1, '#5f8f87');
   B.box('plain', 0.015, 0.4, 0.015, 0, 1.0, -0.1, '#888');
   B.box('plain', 0.16, 0.1, 0.01, 0.08, 1.28, -0.1, '#3a78c2');
+}
+
+// Columns with a pediment in front of a facade at z, centred on x.
+function portico(B, x, z, width, colH, n, stone, trim) {
+  B.box('plain', width + 0.1, 0.06, 0.34, x, 0, z + 0.12, trim);                 // steps
+  B.box('plain', width + 0.04, 0.04, 0.3, x, 0.06, z + 0.1, trim);
+  for (let i = 0; i < n; i++) B.cyl(0.03, 0.034, colH, x - width / 2 + 0.05 + (i * (width - 0.1)) / (n - 1), 0.1, z + 0.18, '#faf6ee', 8);
+  B.box('plain', width + 0.04, 0.07, 0.3, x, 0.1 + colH, z + 0.1, stone);       // entablature
+  B.gable(0.3, 0.2, width + 0.06, x, 0.17 + colH, z + 0.1, stone, Math.PI / 2);
+  B.add('plain', new THREE.CircleGeometry(0.05, 14), '#f4f1ea', x, 0.24 + colH, z + 0.255); // clock
+}
+
+// 2x2 city hall: a domed main block with a portico, lower side wings, a fountain plaza.
+function cityhall(B, b) {
+  const stone = '#efe6d2', trim = '#d8cdb6', dome = pick(['#5f8f87', '#6f7f8f', '#b08d4a'], b.v);
+  const H = 3 * FLOOR_H + 0.05;
+  B.box('wall', 1.1, H, 0.9, 0, 0, -0.35, stone, { cell: 0.18 });
+  B.box('plain', 1.14, 0.06, 0.94, 0, H, -0.35, trim);
+  for (const s of [-1, 1]) {
+    B.box('wall', 0.4, H - FLOOR_H, 0.8, s * 0.72, 0, -0.4, stone, { cell: 0.18 });
+    B.box('plain', 0.44, 0.05, 0.84, s * 0.72, H - FLOOR_H, -0.4, trim);
+    B.box('plain', 0.03, 0.08, 0.84, s * 0.92, H - FLOOR_H + 0.05, -0.4, trim);   // balustrade
+  }
+  portico(B, 0, 0.1, 0.7, H - 0.17, 6, stone, trim);
+  B.cyl(0.26, 0.28, 0.26, 0, H + 0.06, -0.35, stone, 16);                       // drum
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    B.cyl(0.012, 0.012, 0.24, Math.cos(a) * 0.285, H + 0.07, -0.35 + Math.sin(a) * 0.285, '#faf6ee', 5);
+  }
+  B.sphere(0.26, 0, H + 0.32, -0.35, dome);
+  B.cyl(0.05, 0.06, 0.14, 0, H + 0.56, -0.35, stone, 8);                         // lantern
+  B.box('plain', 0.012, 0.3, 0.012, 0, H + 0.7, -0.35, '#888');
+  B.box('plain', 0.14, 0.09, 0.01, 0.07, H + 0.9, -0.35, pick(['#3a78c2', '#2e8b57', '#d9433a'], b.v, 2));
+  // Plaza: fountain, flagpoles, lamps.
+  B.cyl(0.24, 0.26, 0.06, 0, 0, 0.72, '#bdb5a6', 16);
+  B.cyl(0.2, 0.2, 0.02, 0, 0.05, 0.72, '#5aa6d6', 16);
+  B.cyl(0.03, 0.04, 0.18, 0, 0.06, 0.72, '#cfc8ba', 8);
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.012, 0.6, 0.012, s * 0.7, 0, 0.75, '#888');
+    B.box('plain', 0.12, 0.08, 0.01, s * 0.7 + 0.06, 0.5, 0.75, pick(BRIGHT, b.v + s, 3));
+    B.box('plain', 0.3, 0.03, 0.12, s * 0.42, 0.04, 0.72, '#7a5a40');             // benches
+  }
+}
+
+// 3x3 town hall palace: a U of wings round a court of honour, a domed centre
+// pavilion with a grand portico, corner pavilions, a formal garden and a gilded gate.
+function townhallPalace(B, b) {
+  const stone = pick(['#efe6d2', '#e8dcc4', '#f1ebe0'], b.v), trim = '#d3c6aa';
+  const roof = pick(['#5b6670', '#4d5a66', '#6a6560'], b.v, 2), gold = '#d8b74a';
+  const dome = pick(['#5f8f87', '#6c8aa0', '#b08d4a'], b.v, 4);
+  const H = 3 * FLOOR_H + 0.1;
+  // Main range along the back.
+  B.box('wall', 2.8, H, 0.7, 0, 0, -1.05, stone, { cell: 0.17 });
+  B.box('plain', 2.84, 0.05, 0.74, 0, H, -1.05, trim);
+  B.gable(2.8, 0.22, 0.7, 0, H + 0.05, -1.05, roof);                             // mansard
+  // Side wings reaching forward.
+  for (const s of [-1, 1]) {
+    B.box('wall', 0.55, H - 0.1, 1.5, s * 1.12, 0, -0.05, stone, { cell: 0.17 });
+    B.box('plain', 0.59, 0.05, 1.54, s * 1.12, H - 0.1, -0.05, trim);
+    B.gable(1.5, 0.2, 0.55, s * 1.12, H - 0.05, -0.05, roof, Math.PI / 2);
+    // Corner pavilion at the front end of each wing.
+    B.box('wall', 0.68, H + 0.1, 0.5, s * 1.12, 0, 0.82, stone, { cell: 0.17 });
+    B.box('plain', 0.72, 0.05, 0.54, s * 1.12, H + 0.1, 0.82, trim);
+    B.pyramid(0.44, 0.38, s * 1.12, H + 0.15, 0.82, roof);
+    B.box('plain', 0.012, 0.12, 0.012, s * 1.12, H + 0.53, 0.82, gold);
+    for (let k = 0; k < 4; k++) B.box('plain', 0.03, H + 0.1, 0.03, s * 1.12 - 0.27 + k * 0.18, 0, 1.075, trim); // pilasters
+  }
+  // Centre pavilion with a portico and the dome.
+  const ph = H + 0.25;
+  B.box('wall', 1.0, ph, 0.85, 0, 0, -0.85, stone, { cell: 0.17 });
+  B.box('plain', 1.04, 0.06, 0.89, 0, ph, -0.85, trim);
+  portico(B, 0, -0.42, 0.9, ph - 0.17, 8, stone, trim);
+  B.cyl(0.36, 0.38, 0.36, 0, ph + 0.06, -0.9, stone, 20);                        // drum
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    B.cyl(0.014, 0.014, 0.34, Math.cos(a) * 0.39, ph + 0.07, -0.9 + Math.sin(a) * 0.39, '#faf6ee', 5);
+  }
+  B.cyl(0.4, 0.4, 0.04, 0, ph + 0.42, -0.9, trim, 20);
+  B.sphere(0.36, 0, ph + 0.44, -0.9, dome);
+  B.cyl(0.07, 0.08, 0.2, 0, ph + 0.78, -0.9, stone, 8);                           // lantern
+  B.sphere(0.05, 0, ph + 1.0, -0.9, gold);
+  B.box('plain', 0.012, 0.4, 0.012, 0, ph + 1.02, -0.9, '#888');
+  B.box('plain', 0.18, 0.11, 0.01, 0.09, ph + 1.3, -0.9, pick(['#3a78c2', '#2e8b57', '#d9433a'], b.v, 6));
+  for (const x of [-0.95, -0.6, 0.6, 0.95]) B.sphere(0.04, x, H + 0.1, -0.72, gold); // urns on the balustrade
+  // Court of honour: gravel, parterres, a fountain, statues.
+  B.box('plain', 1.6, 0.012, 1.3, 0, 0, 0.3, '#e6dcc4');
+  for (const s of [-1, 1]) for (const z of [0.05, 0.6]) {
+    B.box('plain', 0.5, 0.035, 0.38, s * 0.48, 0, z, '#6fa24a');
+    B.box('plain', 0.38, 0.04, 0.04, s * 0.48, 0, z, '#d77fa1');                  // flower strip
+  }
+  B.cyl(0.26, 0.28, 0.07, 0, 0, 0.35, '#bdb5a6', 18);
+  B.cyl(0.22, 0.22, 0.02, 0, 0.06, 0.35, '#5aa6d6', 18);
+  B.cyl(0.04, 0.06, 0.22, 0, 0.07, 0.35, '#cfc8ba', 8);
+  B.cyl(0.1, 0.05, 0.04, 0, 0.29, 0.35, '#cfc8ba', 10);
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.08, 0.1, 0.08, s * 0.32, 0, -0.2, trim);                      // statue plinths
+    B.cyl(0.025, 0.03, 0.14, s * 0.32, 0.1, -0.2, '#9aa39a', 6);
+    B.sphere(0.03, s * 0.32, 0.27, -0.2, '#9aa39a');
+  }
+  // Railings and a gilded gate across the front of the court.
+  B.box('plain', 1.5, 0.12, 0.02, 0, 0, 1.0, '#2f3338');
+  for (let k = 0; k <= 10; k++) B.box('plain', 0.015, 0.16, 0.015, -0.75 + k * 0.15, 0, 1.0, k % 5 ? '#2f3338' : gold);
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.1, 0.3, 0.1, s * 0.22, 0, 1.0, stone);
+    B.sphere(0.05, s * 0.22, 0.34, 1.0, gold);
+    B.box('plain', 0.012, 0.75, 0.012, s * 0.5, 0, 1.25, '#888');               // flagpoles
+    B.box('plain', 0.14, 0.09, 0.01, s * 0.5 + 0.07, 0.63, 1.25, pick(BRIGHT, b.v + s, 5));
+  }
+  B.box('plain', 0.34, 0.2, 0.01, 0, 0.05, 1.0, gold);                           // gate
 }
 
 function school(B) {

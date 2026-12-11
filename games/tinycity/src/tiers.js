@@ -49,6 +49,9 @@ export const SPECIALS = [
   { kind: 'store',       at: 180,    w: 1, h: 1, place: 'center' },
   { kind: 'plaza',       at: 350,    w: 1, h: 1, place: 'center', ground: 'plaza' },
   { kind: 'townhall',    at: 650,    w: 1, h: 1, place: 'center' },
+  // The town hall grows with the city: a city hall, then a palace by the central park.
+  { kind: 'townhall',    at: 12000,  w: 2, h: 2, place: 'park', ground: 'plaza', replaces: 'townhall' },
+  { kind: 'townhall',    at: 100000, w: 3, h: 3, place: 'park', ground: 'plaza', replaces: 'townhall' },
   { kind: 'firestation', at: 750,    w: 1, h: 1, place: 'mid' },
   { kind: 'school',      at: 1000,   w: 1, h: 1, place: 'mid' },
   { kind: 'police',      at: 1300,   w: 1, h: 1, place: 'mid' },
@@ -110,7 +113,7 @@ export const SPECIALS = [
 export function capacity(b) {
   if (b.kind === 'farm') return 5;
   if (b.kind === 'big') return b.floors * 22 * b.w * b.h; // hotels, offices, business centres
-  if (b.kind !== 'house') return 0;
+  if (b.kind !== 'house') return b.kind === 'gone' ? 0 : b.rehoused || 0; // a town hall keeps the homes it replaced
   const f = b.floors;
   const perFloor = f <= 2 ? 4 : f <= 5 ? 8 : f <= 12 ? 14 : 26;
   return f * perFloor;
