@@ -5,6 +5,7 @@ Static web app (no backend, no build step).
 - `/` – participant page. Opened through the shared link/QR code: pick your name, type your 4-digit password, see who you drew.
 - `/setup/` – organizer page (not linked anywhere). Add participants and rules, draw, then share the link/QR and send each person their password. The current game (participants, rules, link and passwords) is saved in this browser and shown again when you reopen the page. **Novo jogo** clears it and starts from scratch.
 - `/setup/#<edit data>` – the organizer's **edit link** (under "Opções avançadas" on the results page). It loads the participants, rules and single-ring option so you can change them and draw a new game. It contains no draw, and opening it on the participant page says it's an edit link.
+- **Verificar link** (also under "Opções avançadas") – paste a share link to check it. If it's valid, **Restaurar este jogo** makes it the current game again with everyone's password recovered from the link (handy if the browser data was cleared or you're on another device). The rules and the single-ring option aren't in the share link, so they aren't restored.
 
 ## Run locally
 

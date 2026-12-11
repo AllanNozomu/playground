@@ -128,14 +128,18 @@ const AS = (() => {
       s.u8(to[i] ^ keyOf(h), c >> 8, c & 0xff);
     });
 
+    return { link: s.done(), edit: encodeConfig(game), passwords };
+  }
+
+  // game: { names, rules, ring } → edit-link fragment (without "#").
+  function encodeConfig(game) {
     const e = writer();
     const rules = game.rules || [];
-    e.u8(EDIT, game.ring ? 1 : 0, n);
+    e.u8(EDIT, game.ring ? 1 : 0, game.names.length);
     game.names.forEach(e.str);
     e.u8(rules.length >> 8, rules.length & 0xff);
     rules.forEach(([a, b]) => e.u8(a, b));
-
-    return { link: s.done(), edit: e.done(), passwords };
+    return e.done();
   }
 
   // ---------- decode ----------
@@ -164,19 +168,21 @@ const AS = (() => {
         const rec = e[0] ^ keyOf(h);
         return rec < n && rec !== i ? rec : null;
       },
-      // Recovers the whole draw without passwords by trying all 10,000 for
-      // each person (each entry opens with exactly one). Returns to[], or
-      // null if some entry can't be opened or the result isn't a valid draw.
+      // Recovers the whole draw and everyone's password by trying all 10,000
+      // for each person (each entry opens with exactly one). Returns
+      // { to, passwords }, or null if some entry can't be opened or the result
+      // isn't a valid draw.
       revealAll() {
+        const passwords = [];
         const to = names.map((_, i) => {
           for (const p of PASSWORDS) {
             const rec = game.unlock(i, p);
-            if (rec !== null) return rec;
+            if (rec !== null) { passwords[i] = p; return rec; }
           }
           return null;
         });
         if (to.some(t => t === null) || new Set(to).size !== n) return null;
-        return to;
+        return { to, passwords };
       },
     };
     return game;
@@ -270,6 +276,6 @@ const AS = (() => {
   }
 
   return {
-    encodeGame, decodeGame, decodeConfig, draw, drawRing,
+    encodeGame, encodeConfig, decodeGame, decodeConfig, draw, drawRing,
   };
 })();

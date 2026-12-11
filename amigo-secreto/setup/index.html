@@ -121,7 +121,7 @@
 
     <section style="margin-top:20px">
       <h3 style="margin:0 0 4px">Verificar link</h3>
-      <p class="hint">Cole um link de compartilhamento para conferir se ele é válido.</p>
+      <p class="hint">Cole um link de compartilhamento para conferir se ele é válido. Se você perdeu as senhas, dá para restaurar o jogo do link com as senhas de todos.</p>
       <input id="check-link" type="text" placeholder="Cole o link aqui" autocomplete="off" spellcheck="false">
       <div id="check-msg" class="msg hidden"></div>
       <div id="check-result" class="hidden" style="margin-top:14px">
@@ -129,6 +129,7 @@
         <div id="check-graph" class="graph"></div>
         <div class="row wrap" style="margin-top:12px">
           <button id="check-reveal" class="shrink">Revelar nomes</button>
+          <button id="check-restore" class="shrink primary">Restaurar este jogo (com as senhas)</button>
         </div>
       </div>
     </section>
@@ -630,6 +631,7 @@
   // ---------- Check a share link ----------
   let checked = null;      // gift chains (names) of the pasted link
   let checkedNamed = false;
+  let checkedGame = null;  // { data, names, to, passwords } of the pasted link
 
   function showCheckedGraph(named) {
     checkedNamed = named;
@@ -656,14 +658,16 @@
     const text = e.target.value.trim();
     el.classList.remove('ok', 'error');
     checked = null;
+    checkedGame = null;
     $('check-result').classList.add('hidden');
     if (!text) return showMsg(el, '');
     const data = text.includes('#') ? text.slice(text.indexOf('#') + 1) : text;
     try {
       const g = AS.decodeGame(data);
-      const to = g.revealAll();
-      if (!to) throw new Error('invalid');
-      checked = chainsOf(to, g.names);
+      const all = g.revealAll();
+      if (!all) throw new Error('invalid');
+      checked = chainsOf(all.to, g.names);
+      checkedGame = { data, names: g.names, to: all.to, passwords: all.passwords };
       el.classList.add('ok');
       showMsg(el, `✓ Link válido, com ${g.names.length} participantes: ${g.names.join(', ')}.`);
       showCheckedGraph(false);
@@ -674,6 +678,33 @@
         ? 'Este é um link de edição, não um link de compartilhamento. Não envie aos participantes.'
         : 'Link inválido: está incompleto ou foi alterado. Copie o link de compartilhamento de novo.');
     }
+  });
+
+  // Makes the pasted link the current game again, with everyone's password
+  // recovered from the link, e.g. after the browser data was cleared.
+  $('check-restore').addEventListener('click', () => {
+    if (!checkedGame) return;
+    const { data, names, to, passwords } = checkedGame;
+    if (current && current.link.split('#')[1] === data) return flash('Este link já é o jogo atual. As senhas estão na tabela acima.');
+    if ((current || state.people.length) &&
+        !confirm('Restaurar este jogo? O jogo salvo neste navegador será substituído pelo do link, com os participantes e as senhas. As regras e a opção "Uma única corrente" não ficam no link e não serão restauradas.')) return;
+    const edit = AS.encodeConfig({ names, rules: [], ring: false });
+    state = { people: names.slice(), rules: [], ring: false };
+    current = {
+      link: new URL('../', location.href).href.split('#')[0] + '#' + data,
+      editLink: location.href.split('#')[0] + '#' + edit,
+      people: names.map((n, i) => ({ name: n, password: passwords[i] })),
+      cycles: cycleLengths(to),
+    };
+    save();
+    history.replaceState(null, '', '#' + edit);
+    showMsg($('edit-banner'), '');
+    showMsg($('edit-error'), '');
+    $('check-link').value = '';
+    $('check-link').dispatchEvent(new Event('input'));
+    showResults(current);
+    window.scrollTo(0, 0);
+    flash('Jogo restaurado com as senhas de todos.');
   });
 
   $('back').addEventListener('click', () => {
