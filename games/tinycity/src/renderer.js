@@ -1097,18 +1097,19 @@ export class CityView {
     return [...dirty];
   }
 
-  // Highway: two lanes on a two-tile corridor. It rises on ramps to bridge the
-  // railway, the cross streets and the river, with piers, railings and lamps.
+  // Highway: a carriageway of two lanes on each side of a grass median (three tiles:
+  // hwLine - 1 .. hwLine + 1). It rises on ramps to bridge the railway, the cross
+  // streets and the river, with piers, railings and lamps.
   drawHighway(st, props) {
     const alongZ = st.railAxis === 'h';                 // the corridor runs across the railway
     const L = st.hwLine, H = 0.34, cross = new Map();   // along index -> deck height it must clear
     const tileAt = (k, o) => (alongZ ? L + o + k * N : k + (L + o) * N);
-    const built = (k) => k >= 0 && k < N && st.highway[tileAt(k, 0)];
+    const built = (k) => k >= 0 && k < N && st.highway[tileAt(k, -1)];
     for (let k = 0; k < N; k++) {
       if (!built(k)) continue;
-      const t0 = tileAt(k, 0), t1 = tileAt(k, 1);
-      if (st.rail[t0] || st.rail[t1] || st.road[t0] || st.road[t1]) cross.set(k, H);
-      else if (st.water[t0] || st.water[t1]) cross.set(k, Math.max(cross.get(k) || 0, 0.18));
+      const ts = [-1, 0, 1].map((o) => tileAt(k, o));
+      if (ts.some((t) => st.rail[t] || st.road[t])) cross.set(k, H);
+      else if (ts.some((t) => st.water[t])) cross.set(k, Math.max(cross.get(k) || 0, 0.18));
     }
     const hc = new Float32Array(N);                      // deck height at each tile centre
     for (let k = 0; k < N; k++) {
@@ -1119,7 +1120,7 @@ export class CityView {
       }
       hc[k] = h;
     }
-    const mid = L + 1 - HALF;                            // the line between the two lanes
+    const mid = L + 0.5 - HALF;                          // the middle of the median
     // A piece of the deck between tile centres k and k + 1, offset `ac` across.
     const seg = (k, ac, lift, wAc, hgt, color, fromT = 0, toT = 1) => {
       const h1 = hc[k] + (hc[k + 1] - hc[k]) * fromT, h2 = hc[k] + (hc[k + 1] - hc[k]) * toT;
@@ -1139,33 +1140,35 @@ export class CityView {
     const D = drawer(props), hw = this.hwTally = { cars: 0, buses: 0, trucks: 0 };
     for (let k = 0; k + 1 < N; k++) {
       if (!built(k) || !built(k + 1)) continue;
-      seg(k, 0, 0, 1.96, 0.05, '#3f434a');                                         // deck
-      for (const s of [-1, 1]) seg(k, s * 0.88, 0.028, 0.04, 0.006, '#f2f2ee');      // edge lines
-      for (const s of [-1, 1]) for (const f of [0.1, 0.6]) seg(k, s * 0.47, 0.028, 0.03, 0.006, '#f2f2ee', f, f + 0.28); // lane lines: two lanes each way
-      seg(k, 0, 0.05, 0.07, 0.06, '#c9c5bc');                                       // centre barrier
-      if (hc[k] > 0.04 || hc[k + 1] > 0.04) for (const s of [-1, 1]) seg(k, s * 0.97, 0.06, 0.03, 0.07, '#d8d4cc'); // railings
+      for (const s of [-1, 1]) {                                                    // a carriageway each side of the median
+        seg(k, s, 0, 0.98, 0.05, '#3f434a');                                         // deck
+        for (const e of [-1, 1]) seg(k, s + e * 0.42, 0.028, 0.035, 0.006, '#f2f2ee'); // edge lines
+        for (const f of [0.1, 0.6]) seg(k, s, 0.028, 0.03, 0.006, '#f2f2ee', f, f + 0.28); // lane line: two lanes
+        if (hc[k] > 0.04 || hc[k + 1] > 0.04) for (const e of [-1, 1]) seg(k, s + e * 0.48, 0.06, 0.03, 0.07, '#d8d4cc'); // railings
+        else seg(k, s - s * 0.48, 0.05, 0.03, 0.05, '#c9c5bc');                     // guard rail on the median side
+      }
       if (Math.abs(hc[k] - hc[k + 1]) > 1e-6) continue;                            // traffic on the level stretches
-      for (const s of [-1, 1]) for (const lane of [0.25, 0.68]) {                  // traffic keeps to its side: +along on s > 0
-        const h = hash01(k, s * 3 + (lane > 0.5 ? 1 : 0), 521);
+      for (const s of [-1, 1]) for (const lane of [0.78, 1.22]) {                  // traffic keeps to its side: +along on s > 0
+        const h = hash01(k, s * 3 + (lane > 1 ? 1 : 0), 521);
         if (h > 0.3) continue;
         const [x, z] = wpos(k + 1 - HALF + (hash01(k, s, 522) - 0.5) * 0.4, s * lane), y = 0.055 + hc[k], rot = heading(s);
         const kind = hash01(k, s + lane, 523);
-        if (kind < 0.12 && lane > 0.5) { F.bus(D, x, z, pick3(F.BUS_COLS, k), rot, y); hw.buses++; }
-        else if (kind < 0.35 && lane > 0.5) { F.truck(D, x, z, rot, pick3(['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#f2f2f2'], k * 3), y); hw.trucks++; }
+        if (kind < 0.12 && lane > 1) { F.bus(D, x, z, pick3(F.BUS_COLS, k), rot, y); hw.buses++; }
+        else if (kind < 0.35 && lane > 1) { F.truck(D, x, z, rot, pick3(['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#f2f2f2'], k * 3), y); hw.trucks++; }
         else { F.car(D, x, z, pick3(F.CAR_COLS, k * 5 + s), rot, y); hw.cars++; }
       }
     }
     // Sign gantries over both carriageways every 12 tiles, facing the traffic.
     const gantry = (k, exit) => {
       const y0 = 0.055 + hc[k], c = k + 0.5 - HALF;
-      for (const s of [-1, 1]) { const [x, z] = wpos(c, s * 1.02); props.put(x, y0 + 0.27, z, 0.03, 0.54, 0.03, '#6b737b'); }
+      for (const s of [-1, 1]) { const [x, z] = wpos(c, s * 1.52); props.put(x, y0 + 0.27, z, 0.03, 0.54, 0.03, '#6b737b'); }
       const [bx, bz] = wpos(c, 0);
-      props.put(bx, y0 + 0.52, bz, alongZ ? 2.1 : 0.03, 0.03, alongZ ? 0.03 : 2.1, '#6b737b');
+      props.put(bx, y0 + 0.52, bz, alongZ ? 3.1 : 0.03, 0.03, alongZ ? 0.03 : 3.1, '#6b737b');
       for (const s of [-1, 1]) {
-        const [x, z] = wpos(c - s * 0.02, s * 0.46), col = exit && s * (k - st.hwJunction) < 0 ? '#2f6db5' : '#2e7d4f';
+        const [x, z] = wpos(c - s * 0.02, s), col = exit && s * (k - st.hwJunction) < 0 ? '#2f6db5' : '#2e7d4f';
         props.put(x, y0 + 0.55, z, alongZ ? 0.8 : 0.02, 0.2, alongZ ? 0.02 : 0.8, col);
         for (const [dy, w] of [[0.06, 0.5], [0.0, 0.36], [-0.05, 0.44]]) {
-          const [tx, tz] = wpos(c - s * 0.032, s * 0.46);
+          const [tx, tz] = wpos(c - s * 0.032, s);
           props.put(tx, y0 + 0.55 + dy, tz, alongZ ? w : 0.004, 0.025, alongZ ? 0.004 : w, '#f2f2ee');
         }
       }
@@ -1175,41 +1178,42 @@ export class CityView {
     // slip road from it to each carriageway, joining where the highway is back down.
     const J = st.hwJunction;
     if (J >= 0 && built(J - 6) && built(J + 6)) {
-      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 1.6, RW = 0.34;
+      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 2.1, RW = 0.34;   // the ring reaches the lots beside the carriageways
       const strip = (al1, ac1, al2, ac2, w, y, col) => {                          // a flat strip between two points
         const [x1, z1] = wpos(c0 + al1, ac1), [x2, z2] = wpos(c0 + al2, ac2), dx = x2 - x1, dz = z2 - z1;
         props.put((x1 + x2) / 2, y, (z1 + z2) / 2, Math.hypot(dx, dz) + 0.02, 0.03, w, col, Math.atan2(-dz, dx));
       };
-      for (let i = 0; i < 24; i++) {                                               // the ring
-        const t = (i + 0.5) / 24 * Math.PI * 2;
-        props.put(cx + Math.cos(t) * R, 0.02, cz + Math.sin(t) * R, R * Math.PI * 2 / 24 + 0.04, 0.03, RW, '#3f434a', -(t + Math.PI / 2));
+      for (let i = 0; i < 32; i++) {                                               // the ring
+        const t = (i + 0.5) / 32 * Math.PI * 2;
+        props.put(cx + Math.cos(t) * R, 0.02, cz + Math.sin(t) * R, R * Math.PI * 2 / 32 + 0.04, 0.03, RW, '#3f434a', -(t + Math.PI / 2));
         if (i % 2 === 0) props.put(cx + Math.cos(t) * R, 0.036, cz + Math.sin(t) * R, 0.12, 0.004, 0.02, '#f2f2ee', -(t + Math.PI / 2));
       }
       const ir = R - RW / 2 - 0.02;                                                // the island: a disc of strips
-      for (let i = 0; i < 14; i++) {
-        const v = -ir + (i + 0.5) * (2 * ir / 14), w = 2 * Math.sqrt(ir * ir - v * v);
-        props.put(cx, 0.025, cz + v, w, 0.03, 2 * ir / 14 + 0.002, '#7fae4f');
+      for (let i = 0; i < 18; i++) {
+        const v = -ir + (i + 0.5) * (2 * ir / 18), w = 2 * Math.sqrt(ir * ir - v * v);
+        props.put(cx, 0.025, cz + v, w, 0.03, 2 * ir / 18 + 0.002, '#7fae4f');
       }
       for (const sa of [-1, 1]) for (const sc of [-1, 1]) {
-        strip(sa * 1.0, sc * 1.27, sa * 4.6, sc * 1.27, RW, 0.02, '#3f434a');      // slip road
-        strip(sa * 4.6, sc * 1.27, sa * 5.8, sc * 0.82, RW, 0.021, '#3f434a');     // merging onto the highway
-        const [px, pz] = wpos(c0 + sa * 2.6, sc * 1.5);                            // exit sign by the slip road
+        strip(sa * 1.2, sc * 2.4, sa * 4.6, sc * 2.4, RW, 0.02, '#3f434a');        // slip road, on the lots beside
+        strip(sa * 4.6, sc * 2.4, sa * 5.9, sc * 1.45, RW, 0.021, '#3f434a');      // merging onto the carriageway
+        const [px, pz] = wpos(c0 + sa * 2.9, sc * 2.85);                           // exit sign by the slip road
         props.put(px, 0.15, pz, 0.025, 0.3, 0.025, '#6b737b');
         props.put(px, 0.3, pz, alongZ ? 0.3 : 0.015, 0.14, alongZ ? 0.015 : 0.3, '#2f6db5');
         props.put(px, 0.31, pz, alongZ ? 0.2 : 0.02, 0.025, alongZ ? 0.02 : 0.2, '#f2f2ee');
         const n = (J * 7 + sa * 3 + sc) >>> 0;                                      // a car on its way
-        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3, sc * 1.27), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
+        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3, sc * 2.4), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
       }
       for (const sa of [-1, 1]) if (built(J + sa * 8) && built(J + sa * 8 + 1)) gantry(J + sa * 8, true);
     }
     for (let k = 0; k < N; k++) {
       if (!built(k)) continue;
       const crossing = cross.get(k) === H;
-      if (hc[k] > 0.1 && !crossing) for (const s of [-1, 1]) at(k, s * 0.55, (0.03 + hc[k]) / 2, 0.14, 0.03 + hc[k], 0.14, '#a9a59c'); // piers
-      if (k % 4 === 2) {                                                            // lamps on the barrier
-        at(k, 0, 0.03 + hc[k] + 0.32, 0.03, 0.55, 0.03, '#6b737b');
-        at(k, 0, 0.03 + hc[k] + 0.6, 0.03, 0.02, 0.5, '#6b737b');
-        for (const s of [-1, 1]) at(k, s * 0.24, 0.03 + hc[k] + 0.58, 0.06, 0.025, 0.06, '#fff1b8');
+      if (hc[k] > 0.1 && !crossing) for (const s of [-1, 1]) at(k, s, (0.03 + hc[k]) / 2, 0.14, 0.03 + hc[k], 0.5, '#a9a59c'); // piers
+      if (k % 4 === 2 && !crossing) {                                               // lamps in the median, an arm over each side
+        const top = 0.03 + hc[k] + 0.62;
+        at(k, 0, top / 2, 0.035, top, 0.035, '#6b737b');
+        at(k, 0, top, 0.03, 0.02, 1.4, '#6b737b');
+        for (const s of [-1, 1]) at(k, s * 0.68, top - 0.02, 0.06, 0.025, 0.06, '#fff1b8');
       }
     }
   }

@@ -54,7 +54,7 @@ that appears at population X always disappears at X.
   for a feature, but **append new `SPECIALS` at the end** of `tiers.js`, so that
   older landmarks keep their order and their places.
 
-**Terrain at the start** (`createWorld`): the river, the sea on beach maps, natural lakes (`makeLake`: one on plains and snow, three in the desert, reserved so roads go round them), woods, and the reserved corridors (rail, power, highway), the airport site and the central park.
+**Terrain at the start** (`createWorld`): the river, the sea on beach maps, natural lakes (`makeLake`: one on plains and snow, three in the desert, reserved so roads go round them), woods, and the reserved corridors (rail, power, highway), the airport site and the central park. The highway takes the three tiles around a road line `st.hwLine` (`HW_ACROSS`): a carriageway on each side, the unbuilt road line as the median (`S G G H X H G G S`). Cross streets pass under it every third line (`hwCrossing`), and the lots beside the junction (`st.hwJunction`) are kept for the roundabout (`drawHighway` in `renderer.js`).
 
 **Grid.** N = 129 tiles, centre C = 64. Roads run on a lattice every S = 4 tiles,
 so blocks are 3×3 (`onLattice` tiles are kept free for future roads).

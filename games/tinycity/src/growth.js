@@ -27,7 +27,8 @@ export const BIOMES = ['plains', 'desert', 'snow', 'beach'];
 const SEA_DEPTH = 17;          // beach maps: tiles of sea along one edge
 const HIGHWAY_AT = 100000;     // population at which the highway starts being built
 const POWER_AT = 45000;        // population at which the power line starts being built
-const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
+const POWER_OFF = 30;
+export const HW_ACROSS = [-1, 0, 1];  // highway tiles across its line: carriageway, median, carriageway          // the power corridor runs this far from the centre, through the suburbs
 
 const SNAP_EVERY = 400;
 const MAX_SNAPS = 24;
@@ -140,26 +141,28 @@ function createWorld(seedText, biome = 'plains') {
     const [x, y] = st.railAxis === 'h' ? [a, st.powerLine] : [st.powerLine, a];
     if (!onLattice(x, y) && !st.reserved[idx(x, y)]) st.reserved[idx(x, y)] = RESERVED_POWER;
   }
-  // The highway corridor: two tiles wide, across the railway (never parallel to it),
-  // through a row of blocks out in the suburbs. Only every third cross street (and
-  // the ring road) may cross it, so it bounds the city.
+  // The highway corridor: across the railway (never parallel to it), out in the
+  // suburbs, over a pair of blocks: a carriageway on each side of a street line
+  // (hwLine), that line itself never built and left as the median.
+  //   S G G H X H G G S     (S street, G lots, H carriageway, X median)
+  // Only every third cross street (and the ring road) may cross it, so it bounds the city.
   const hwSide = hash01(seed, 9) < 0.5 ? -1 : 1;
-  st.hwLine = hwSide > 0 ? C + 33 : C - 35;           // tiles hwLine and hwLine + 1 (never on a road line)
+  st.hwLine = hwSide > 0 ? C + 36 : C - 36;           // a road line; the highway is tiles hwLine - 1 .. hwLine + 1
   st.hwLo = st.hwHi = C;
   for (let a = 0; a < N; a++) {
-    for (let o = 0; o < 2; o++) {
+    for (const o of HW_ACROSS) {
       const [x, y] = st.railAxis === 'h' ? [st.hwLine + o, a] : [a, st.hwLine + o];
       const t = idx(x, y);
-      if (onLattice(x, y) && hwCrossing(st, a)) continue;
+      if (onLattice(x, y) && a % S === 0 && hwCrossing(st, a)) continue; // a cross street passes under here
       if (!st.reserved[t]) st.reserved[t] = RESERVED_HIGHWAY;
       else if (st.reserved[t] === RESERVED_BEACH) st.reserved[t] = RESERVED_HIGHWAY;
     }
   }
   // The interchange: a roundabout round the cross street nearest the middle of the
-  // highway, with slip roads beside the highway; kept free of buildings.
+  // highway, with slip roads on the two lots beside each carriageway; kept free.
   st.hwJunction = -1;
   for (let a = 0; a < N; a += S) if (hwCrossing(st, a) && (st.hwJunction < 0 || Math.abs(a - C) < Math.abs(st.hwJunction - C))) st.hwJunction = a;
-  if (st.hwJunction >= 0) for (let da = -6; da <= 6; da++) for (const o of [-1, 2]) {
+  if (st.hwJunction >= 0) for (let da = -6; da <= 6; da++) for (const o of [-3, -2, 2, 3]) {
     const a = st.hwJunction + da, [x, y] = st.railAxis === 'h' ? [st.hwLine + o, a] : [a, st.hwLine + o];
     if (inside(x, y) && !onLattice(x, y) && !st.reserved[idx(x, y)]) st.reserved[idx(x, y)] = RESERVED_HIGHWAY;
   }
@@ -887,7 +890,7 @@ function smoothShore(st) {
 function makeLake(st, seed, k, rx, ry) {
   const across = (x, y) => (st.railAxis === 'h' ? y : x), along = (x, y) => (st.railAxis === 'h' ? x : y);
   const corridor = (x, y) => [st.railLine, st.powerLine].some((l) => Math.abs(across(x, y) - l) <= 1) ||
-    Math.abs(along(x, y) - st.hwLine - 0.5) <= 2;                     // the railway, the power line, the highway
+    Math.abs(along(x, y) - st.hwLine) <= 3;                           // the railway, the power line, the highway
   for (let tr = 0; tr < 400; tr++) {
     const turn = hash01(seed, k * 1000 + tr, 41) < 0.5, [ax, ay] = turn ? [ry, rx] : [rx, ry];
     const cx = 4 + ax + Math.floor(hash01(seed, k * 1000 + tr, 42) * (N - 8 - 2 * ax));
@@ -952,7 +955,7 @@ function pickAirportSite(st) {
       const along = alongH ? [x0 - 1, x0 + w] : [y0 - 1, y0 + h];
       if (across[1] >= st.powerLine - 1) continue;                               // beyond the power line
       if (across[0] <= st.railLine + 1 && across[1] >= st.railLine - 1) continue; // on the railway
-      if (st.hwLine > C ? along[1] >= st.hwLine - 1 : along[0] <= st.hwLine + 2) continue; // beyond the highway
+      if (st.hwLine > C ? along[1] >= st.hwLine - 2 : along[0] <= st.hwLine + 2) continue; // beyond the highway
       let ok = true;
       for (let y = y0 - 1; y <= y0 + h && ok; y++) for (let x = x0 - 1; x <= x0 + w; x++) {
         const t = idx(x, y);
@@ -1148,7 +1151,7 @@ function buildHighway(st) {
   for (let k = 0; k < S; k++) {
     const a = west ? --st.hwLo : st.hwHi++;
     if (a < 0 || a >= N) continue;
-    for (let o = 0; o < 2; o++) {
+    for (const o of HW_ACROSS) {
       const t = st.railAxis === 'h' ? idx(st.hwLine + o, a) : idx(a, st.hwLine + o);
       if (st.sea[t]) continue;                          // it ends at the coast
       st.highway[t] = 1;

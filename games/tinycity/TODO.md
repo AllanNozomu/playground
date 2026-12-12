@@ -18,7 +18,7 @@ Things to implement later.
   Seen on: Fieldden, beach, 537,032 inhabitants, tile 126,91, zoom 7, facing N:
   `?seed=Fieldden&biome=beach&pop=537032&x=126&y=91&zoom=7&dir=N`
 
-- [ ] **Move the highway so the roundabout has room.** The roundabout looks odd and
+- [x] **Move the highway so the roundabout has room.** The roundabout looks odd and
   its street access is poor. Rebuild the highway across a pair of blocks instead of
   along a street line. Across the line, a stretch of the lattice is today:
 
