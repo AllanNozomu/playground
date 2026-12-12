@@ -3678,10 +3678,14 @@ function yardLife(B, v, x0, x1, z0, z1) {
   if (hashN(v, 57) % 2) for (let k = 0; k < 2; k++) { const [x, z] = at(80 + k * 2); flowerPot(B, x, z, pick(['#e2574c', '#f2c43d', '#9b6fd1', '#f08aa8'], v, 8 + k)); }
 }
 
-// A family house on 2x1 tiles (local x along the lot, front +z): the house, an
-// attached garage with a driveway, a front yard, sometimes a pool and a fence.
+// A family house on 2x1 tiles, front +z towards the street. Wide (local x along the
+// lot, a long side on the street): the house, an attached garage with a driveway,
+// a front yard, sometimes a pool and a fence. Deep (local z along the lot, a short
+// end on the street): see house2Deep.
+const house2Deep = (b) => (b.w > b.h) === (b.rot % 2 === 1);   // the lot's long side runs away from the front
 function house2(B, b) {
   const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05, wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4);
+  if (house2Deep(b)) return house2Long(B, b, v, h, wall, roof);
   const s = (v >>> 3) & 1 ? 1 : -1;                                                   // garage side
   B.box('plain', 2, 0.01, 1, 0, 0, 0, '#79b45a');                                     // lawn
   B.box('wall', 0.85, h, 0.46, -s * 0.3, 0, -0.18, wall, { cell: 0.24 });
@@ -3707,6 +3711,30 @@ function house2(B, b) {
 // An L-shaped family house on three tiles of a 2x2 corner: two wings meet at the
 // corner tile; the far ends of the arms hold a garage, the garden, maybe a pool.
 // The fourth tile belongs to another building, so nothing is drawn there.
+// The deep 2x1 house (local x across, z from -1 at the back to +1 at the street):
+// the house at the front, the driveway down one side to a garage at the back, a
+// back garden behind the house with now and then a pool, a fence along the street.
+function house2Long(B, b, v, h, wall, roof) {
+  const s = (v >>> 3) & 1 ? 1 : -1;                                                   // driveway side
+  B.box('plain', 1, 0.01, 2, 0, 0, 0, '#79b45a');                                     // lawn
+  B.box('wall', 0.56, h, 0.62, -s * 0.19, 0, 0.3, wall, { cell: 0.24 });             // the house, gable to the street
+  B.gable(0.7, 0.24, 0.64, -s * 0.19, h, 0.3, roof, Math.PI / 2);             // ridge runs back from the street
+  B.box('plain', 0.1, 0.18, 0.02, -s * 0.19, 0, 0.615, '#6b4a33');                    // front door
+  B.box('plain', 0.14, 0.012, 0.28, -s * 0.19, 0, 0.78, '#c9c4b8');                   // path to it
+  B.box('plain', 0.07, 0.2, 0.07, -s * 0.36, h + 0.05, 0.1, '#8a6f62');               // chimney
+  B.box('plain', 0.28, 0.012, 1.55, s * 0.33, 0, 0.2, '#c9c4b8');                     // driveway down the side
+  B.box('plain', 0.42, 0.24, 0.4, s * 0.27, 0, -0.75, pick(HOUSE_WALLS, v, 2));       // garage at the back
+  B.box('plain', 0.46, 0.03, 0.44, s * 0.27, 0.24, -0.75, '#6d6a66');
+  B.box('plain', 0.26, 0.18, 0.01, s * 0.33, 0, -0.545, '#e8e6e1');                   // garage door, to the drive
+  if (hashN(v, 9) % 2) car(B, s * 0.33, 0.55, pick(CAR_COLS, v, 3));
+  if (hashN(v, 11) % 4 === 0) {                                                       // a pool in the back garden
+    B.box('plain', 0.36, 0.012, 0.44, -s * 0.24, 0, -0.5, '#c9a77a');
+    B.box('plain', 0.28, 0.022, 0.34, -s * 0.24, 0, -0.5, '#4fc0e8');
+    yardLife(B, v, s > 0 ? -0.45 : 0.05, s > 0 ? -0.05 : 0.45, -0.95, -0.78);
+  } else yardLife(B, v, s > 0 ? -0.45 : 0.05, s > 0 ? -0.05 : 0.45, -0.95, -0.1);
+  if (hashN(v, 13) % 2) lowFence(B, s > 0 ? -0.47 : -0.12, 0.97, s > 0 ? 0.12 : 0.47, 0.97); // fence along the street, open at the drive
+}
+
 export function lhouseCut(b) {                       // the missing corner, in the model's own frame (signs)
   const ox = (b.cut & 1) - 0.5, oz = (b.cut >> 1) - 0.5, a = (b.rot * Math.PI) / 2;
   return [Math.sign(Math.round((ox * Math.cos(a) - oz * Math.sin(a)) * 2)), Math.sign(Math.round((ox * Math.sin(a) + oz * Math.cos(a)) * 2))];
@@ -3721,18 +3749,35 @@ function lhouse(B, b) {
   B.box('wall', 0.48, h, 0.82, -sx * 0.55, 0, sz * 0.12, wall, { cell: 0.24 });
   B.gable(0.56, 0.24, 0.9, -sx * 0.55, h, sz * 0.12, roof, Math.PI / 2);
   B.box('plain', 0.07, 0.2, 0.07, -sx * 0.7, h + 0.07, -sz * 0.6, '#8a6f62');         // chimney
-  B.box('plain', 0.36, 0.24, 0.4, sx * 0.62, 0, -sz * 0.55, pick(HOUSE_WALLS, v, 2)); // garage at the end of the x wing
-  B.box('plain', 0.4, 0.03, 0.44, sx * 0.62, 0.24, -sz * 0.55, '#6d6a66');
-  B.box('plain', 0.3, 0.012, 0.36, sx * 0.62, 0, -sz * 0.15, '#c9c4b8');             // driveway
-  if (hashN(v, 9) % 2) car(B, sx * 0.62, -sz * 0.15, pick(CAR_COLS, v, 3));
-  // Garden at the end of the z wing, beyond it (|z| > 0.55); a pool in its inner half now and then.
   const pool = hashN(v, 11) % 3 === 0;
-  if (pool) {
-    B.box('plain', 0.4, 0.012, 0.32, -sx * 0.23, 0, sz * 0.76, '#c9a77a');
-    B.box('plain', 0.32, 0.022, 0.22, -sx * 0.23, 0, sz * 0.76, '#4fc0e8');
+  if (sz < 0) {
+    // The garage wing is the front row: the garage at its end, the drive out to the
+    // street; the garden at the back, beyond the other wing, a pool now and then.
+    B.box('plain', 0.36, 0.24, 0.4, sx * 0.62, 0, -sz * 0.55, pick(HOUSE_WALLS, v, 2));
+    B.box('plain', 0.4, 0.03, 0.44, sx * 0.62, 0.24, -sz * 0.55, '#6d6a66');
+    B.box('plain', 0.3, 0.012, 0.24, sx * 0.62, 0, 0.86, '#c9c4b8');
+    if (hashN(v, 9) % 2) car(B, sx * 0.62, 0.86, pick(CAR_COLS, v, 3));
+    if (pool) {
+      B.box('plain', 0.4, 0.012, 0.32, -sx * 0.23, 0, sz * 0.76, '#c9a77a');
+      B.box('plain', 0.32, 0.022, 0.22, -sx * 0.23, 0, sz * 0.76, '#4fc0e8');
+    }
+    const xa = -sx * 0.92, xb = pool ? -sx * 0.48 : -sx * 0.1, za = sz * 0.6, zb = sz * 0.93;
+    yardLife(B, v, Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb));
+  } else {
+    // The missing corner is in front: the garage at the front end of the other
+    // wing, opening on the street; the garden at the back, past the garage wing's end.
+    B.box('plain', 0.4, 0.24, 0.34, -sx * 0.55, 0, 0.74, pick(HOUSE_WALLS, v, 2));
+    B.box('plain', 0.44, 0.03, 0.38, -sx * 0.55, 0.24, 0.74, '#6d6a66');
+    B.box('plain', 0.28, 0.18, 0.01, -sx * 0.55, 0, 0.915, '#e8e6e1');                 // garage door, on the street
+    B.box('plain', 0.3, 0.012, 0.06, -sx * 0.55, 0, 0.95, '#c9c4b8');
+    if (pool) {
+      B.box('plain', 0.38, 0.012, 0.32, sx * 0.72, 0, -0.55, '#c9a77a');
+      B.box('plain', 0.3, 0.022, 0.22, sx * 0.72, 0, -0.55, '#4fc0e8');
+    }
+    const xa = sx * 0.5, xb = sx * 0.96;
+    yardLife(B, v, Math.min(xa, xb), Math.max(xa, xb), pool ? -0.3 : -0.95, -0.1);
+    return;
   }
-  const xa = -sx * 0.92, xb = pool ? -sx * 0.48 : -sx * 0.1, za = sz * 0.6, zb = sz * 0.93;
-  yardLife(B, v, Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb));
   if (hashN(v, 13) % 2) { lowFence(B, -sx * 0.97, sz * 0.97, -sx * 0.03, sz * 0.97); lowFence(B, -sx * 0.97, sz * 0.03, -sx * 0.97, sz * 0.97); }
 }
 
@@ -5116,7 +5161,7 @@ function icerink(B, b) {
 export function modelKey(b) {
   if (b.kind === 'big') return `big|${b.w}|${b.floors}|${b.v % 64}|${b.comm ? 1 : 0}`;
   if (b.kind === 'lhouse') return `lhouse|${b.v % 64}|${b.floors}|${lhouseCut(b).join(',')}`;
-  if (b.kind === 'house2') return `house2|${b.v % 64}|${b.floors}`;
+  if (b.kind === 'house2') return `house2|${b.v % 64}|${b.floors}|${house2Deep(b) ? 'deep' : 'wide'}`;
   if (b.kind !== 'house') return `${b.kind}|${b.v % 64}|${Math.max(b.w, b.h)}|${Math.min(b.w, b.h)}`;
   const f = b.floors;
   const style = f <= 2 ? 'h' : f <= 5 ? 'b' : f <= 14 ? 'a' : 't';

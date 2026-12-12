@@ -355,6 +355,18 @@ function crowding(st, x, y) {
   return n;
 }
 
+// The best road level along one side r of a footprint (0 if none).
+function sideRoad(st, x, y, w, h, r) {
+  const [dx, dy] = DIRS[r];
+  let lv = 0;
+  for (let k = 0; k < (dx ? h : w); k++) {
+    const sx = dx > 0 ? x + w : dx < 0 ? x - 1 : x + k;
+    const sy = dy > 0 ? y + h : dy < 0 ? y - 1 : y + k;
+    if (inside(sx, sy)) lv = Math.max(lv, st.road[idx(sx, sy)]);
+  }
+  return lv;
+}
+
 function facing(st, x, y, w = 1, h = 1, sides = [0, 1, 2, 3]) {
   // Face the best adjacent road (highest level), checking each side of the footprint.
   let rot = sides[0], bestLv = -1;
@@ -1325,10 +1337,18 @@ function buildHome(st, rng) {
     if (!ok || !road || !ids.size) continue;
     let lost = 0;
     for (const id of ids) { const b = st.buildings[id]; lost += capacity(b); st.pop -= capacity(b); b.kind = 'gone'; }
+    // A 2x1 house faces the street: with a long side if a street runs along one (the
+    // wide model), else with a short end (the deep model, running back from the street).
+    const long = w > h ? [0, 2] : [1, 3], short = w > h ? [1, 3] : [0, 2];
+    // An L house turns its full row (the garage wing) to the street: the missing
+    // corner at the back.
+    const gapBehind = (r) => ((cut & 1) - 0.5) * DIRS[r][0] + ((cut >> 1) - 0.5) * DIRS[r][1] < 0;
+    const lSides = L ? [0, 1, 2, 3].filter((r) => sideRoad(st, x, y, w, h, r) && gapBehind(r)) : [];
+    const sides = L ? (lSides.length ? lSides : [0, 1, 2, 3]) : long.some((r) => sideRoad(st, x, y, w, h, r)) ? long : short;
     const home = {
       id: 0, kind: L ? 'lhouse' : 'house2', x, y, w, h, floors: 1 + rng.int(2), d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5),
-      rot: facing(st, x, y, w, h, L ? [0, 1, 2, 3] : w > h ? [0, 2] : [1, 3]), v: rng.int(1 << 30), amb: 1, comm: false,
-    };                                                  // (a 2x1 house faces a long side, so its model lies along the lot)
+      rot: facing(st, x, y, w, h, sides), v: rng.int(1 << 30), amb: 1, comm: false,
+    };
     if (L) home.cut = cut;
     if (lost) home.rehoused = lost;
     addBuilding(st, home);

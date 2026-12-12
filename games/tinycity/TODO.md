@@ -8,7 +8,7 @@ Things to implement later.
   Seen on: Fieldden, beach, 537,032 inhabitants, tile 126,87, zoom 7, facing N:
   `?seed=Fieldden&biome=beach&pop=537032&x=126&y=87&zoom=7&dir=N`
 
-- [ ] **Houses must face the street.** Some houses make no sense: the garage faces
+- [x] **Houses must face the street.** Some houses make no sense: the garage faces
   the neighbouring house instead of the street. Every house should have a front and
   always face a street.
   - 2x1 houses need at least two models: a wide one whose long side (2 tiles)
