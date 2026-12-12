@@ -22,7 +22,7 @@ export const G_GRASS = 0, G_FIELD = 1, G_PARK = 2, G_PLAZA = 3;
 export const R_DIRT = 1, R_PAVED = 2, R_AVENUE = 3, R_BOULEVARD = 4;
 const RAIL_AT = 1500;          // population at which the railway starts being built
 const RESERVED_RAIL = 1, RESERVED_PARK = 2, RESERVED_POWER = 3, RESERVED_HIGHWAY = 4, RESERVED_AIRPORT = 5, RESERVED_DOCK = 6;
-const RESERVED_SEA = 7, RESERVED_BEACH = 8;
+const RESERVED_SEA = 7, RESERVED_BEACH = 8, RESERVED_LAKE = 9;
 export const BIOMES = ['plains', 'desert', 'snow', 'beach'];
 const SEA_DEPTH = 17;          // beach maps: tiles of sea along one edge
 const HIGHWAY_AT = 100000;     // population at which the highway starts being built
@@ -51,6 +51,7 @@ function createWorld(seedText, biome = 'plains') {
     biome, seed, step: 0, pop: 0, prevPop: -1, rng: (seed ^ 0x9e3779b9) >>> 0,
     water: new Uint8Array(N * N),
     sea: new Uint8Array(N * N),     // beach maps: the sea (part of water); never changes after setup
+    lake: new Uint8Array(N * N),    // natural lakes (part of water), reserved: roads go round them
     beach: new Uint8Array(N * N),   // beach maps: the sand along the sea
     road: new Uint8Array(N * N),
     ground: new Uint8Array(N * N),
@@ -177,6 +178,13 @@ function createWorld(seedText, biome = 'plains') {
     st.reserved[t] = RESERVED_PARK;
     st.trees[t] = hash01(t, seed, 3) < 0.15 ? 1 : 0;
   }
+
+  // Natural lakes, there from the start: one big one on plains and snow maps, three
+  // small ones in the desert, none on the beach (it has the sea).
+  const lakes = { plains: [[8.5, 5.5]], snow: [[8.5, 5.5]], desert: [[4, 3], [3.5, 3], [4, 2.5]] }[biome] || [];
+  lakes.forEach(([rx, ry], k) => makeLake(st, seed, k, rx, ry));
+  smoothShore(st);
+  for (let t = 0; t < N * N; t++) if (st.water[t] === 2 && !st.reserved[t] && lakeSide(st, t)) { st.lake[t] = 1; st.reserved[t] = RESERVED_LAKE; }
 
   // The founding road: a dirt track through the centre.
   buildEdge(st, 'h', CI - 1, CI, R_DIRT);
@@ -556,6 +564,8 @@ function placeSpecial(st, spec, n) {
   if (spec.airport) return placeAirport(st, spec);
   if (spec.dockGrow) return growDock(st, spec);
   if (spec.terminal) return placeTerminal(st, spec, n);
+  if (spec.retire) return retireKind(st, spec.kind);
+  if (SPECIALS.some((r) => r.retire && r.kind === spec.kind && st.pop >= r.at)) return true; // outgrown before it found a place
   if (spec.reserved) {
     const { x, y, w, h } = st.park;
     // Placed first: addBuilding clears the trees on its footprint.
@@ -594,7 +604,7 @@ function placeSpecial(st, spec, n) {
   const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
   // A growing building (the bus station) grows in place: the new lot takes in the
   // old one; only if that cannot be done anywhere does it move.
-  const prev = spec.grows && !spec.anywhere ? st.buildings.find((o) => o.kind === spec.kind) : null;
+  const prev = (spec.grows || spec.growsIn) && !spec.anywhere ? st.buildings.find((o) => o.kind === spec.kind) : null;
   let best = null, bestScore = -Infinity;
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
@@ -652,7 +662,7 @@ function placeSpecial(st, spec, n) {
           if (!inside(sx, sy)) continue;
           const t = idx(sx, sy);
           if (st.road[t] && !st.water[t]) { nearRoad = true; if (r % 2 === (w >= h ? 0 : 1)) nearLong = true; }
-          if (st.water[t] && !st.road[t] && (!spec.sea || st.sea[t])) wet[r]++;
+          if (st.water[t] && !st.road[t] && !st.lake[t] && (!spec.sea || st.sea[t])) wet[r]++;
         }
       }
       if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
@@ -694,7 +704,7 @@ function placeSpecial(st, spec, n) {
         for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
         score = near - Math.max(0, d - reach(st.pop)) * 3 - houses;
       }
-      score += hash01(x, y, st.seed + n) * 3 - trees * 0.2;
+      score += hash01(x, y, st.seed + n) * 3 - trees * (spec.woods ? -0.6 : 0.2); // a lumber camp wants the woods
       if (score > bestScore) {
         bestScore = score;
         const rot = spec.water ? wetSide
@@ -704,7 +714,7 @@ function placeSpecial(st, spec, n) {
       }
     }
   }
-  if (!best && spec.grows && !spec.anywhere) return placeSpecial(st, { ...spec, anywhere: true }, n);
+  if (!best && (spec.grows || spec.growsIn) && !spec.anywhere) return placeSpecial(st, { ...spec, anywhere: true }, n);
   if (!best && spec.grows && !spec.loose) return placeSpecial(st, { ...spec, anywhere: true, loose: true }, n);
   if (!best) return false;
   if (spec.dock) return openDock(st, spec, best, n);
@@ -857,6 +867,43 @@ function smoothShore(st) {
   }
   for (const t of shore) { st.water[t] = 2; if (st.reserved[t] === RESERVED_BEACH) st.reserved[t] = 0; }
 }
+
+// A natural lake: an irregular blob (noise on its edge) about 2rx x 2ry tiles, turned
+// either way, out of town and clear of the river, every corridor and kept site. The
+// first spot (of 400 seeded tries) where it fits whole wins; if none, no lake.
+function makeLake(st, seed, k, rx, ry) {
+  const across = (x, y) => (st.railAxis === 'h' ? y : x), along = (x, y) => (st.railAxis === 'h' ? x : y);
+  const corridor = (x, y) => [st.railLine, st.powerLine].some((l) => Math.abs(across(x, y) - l) <= 1) ||
+    Math.abs(along(x, y) - st.hwLine - 0.5) <= 2;                     // the railway, the power line, the highway
+  for (let tr = 0; tr < 400; tr++) {
+    const turn = hash01(seed, k * 1000 + tr, 41) < 0.5, [ax, ay] = turn ? [ry, rx] : [rx, ry];
+    const cx = 4 + ax + Math.floor(hash01(seed, k * 1000 + tr, 42) * (N - 8 - 2 * ax));
+    const cy = 4 + ay + Math.floor(hash01(seed, k * 1000 + tr, 43) * (N - 8 - 2 * ay));
+    if (distC(cx, cy) < 22 + Math.max(ax, ay)) continue;               // out of the old town
+    const tiles = [], p1 = hash01(seed, k, 44) * 6.3, p2 = hash01(seed, k, 45) * 6.3;
+    let ok = true, x0 = N, x1 = 0, y0 = N, y1 = 0;
+    for (let y = Math.floor(cy - ay - 3); y <= cy + ay + 3 && ok; y++) for (let x = Math.floor(cx - ax - 3); x <= cx + ax + 3; x++) {
+      const u = (x - cx) / ax, w = (y - cy) / ay, r = Math.hypot(u, w), a = Math.atan2(w, u);
+      // Lobes and bays round the edge, and a ragged shore from noise.
+      const edge = 1 + 0.2 * Math.sin(3 * a + p1) + 0.12 * Math.sin(5 * a + p2) + (valueNoise(seed + 300 + k, x / 3, y / 3) - 0.5) * 0.35;
+      const inLake = r < edge;
+      if (r > 1.6) continue;
+      if (!inside(x, y)) { ok = false; break; }
+      const t = idx(x, y);
+      if (st.water[t] || st.reserved[t] || corridor(x, y)) { ok = false; break; } // the lake and two tiles round it
+      if (inLake) { tiles.push(t); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    }
+    const [lw, lh] = [x1 - x0 + 1, y1 - y0 + 1].sort((p, q) => q - p);
+    if (!ok || tiles.length < rx * ry * 2.4 || lw < rx * 1.75 || lh < ry * 1.8) continue; // at least 15x10 for the big lake
+    for (const t of tiles) { st.water[t] = 1; st.lake[t] = 1; st.reserved[t] = RESERVED_LAKE; st.trees[t] = 0; }
+    return true;
+  }
+  return false;
+}
+const lakeSide = (st, t) => {
+  const x = t % N, y = (t / N) | 0;
+  return [[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) => inside(x + dx, y + dy) && st.lake[idx(x + dx, y + dy)]);
+};
 
 // Beach maps: the sea is kept free (reserved), and so is the sand along it: land
 // within two tiles of the sea, or four along wide stretches of beach (whole
@@ -1289,6 +1336,27 @@ function buildHome(st, rng) {
   return false;
 }
 
+// A building the town has outgrown (a lumber camp, a sawmill) goes; small houses
+// take its tiles, built up until the town has at least as many homes as before.
+function retireKind(st, kind) {
+  const before = st.pop, homes = [];
+  for (const b of st.buildings) {
+    if (b.kind !== kind) continue;
+    st.pop -= capacity(b);
+    b.kind = 'gone';
+    for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+      const x = b.x + dx, y = b.y + dy, h = { id: 0, kind: 'house', x, y, w: 1, h: 1, floors: 1, d: distC(x, y), rot: facing(st, x, y), v: hash01(x, y, st.seed + 77) * (1 << 30) | 0, amb: 1, comm: false };
+      addBuilding(st, h);
+      homes.push(h);
+    }
+  }
+  for (let i = 0; st.pop < before && homes.length && i < 40; i++) {
+    const h = homes[i % homes.length];
+    st.pop -= capacity(h); h.floors++; st.pop += capacity(h);
+  }
+  return true;
+}
+
 // When downtown reaches a family house, it is split back into small houses (two
 // floors each, at least as many homes), which the town can then build up.
 function splitHome(st, rng) {
@@ -1458,7 +1526,7 @@ export class City {
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
 const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory', 'house2', 'lhouse']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse', 'supermarket', 'restaurant', 'bar', 'clothes', 'cardealer']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse', 'supermarket', 'restaurant', 'bar', 'clothes', 'cardealer', 'gym', 'lumbercamp', 'sawmill']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

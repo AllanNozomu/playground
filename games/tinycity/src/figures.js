@@ -103,6 +103,33 @@ export function bus(D, x, z, color, rot = 0, y = 0.012) {
   });
 }
 
+// A farm tractor: big wheels at the back, small at the front, a cab and an exhaust.
+export function tractor(D, x, z, rot, color = '#c8372d', y = 0) {
+  D.at(x, z, rot, () => {
+    for (const s of [-1, 1]) {
+      D.box(0.03, 0.09, 0.09, s * 0.055, y, -0.05, '#2b2b2b');                         // big rear wheels
+      D.box(0.02, 0.05, 0.05, s * 0.045, y, 0.07, '#2b2b2b');                          // small front ones
+    }
+    D.box(0.07, 0.05, 0.16, 0, y + 0.03, 0.02, color);                                 // body and bonnet
+    D.box(0.08, 0.08, 0.07, 0, y + 0.09, -0.05, color);                                // cab
+    D.box(0.082, 0.04, 0.072, 0, y + 0.12, -0.05, GLASS);
+    D.box(0.09, 0.01, 0.08, 0, y + 0.17, -0.05, '#2b2b2b');
+    D.box(0.012, 0.05, 0.012, 0.02, y + 0.09, 0.07, '#3a3f45');                        // exhaust
+  });
+}
+
+// A scarecrow on a pole: straw hat, a shirt with arms out.
+export function scarecrow(D, x, z, rot, n = 0, y = 0) {
+  D.at(x, z, rot, () => {
+    D.box(0.012, 0.2, 0.012, 0, y, 0, '#7a5634');
+    D.box(0.16, 0.012, 0.012, 0, y + 0.14, 0, '#7a5634');                              // cross bar
+    D.box(0.05, 0.07, 0.03, 0, y + 0.1, 0, pickN(SHIRTS, n, 4));
+    D.box(0.035, 0.035, 0.035, 0, y + 0.18, 0, '#e6cf8a');                             // sack head
+    D.box(0.07, 0.008, 0.07, 0, y + 0.2, 0, '#d9b45a');                                // hat
+    D.box(0.035, 0.02, 0.035, 0, y + 0.208, 0, '#d9b45a');
+  });
+}
+
 // A lorry: cab in front, the box (color) behind, three axles.
 export function truck(D, x, z, rot, color, y = 0) {
   const T = SIZE.truck, b = y + T.wheel * 0.7;
@@ -306,11 +333,11 @@ export function penguin(D, x, z, y = 0) {
 // cars long it is. One car fills a tile; trainCar draws one, facing +z, standing on
 // the rails at y. role: 'head' (locomotive or driving car), 'car', or 'tail'.
 export const TRAINS = [
-  { type: 'steam',    at: 0,      cars: 3, body: '#7a2a24', trim: '#d8c48a', loco: '#1f2226' },
-  { type: 'diesel',   at: 5000,   cars: 4, body: '#2f6b4a', trim: '#e8dfc6', loco: '#f2c43d' },
-  { type: 'electric', at: 30000,  cars: 5, body: '#c9ced4', trim: '#2f5fa8', loco: '#c23b2f' },
-  { type: 'fast',     at: 150000, cars: 6, body: '#f2f2ee', trim: '#d9302a', loco: '#f2f2ee' },
-  { type: 'bullet',   at: 500000, cars: 8, body: '#f4f5f6', trim: '#1f4fa8', loco: '#f4f5f6' },
+  { type: 'steam',    at: 0,      cars: 4, body: '#7a2a24', trim: '#d8c48a', loco: '#1f2226' },
+  { type: 'diesel',   at: 5000,   cars: 5, body: '#2f6b4a', trim: '#e8dfc6', loco: '#f2c43d' },
+  { type: 'electric', at: 30000,  cars: 6, body: '#c9ced4', trim: '#2f5fa8', loco: '#c23b2f' },
+  { type: 'fast',     at: 150000, cars: 8, body: '#f2f2ee', trim: '#d9302a', loco: '#f2f2ee' },
+  { type: 'bullet',   at: 500000, cars: 10, body: '#f4f5f6', trim: '#1f4fa8', loco: '#f4f5f6' },
 ];
 export const trainFor = (pop) => TRAINS.reduce((t, s) => (pop >= s.at ? s : t), TRAINS[0]);
 

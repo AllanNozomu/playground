@@ -1,6 +1,6 @@
 import { City, cityStats, isLandmark, BIOMES, N } from './growth.js';
 import { setBiome } from './models.js';
-import { CityView } from './renderer.js';
+import { CityView, MAX_ZOOM } from './renderer.js';
 import { ModelPreview } from './preview.js';
 import { TIERS, tierIndex, reach } from './tiers.js';
 
@@ -24,7 +24,7 @@ const LANDMARK_NAMES = {
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', botanicgarden: 'Botanical garden', railterminal: 'Rail terminal', ballpark: 'Ballpark', launchsite: 'Space launch site', observatory: 'Space observatory', circus: 'Circus',
-  spahotel: 'Spa hotel', athletics: 'Athletics stadium', oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
+  spahotel: 'Spa hotel', athletics: 'Athletics stadium', lumbercamp: 'Lumber camp', sawmill: 'Sawmill', oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
 };
 const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
 const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour', 21: 'Harbour' }; // by lot area
@@ -118,6 +118,7 @@ const STAT_GROUPS = [
   ['Shops and work', [
     ['Shops and markets', (st, n) => n((b) => b.kind === 'store' || b.kind === 'market' || b.kind === 'mall' || (b.kind === 'house' && b.comm))],
     ['Supermarkets', (st, n) => n((b) => b.kind === 'supermarket')],
+    ['Gyms', (st, n) => n((b) => b.kind === 'gym')],
     ['Restaurants', (st, n) => n((b) => b.kind === 'restaurant')],
     ['Bars', (st, n) => n((b) => b.kind === 'bar')],
     ['Clothes shops', (st, n) => n((b) => b.kind === 'clothes')],
@@ -143,9 +144,26 @@ const STAT_GROUPS = [
     ['Horses', (st, n, c) => c.horses],
   ]],
 ];
+// A building row with fewer than MARK_MAX buildings can be clicked to mark them on
+// the map; clicking it again, another row, or closing the panel changes or clears it.
+const MARK_MAX = 50;
+let marked = null; // label of the marked statistics row, or null
+function statList(st, f) {
+  let list = null;
+  f(st, (pred) => (list = st.buildings.filter((b) => b.kind !== 'gone' && pred(b))).length, {});
+  return list;
+}
+function markStat(label) {
+  marked = label;
+  const f = label && STAT_GROUPS.flatMap(([, rows]) => rows).find(([l]) => l === label)?.[1];
+  const list = f ? statList(city.st, f) : null;
+  if (!list?.length || list.length >= MARK_MAX) marked = null;
+  view.setMarks(marked ? list : null);
+}
 function renderStats(st) {
   const n = (f) => st.buildings.reduce((k, b) => k + (b.kind !== 'gone' && f(b) ? 1 : 0), 0), c = view.streetCounts();
   const parts = [];
+  if (marked) markStat(marked);                                         // the city changed: mark what is there now
   for (const [title, rows] of STAT_GROUPS) {
     const dl = document.createElement('dl');
     for (const [label, f] of rows) {
@@ -154,6 +172,18 @@ function renderStats(st) {
       const dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = label;
       dd.textContent = fmt(v);
+      const list = statList(st, f);
+      if (list && list.length && list.length < MARK_MAX) {               // a few: clickable, to see where they are
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stat-pick';
+        btn.textContent = label;
+        btn.title = marked === label ? 'Hide them on the map' : 'Show them on the map';
+        btn.setAttribute('aria-pressed', String(marked === label));
+        btn.addEventListener('click', () => { markStat(marked === label ? null : label); renderStats(city.st); });
+        dt.replaceChildren(btn);
+        if (marked === label) dt.classList.add('marked'), dd.classList.add('marked');
+      }
       dl.append(dt, dd);
     }
     if (!dl.children.length) continue;
@@ -227,7 +257,7 @@ $('zoomIn').addEventListener('click', () => view.zoomBy(1.25));
 const tileAt = () => [Math.floor(view.target.x + N / 2), Math.floor(view.target.z + N / 2)];
 function showView(x, y, z, d) {                     // from link parameters ?x=&y=&zoom=&dir=
   if (Number.isFinite(x) && Number.isFinite(y)) view.target.set(Math.min(N - 1, Math.max(0, x)) - N / 2 + 0.5, 0, Math.min(N - 1, Math.max(0, y)) - N / 2 + 0.5);
-  if (Number.isFinite(z)) view.zoom = Math.min(7, Math.max(0.3, z));
+  if (Number.isFinite(z)) view.zoom = Math.min(MAX_ZOOM, Math.max(0.3, z));
   const k = DIRS.indexOf(d);
   if (k > 0) { view.view = k; view.yaw = view.yawTo = Math.PI / 4 + k * Math.PI / 2; ui.compass.textContent = d; }
   view.needsRender = true;
@@ -311,6 +341,7 @@ ui.landmarksBtn.addEventListener('click', () => {
 // One side panel at a time: the statistics take the landmarks' place.
 function showStats(on) {
   $('stats').hidden = !on;
+  if (!on && marked) markStat(null);
   $('statsBtn').setAttribute('aria-pressed', String(on));
   if (on) {
     renderStats(city.st);

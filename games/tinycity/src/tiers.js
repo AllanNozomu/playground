@@ -123,7 +123,7 @@ export const SPECIALS = [
   { kind: 'watertower',    at: 500000, w: 1, h: 1, place: 'mid', spread: true },
   { kind: 'watertower',    at: 700000, w: 1, h: 1, place: 'mid', spread: true },
   { kind: 'library',       at: 600,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
-  { kind: 'market',        at: 500,    w: 2, h: 1, place: 'center', ground: 'plaza', rotatable: true },
+  { kind: 'market',        at: 500,    w: 2, h: 1, place: 'center', ground: 'plaza', rotatable: true, growsIn: true },
   { kind: 'playground',    at: 4000,   w: 1, h: 1, place: 'mid', ground: 'lawn', spread: 'rec', replaces: 'rec-none' },
   { kind: 'lighthouse',    at: 5000,   w: 1, h: 1, place: 'mid', water: true, needsRoad: false },
   { kind: 'parkinglot',    at: 5000,   w: 2, h: 1, place: 'mid', ground: 'plaza', rotatable: true },
@@ -242,3 +242,20 @@ export function capacity(b) {
   const perFloor = f <= 2 ? 4 : f <= 5 ? 8 : f <= 12 ? 14 : 26;
   return f * perFloor;
 }
+
+// Added later, at the end so the older landmarks keep their order (and so their places).
+SPECIALS.push(
+  // The market hall grows in place where it can: 2x1, then 2x2, then a 3x3 hall.
+  { kind: 'market',     at: 25000,  w: 2, h: 2, place: 'center', ground: 'plaza', growsIn: true, replaces: 'market' },
+  { kind: 'market',     at: 150000, w: 3, h: 3, place: 'center', ground: 'plaza', growsIn: true, replaces: 'market' },
+  // Timber in the early days: a lumber camp in the woods, then a sawmill; the town outgrows both.
+  { kind: 'lumbercamp', at: 40,     w: 2, h: 1, place: 'edge', rotatable: true, woods: true, not: ['desert'] },
+  { kind: 'sawmill',    at: 300,    w: 2, h: 1, place: 'edge', rotatable: true, woods: true, not: ['desert'] },
+  { kind: 'lumbercamp', at: 6000,   retire: true },
+  { kind: 'sawmill',    at: 20000,  retire: true },
+  // Gyms spread over town, 1x1 and 2x1.
+  ...[[2500, 1], [8000, 2], [18000, 1], [35000, 2], [60000, 1], [100000, 2], [180000, 1], [300000, 2]]
+    .map(([at, a]) => ({ kind: 'gym', at, ...SHOP_SIZE[a] })),
+  // Bigger playgrounds (2x1) among the homes.
+  ...[5000, 16000, 40000, 90000, 200000].map((at) => ({ kind: 'playground', at, w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true, spread: 'rec', replaces: 'rec-none' })),
+);

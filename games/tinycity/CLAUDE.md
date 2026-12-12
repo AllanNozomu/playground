@@ -1,0 +1,227 @@
+# TinyCity — notes for working on the code
+
+A seeded city that grows from a hamlet to 1,000,000 people as you drag a slider.
+Static site: three.js r170 from a CDN, no build step, no CI. Serve `games/tinycity/`
+over HTTP and open `index.html`.
+
+This file is a map: where things live, why they work as they do, and what breaks
+easily. It points into the code by **file → function name** (names survive edits;
+line numbers don't). When it and the code disagree, the code wins: fix this file.
+
+## Ground rules (from the user)
+
+- **Commit locally only, never push** unless the user asks in that conversation.
+- **Stage explicit paths** (`git add -- games/tinycity/...`): other agents work in
+  this repo at the same time.
+- **Test in headless Chrome only**, never Firefox (it files bug reports).
+- **No secrets or tokens** in the code. Don't put the user's personal details in
+  requests to outside services.
+- **Build what was asked.** Offer extras in one line instead of adding them.
+- Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Ideas the user wants later go in `TODO.md`, one checkbox item each.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `src/growth.js` | The simulation. `City.growTo(pop)` returns the state for that population. Pure, deterministic, also runs in Node. |
+| `src/tiers.js` | Numbers that drive growth: `TIERS`, `tierMaxFloors`, `coreRadius`, `reach`, `UPGRADE_CHANCE`, `capacity`, and `SPECIALS`, the list of every landmark and spread building with its population. |
+| `src/models.js` | Builds one 3D model per building (`getModel(b)`, cached by `modelKey`). About 5,000 lines: one function per kind, named after the kind. |
+| `src/figures.js` | Shared small figures drawn both in models and on the ground: people, cars, buses, animals, tractors, trains (`TRAINS`, `trainFor`). |
+| `src/renderer.js` | `CityView`: camera, zoom and pan, the ground (instanced and cached per chunk), buildings merged per 16×16 chunk, grow and shrink animations, boats, trains, giant ads. |
+| `src/main.js` | UI: slider, URL parameters, landmark list and dialog, statistics panel, share, bug report, mobile menu. |
+| `src/preview.js` | `ModelPreview`: the turntable in the landmark dialog. |
+| `src/rng.js` | `Rng` (seeded), `hash01(x, y, salt)`, `hashString`, `valueNoise`. |
+| `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
+
+URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
+(plains|desert|snow|beach), `pop`, `x`, `y` (tile), `zoom`, plus a view direction.
+Bug reports from the user come as such links. Open the same view to reproduce.
+
+## How growth works (`growth.js`)
+
+**Determinism is the core idea.** The city for (seed, biome, P) is *the first state
+in a fixed sequence of steps whose capacity reaches P*. Shrinking replays from a
+saved state (`City.snaps`, every 400 steps; `City.rewind`, every 128), so a building
+that appears at population X always disappears at X.
+
+- All randomness goes through `st.rng` (an `Rng`) or `hash01` of fixed inputs.
+  Never use `Math.random`, `Date`, or iteration order that can change.
+- `st.pop` is the sum of `capacity(b)` over buildings. **It must never go down
+  during growth.** Anything that removes homes must put at least as many back:
+  `tryUpgrade` (farm → house), `splitHome`, `retireKind`.
+- Changing anything in growth changes every city after that point. That's fine
+  for a feature, but **append new `SPECIALS` at the end** of `tiers.js`, so that
+  older landmarks keep their order and their places.
+
+**Grid.** N = 129 tiles, centre C = 64. Roads run on a lattice every S = 4 tiles,
+so blocks are 3×3 (`onLattice` tiles are kept free for future roads).
+`st.*` holds typed arrays per tile: `road`, `water`, `owner` (building id or -1),
+`ground` (G_GRASS/FIELD/PARK/PLAZA), `trees`, `crop`, `reserved`, `rail`,
+`highway`, `power`, `beach`, `sea`. Buildings: `{kind, x, y, w, h, floors, rot, v}`
+where `v` is the variant seed. `rot` 0..3 means the front faces +y, +x, -y, -x (`DIRS`).
+
+**One step** (`step`) makes **one** change, tried in this order:
+
+1. **A landmark**: the first `SPECIALS` entry whose `at` ≤ pop and isn't done.
+   If it doesn't fit, it backs off (`specialRetry`, doubling) and the step moves on.
+2. **Infrastructure**, each with a 30% chance once unlocked: rail (from 1,500),
+   power line (45,000), highway (100,000).
+3. **Rarer rebuilds**: `redevelop` (3%, tier ≥ 4), `mergeIndustry` (3%),
+   `buildMansion` (1%), `buildHome` (3%, family houses), `splitHome` (1%).
+4. **Roads and farms**: `paveRoad` (12%), `newFarm`, `growFarm`.
+5. **Upgrade or build**: with `UPGRADE_CHANCE[tier]` (0, 30%, 45%, 45%, 40%, 40%)
+   add floors to a building near the centre (`tryUpgrade`). Otherwise
+   `tryNewBuilding`: sample 20–40 free lots, score them by distance to the centre,
+   plus noise, minus fields and trees, and build a house (or a farm while small,
+   or industry in the industrial zone).
+6. **If nothing fits**: `extendRoad`, then a forced upgrade.
+
+**Size limits.** Height is capped by `tierMaxFloors(pop)`: 1, 2, 3, 6, 15, then up
+to 80 at 1M. It falls off with distance beyond `coreRadius(pop)` (5 + √pop/14,
+max 40). New lots stay within `reach(pop)` (6 + 0.13·√pop) until no other lot is
+left.
+
+### Placing landmarks: `placeSpecial`
+
+A spec (`tiers.js` → `SPECIALS`) has `kind`, `at` and `w`×`h`, plus flags:
+
+| Flag | Meaning |
+|---|---|
+| `place` | `center` (aim for distance 0), `mid` (0.8·coreRadius + 3), `edge` (reach + 3), `park` (next to the central park), `industry` (the industrial quarter), `power` (the power line). See `DIST_PREF`. |
+| `rotatable`, `faceRoad` | May turn 90°. `faceRoad`: a long side must touch a road, and the front faces it. |
+| `big` | May span road lines (see the road rules below). |
+| `ground` | `plaza`, `lawn` or `park` under it. |
+| `spread` | Common, not a landmark: placed as far as possible from others of its kind. `spread: 'rec'` (parks, fields, playgrounds) also keeps `REC_GAP` = 5 tiles from other recreation and stays out of the industrial zone. |
+| `replaces: kind` | Knocks down the old building of that kind, anywhere (`demolishFor`). |
+| `grows` | The bus station: grows in place inside a reserved 7×3 site (`st.busSite`, `pickBusSite`). |
+| `growsIn` | Grows in place if it can (the new lot must contain the old one), else anywhere (the market hall). |
+| `retire` | No building: removes every building of that kind and puts houses on their tiles (`retireKind`). |
+| `clearsCore` | May clear small houses downtown and take over the street there (the cathedral). |
+| `woods` | Prefers tiles with trees (the lumber camp). |
+| `only`, `not` | Biome filters, e.g. `only: ['beach']`. `SWAP` swaps a kind per biome (tennis → ice rink on snow). |
+| `water`, `sea`, `dock`, `rail`, `airport`, `terminal`, `offshore` | Special placers: `placeStation`, `placeAirport`, `placeTerminal`, `placeOffshore`, `openDock`. |
+
+**Scoring** (higher wins): minus the distance from the preferred ring, minus 1 per
+house it would knock down (0.5 with `replaces`, 0.15 with `clearsCore`), plus up to
+3 of seeded noise (`hash01`), minus trees. Landmarks also like to be away from other
+landmarks (`gapTo(marks)`).
+
+**What a landmark may knock down** (the inner loop of `placeSpecial`):
+
+- **Never**: water, the railway, the highway, the power line, reserved land (beach,
+  airport, bus site), bridges, or a road tile next to a bridge (`bridgeEnd`, so a
+  bridge is never left dead-ended).
+- **Roads**: only `big` specs, and only *a road line that runs through the inside*
+  of the lot (`between`), never along its edge. Because lots wider than 3 must start
+  at a block start (`x % S === 1`), a 7-wide lot covers two blocks plus the one road
+  between them. So **a 7×3 takes at most one 1×3 road piece, and a 7×7 takes a
+  cross.** Only outside downtown (`distC > coreRadius`), unless it `grows` or has
+  `clearsCore`. The streets cut off this way are tidied up by `clearStreets`.
+  Smaller lots never remove roads.
+- **Buildings**: small houses (1×1, plus family houses, `HOMES`) outside downtown;
+  farms in the suburbs; the building it `replaces`; industry for the industrial
+  quarter. Spread buildings only clear houses of 3 floors or fewer. Everything it
+  clears is rehoused: the landmark keeps the homes as `b.rehoused`, which counts in
+  `capacity`, so the population doesn't drop.
+
+### When things appear (populations from `SPECIALS`; `tiers.js` is the source of truth)
+
+**Stages** (`TIERS`): Hamlet 0 · Village 100 · Town 500 · Small city 2,000 · City 10,000 · Metropolis 50,000.
+
+**Landmarks**: a stage list means the building is replaced by a bigger one at each step.
+
+| Pop | Landmarks |
+|---|---|
+| 25–650 | well 25 · windmill 60 · church 130 · cemetery 250 (→3x3 15k →7x3 120k) · market 500 (→2x2 25k →3x3 150k) · library 600 · town hall 650 (→2x2 12k →3x3 100k) · school 650 |
+| 750–5k | fire station 750 · central park 800 (7x7) · police 1.3k · bus station 1.5k (→3x3 6k →7x3 60k) · clinic 2.2k · train station 3k (30k, 150k) · lighthouse 5k |
+| 7k–25k | mall 7k (→7x3 90k →7x7 300k) · port 9k (dock grows 70k) · circus 10k · marina 12k *(beach)* · hospital 13k · museum 15k · big park 20k · club 20k · oil rig 20k *(beach)* · airport 24k (120k, 350k) · cathedral 25k |
+| 28k–60k | stadium 28k · forest park 30k *(not desert)* · TV tower 32k · zoo 35k · theatre 40k · power plant 45k (→7x3 200k →7x7 500k) · spa hotel 45k · kart track 50k · ski resort 50k *(snow)* · Ferris wheel 55k · botanic garden 60k |
+| 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · big stadium 150k |
+| 160k–400k | lattice tower 160k · ballpark 220k · rail terminal 250k · race circuit 250k · sky spire 400k · launch site 400k · observatory 400k |
+
+**Spread buildings** (not in the landmark list): store 180 · plaza 350 ·
+playgrounds from 300 (2x1 from 5k) · water towers from 400 · restaurants 800 ·
+bars 1.2k · parks 1.4k · football 1.5k · clothes 2k · supermarkets 2.5k · gyms 2.5k ·
+baseball 3k · tennis 3.2k · car dealers 4k · car parks 5k · car plant 120k ·
+aircraft factory 300k. On beach maps, ships from 30k and cruise ships from 120k.
+In the desert, pumpjacks from 800. Lumber camp 40–6k, sawmill 300–20k (not desert).
+Neighbourhood recreation (`tiers.js`, the `kinds` loop) is added every 17% more
+people up to 100k, then every 15,000.
+
+**Random choices.** `b.v` (the building's variant seed) picks colours and options in
+`models.js` via `pick(arr, v, shift)` or `mix(v + k)`. In `renderer.js`, ground
+details use `hash01(x, y, salt)` with a salt unique to each use. Boats and beach life
+scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
+48 steps, so they appear gradually.
+
+## Models (`models.js`)
+
+- **Local frame**: the model is centred on (0, 0), `w` along x, `h` along z, and the
+  **front faces +z** (the street side for `faceRoad`). One tile is 1 unit;
+  `FLOOR_H` is one storey.
+- **Builder `B`**: `B.box(mat, w, h, d, x, y, z, color, {rot, cell, floorH})`, where
+  **y is the bottom** (unlike `Writer.put`). Also `B.cyl(rTop, rBot, h, x, y, z,
+  color, seg)`, `B.sphere`, `B.beam(x1, y1, z1, x2, y2, z2, r, color, sides)`,
+  `B.pyramid`, `B.gable`, `B.drum`. `mat` is `plain`, `wall` (windows from
+  `cell`/`floorH`) or `glass`.
+- `placed(B, ox, oz, rot, fn)` draws `fn` moved and turned. Figures from
+  `figures.js` are wrapped by `fig()`: `person(B, x, z, n, y, shirt)`, `car`,
+  `horse`, …
+- **Adding a kind**: write `function kind(B, b)` and add it to the table in
+  `getModel` (`({ farm, well, … })[b.kind]`). Add a name in `main.js` →
+  `LANDMARK_NAMES` if it's a landmark, or add it to `NOT_LANDMARK` in
+  `growth.js` if not. Add a statistics row in `STAT_GROUPS` if wanted.
+- Shared helpers: `perimeterFence` with the `FENCED` table (fences open at the
+  front gate), `meshFence`, `hedgeMaze`, `bench`, `crowd`, `carPark`,
+  `drawPath`, `shopFront`, `cafeTable`, `bowlFans`, `zooTree`.
+- People in big parks: the `VISITORS`/`SWIMMERS` tables, with `KEEP_OUT`
+  predicates for places people must not stand.
+- Ads: `adverts` (roof and wall boards on houses with ≥ 3 floors); `pixelText`
+  and `GLYPHS` draw `SITE` text (allannozomu.com.br).
+
+## Renderer (`renderer.js`)
+
+- `placeMatrix`: building centre at `(b.x + b.w/2 - HALF, 0, b.y + b.h/2 - HALF)`,
+  rotation `b.rot·π/2`. Grid x maps to world x, grid y to world z.
+- `Writer.put(x, yCentre, z, sx, sy, sz, color, rotY, rotX, rotZ)`: **y is the
+  centre** here. A box turned by `rotY = r` maps local +x to (cos r, −sin r). For a
+  sign facing world direction (dx, dz), use `rot = atan2(dx, dz)`; its right is
+  (dz, −dx).
+- **The ground is cached per chunk**: `groundDirty(st)` redraws only the chunks whose
+  inputs changed. **Anything new that depends on population must go into its key**
+  (as `boatShare` does), or it won't update.
+- The "whole" pass after the chunks redraws the riverside decks and the giant ads
+  on every sync.
+- Trains: laid out in `syncGround` (`trainAt`). One car per tile, and `flip` turns
+  the train round. `MAX_ZOOM` is exported and also used by `main.js`.
+
+## Pitfalls
+
+- `figures.js` → `hashN(v) % 3` is badly skewed for variant values. Use
+  `mix(v + k * 7919)` in `models.js` instead.
+- Floating-point ties: models are merged per chunk, so coplanar faces z-fight.
+  Offset by ≥ 0.002 (the `zfight` check finds them).
+- A landmark that never fits retries with back-off forever. If a new spec "never
+  appears", check its lot rules first (`faceRoad` without a road, `woods` in the
+  desert, a reserved site).
+- `growTo` must give the same state whether you arrive growing or shrinking.
+  Never keep state outside `st` that steps depend on.
+
+## Testing
+
+Test scripts live outside the repo, in the session scratchpad (they get wiped;
+rebuild them from earlier transcripts if needed). What they check:
+
+- **Growth (Node)**: import `src/growth.js` directly. Check that the same states
+  come back up and down (`growTo` 3k → 100k → 1M → 100k → 3k, fingerprints equal),
+  that the population never drops (12 cities, 500 → 1M ×1.3), that no road is
+  dead-ended at a bridge, that landmarks are placed in every seed, and that rail
+  and roads line up.
+- **Models (headless Chrome + puppeteer)**: build every kind × sizes × variants
+  with no errors (`all-models`) and no coplanar faces (`zfight`). Render turntable
+  shots (`model-shots`) and close-ups.
+- **Page**: serve with `python3 -m http.server 8766 --bind 127.0.0.1` from
+  `games/tinycity`, then open bug-report URLs and screenshot them. Close the
+  "Startup took" dialog first: it hides the top right. Check the mobile layout at
+  390×844.

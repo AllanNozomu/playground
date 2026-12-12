@@ -9,6 +9,7 @@ import * as F from './figures.js';
 import { SHIRTS, SKIN, HORSE_COATS } from './figures.js';
 
 const PITCH = THREE.MathUtils.degToRad(32);
+export const MAX_ZOOM = 16;      // how close you can get
 const VIEW_H = 30;            // world units visible vertically at zoom 1
 const CHUNK = 16;
 const NC = Math.ceil(N / CHUNK);
@@ -26,7 +27,7 @@ const HALF = N / 2;
 // town as cobblestones.
 const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
 const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
-// Boats on the water come with the town, a few at a time: the share of boat spots
+// Boats on the water, and umbrellas and people on the beach, come with the town, a few at a time: the share of boat spots
 // in use grows smoothly (on a log scale) from 100 to 200,000 people, in 48 small steps.
 const boatShare = (pop) => Math.round(Math.min(1, Math.max(0, Math.log(pop / 100) / Math.log(2000))) ** 1.3 * 48) / 48;
 const GRAVEL = '#b8b2a5', COBBLE = '#9c9a94', OLD_TOWN_R = 10, OLD_TOWN_PAVED = 30000; // stone streets until the city paves them
@@ -284,6 +285,49 @@ export class CityView {
     this.target.set(g.position.x, 0, g.position.z);
   }
 
+  // Marks a set of buildings (a statistics row): each glows, with an outline and a
+  // pin above it that show through other buildings. The view stays where it is.
+  // null or [] removes them.
+  setMarks(list) {
+    if (this.marks) {
+      this.scene.remove(this.marks);
+      this.marks.traverse((o) => { if (o.isLineSegments) o.geometry.dispose(); });
+      this.marks = null;
+    }
+    this.needsRender = true;
+    if (!list?.length) return;
+    this.hlMat ??= new THREE.MeshBasicMaterial({
+      color: '#ffd23f', transparent: true, opacity: 0.55, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    });
+    this.markLine ??= new THREE.LineBasicMaterial({ color: '#ff9f1c', depthTest: false, transparent: true });
+    const all = new THREE.Group();
+    for (const b of list) {
+      const model = getModel(b), g = new THREE.Group(), box = new THREE.Box3();
+      for (const k of ['plain', 'wall', 'glass']) {
+        if (!model[k]) continue;
+        model[k].computeBoundingBox();
+        box.union(model[k].boundingBox);
+        g.add(new THREE.Mesh(model[k], this.hlMat));
+      }
+      const size = box.getSize(new THREE.Vector3()).addScalar(0.1), c = box.getCenter(new THREE.Vector3());
+      const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)), this.markLine);
+      outline.position.copy(c);
+      const top = box.max.y + 0.05, pin = new THREE.BufferGeometry().setFromPoints([   // a pin to find it from afar
+        new THREE.Vector3(c.x, top, c.z), new THREE.Vector3(c.x, top + 2.5, c.z),
+        new THREE.Vector3(c.x - 0.25, top + 2.5, c.z), new THREE.Vector3(c.x + 0.25, top + 2.5, c.z),
+        new THREE.Vector3(c.x, top + 2.25, c.z), new THREE.Vector3(c.x, top + 2.75, c.z),
+      ]);
+      const pinLine = new THREE.LineSegments(pin, this.markLine);
+      outline.renderOrder = pinLine.renderOrder = 10;
+      g.add(outline, pinLine);
+      this.placeMatrix(b, g);
+      all.add(g);
+    }
+    this.scene.add(all);
+    this.marks = all;
+  }
+
   // ------------------------------------------------------------ camera & input
 
   resize() {
@@ -305,7 +349,7 @@ export class CityView {
 
   zoomBy(f) {
     this.needsRender = true;
-    this.zoom = THREE.MathUtils.clamp(this.zoom * f, 0.3, 7);
+    this.zoom = THREE.MathUtils.clamp(this.zoom * f, 0.3, MAX_ZOOM);
   }
 
   pan(dxPx, dyPx) {
@@ -556,7 +600,10 @@ export class CityView {
           if (room < 0) continue;
           const start = s0 + Math.floor(hash01(k, a, 811) * (room + 1)), fwd = hash01(k, a, 812) < 0.5;
           this.trains.n++;
-          for (let c = 0; c < T.cars; c++) trainAt.set(start + c, { role: c === 0 ? 'tail' : c === T.cars - 1 ? 'head' : 'car', flip: !fwd }); // head at the +a end, or turned round
+          for (let c = 0; c < T.cars; c++) {                                // head at the +a end going forward; turned round, at the -a end
+            const front = fwd ? c === T.cars - 1 : c === 0, back = fwd ? c === 0 : c === T.cars - 1;
+            trainAt.set(start + c, { role: front ? 'head' : back ? 'tail' : 'car', flip: !fwd });
+          }
         }
         a = b;
       }
@@ -742,6 +789,11 @@ export class CityView {
             const o = -0.33 + k * 0.22;
             crops.put(wx + (alongX ? 0 : o), 0.04, wz + (alongX ? o : 0), alongX ? 0.86 : 0.1, 0.08, alongX ? 0.1 : 0.86, cc);
           }
+          if (biome !== 'snow' && st.owner[t] < 0) {                     // now and then a scarecrow, or a tractor working the rows
+            const f = hash01(x, y, 431);
+            if (f < 0.05) F.scarecrow(drawer(props), wx + (alongX ? 0.2 : 0.11), wz + (alongX ? 0.11 : 0.2), f * 120, x + y);
+            else if (f < 0.08) F.tractor(drawer(props), wx + (alongX ? (f - 0.065) * 20 : 0.11), wz + (alongX ? 0.11 : (f - 0.065) * 20), alongX ? Math.PI / 2 : 0, ['#c8372d', '#2f7a3a', '#2f5fa8'][(x + y) % 3]);
+          }
         }
 
         const nt = st.trees[t];
@@ -768,10 +820,11 @@ export class CityView {
           }
         }
         const free = !st.water[t] && !rl && !nt;
-      if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) < 0.5) // people walking on the sand
+      const sunny = hash01(x, y, 218) < boatShare(st.pop);                // this spot on the sand is in use yet
+      if (sunny && free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) < 0.5) // people walking on the sand
         for (let k = 0; k < 1 + (hash01(x, y, 216) < 0.4); k++)
           { F.person(drawer(props), wx + (hash01(x, y, 217 + k) - 0.5) * 0.7, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7, x * 13 + y + k); tally.people++; }
-        if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
+        if (sunny && free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
           const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
           const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);
           props.put(px, 0.13, pz, 0.014, 0.26, 0.014, '#e8e8e8');                              // umbrella
@@ -790,6 +843,7 @@ export class CityView {
     }
     const whole = fresh();
     use(whole);
+    let skyTop = 5;                                                       // aircraft fly above the tallest roof
     // Giant ads for allannozomu.com.br, readable from far away: a banner down the side of
     // each of the four tallest towers, one facing each way (S, N, E, W), and a huge
     // board on the roof of the tallest.
@@ -823,15 +877,78 @@ export class CityView {
             s = e;
           }
         }));
+        skyTop = Math.max(skyTop, top + (i ? 0.5 : 2.9));
         if (i) return;
         // The tallest also carries a huge board on its roof.
         const W = 5, H = 1.9, yb = top + 0.5, out = (dz ? (z1 - z0) : (x1 - x0)) * -0.25;
         for (const s of [-1, 0, 1]) props.put(cx + rx * s * W * 0.35 + dx * out, top + 0.25, cz + rz * s * W * 0.35 + dz * out, 0.08, 0.5, 0.08, '#5d646b');
         const bx = cx + dx * out, bz = cz + dz * out;
         props.put(bx, yb + H / 2, bz, W + 0.06, H + 0.06, 0.03, '#e8e6e1', rot);
-        props.put(bx + dx * 0.02, yb + H / 2, bz + dz * 0.02, W, H, 0.012, bg, rot);
-        pixelText(SITE, W, H, (ox2, oy, pw, ph) => props.put(bx + rx * ox2 + dx * 0.03, yb + oy + ph / 2, bz + rz * ox2 + dz * 0.03, pw, ph, 0.012, fg, rot));
+        for (const f of [1, -1]) {                                                   // lettered on both faces, each reading the right way round
+          props.put(bx + f * dx * 0.02, yb + H / 2, bz + f * dz * 0.02, W, H, 0.012, bg, rot);
+          pixelText(SITE, W, H, (ox2, oy, pw, ph) => props.put(bx + f * (rx * ox2 + dx * 0.03), yb + oy + ph / 2, bz + f * (rz * ox2 + dz * 0.03), pw, ph, 0.012, fg, rot));
+        }
       });
+    }
+    // Aircraft standing still in the sky, more as the city grows: airliners and
+    // light planes, helicopters (over the hospitals first), and from 3,000 people a
+    // small plane towing a banner for allannozomu.com.br.
+    {
+      const share = Math.min(1, Math.max(0, Math.log(st.pop / 2000) / Math.log(500)));
+      const R = Math.min(HALF - 6, 8 + Math.sqrt(st.pop) * 0.1);
+      const spot = (k, salt) => [(hash01(k, salt, 601) - 0.5) * 2 * R, (hash01(k, salt, 602) - 0.5) * 2 * R, hash01(k, salt, 603) * Math.PI * 2];
+      const craft = (x, y, z, r, fn) => {                                // fn(P): P(lx, ly, lz, sx, sy, sz, color), nose along local +x
+        const c = Math.cos(r), sn = Math.sin(r);
+        fn((lx, ly, lz, sx, sy, sz, col) => props.put(x + lx * c + lz * sn, y + ly, z - lx * sn + lz * c, sx, sy, sz, col, r));
+      };
+      const plane = (x, y, z, r, big, livery) => craft(x, y, z, r, (P) => {
+        const L = big ? 2.4 : 0.9, Wd = big ? 0.28 : 0.13;
+        P(0, 0, 0, L, Wd, Wd, '#f4f5f6');                                                    // fuselage
+        P(L / 2 + 0.05, -0.01, 0, 0.12, Wd * 0.7, Wd * 0.7, livery);                          // nose
+        P(big ? 0.1 : 0.12, -Wd * 0.2, 0, big ? 0.5 : 0.2, 0.04, big ? 2.6 : 1.2, '#e3e6ea'); // wings
+        P(-L / 2 + 0.1, Wd * 0.9, 0, 0.26, Wd * 1.6, 0.04, livery);                           // tail fin
+        P(-L / 2 + 0.1, 0, 0, 0.2, 0.03, big ? 0.95 : 0.45, '#e3e6ea');                      // tailplane
+        P(0, Wd * 0.25, 0, L * 0.8, 0.02, Wd + 0.004, '#3a4a5a');                             // windows
+        if (big) for (const s of [-1, 1]) P(0.2, -Wd * 0.6, s * 0.65, 0.38, 0.15, 0.15, '#c9ced4'); // engines
+        else P(L / 2 + 0.12, 0, 0, 0.015, 0.28, 0.03, '#2b2b2b');                            // propeller
+      });
+      const LIVERIES = ['#d9302a', '#1f4fa8', '#2e8b57', '#f2c43d', '#7a3aa8'];
+      const nPlanes = Math.round(share * 6);
+      for (let k = 0; k < nPlanes; k++) {
+        const [x, z, r] = spot(k, 1);
+        plane(x, skyTop + 1.5 + hash01(k, 1, 604) * 2.5, z, r, k % 3 !== 2, LIVERIES[k % LIVERIES.length]);
+      }
+      const hospitals = B.filter((b) => b.kind === 'hospital' || b.kind === 'clinic');
+      const nHeli = Math.round(share * 4);
+      for (let k = 0; k < nHeli; k++) {
+        const h = hospitals[k];
+        const [x, z, r] = h ? [h.x + h.w / 2 - HALF + 0.4, h.y + h.h / 2 - HALF, k * 1.3] : spot(k, 2);
+        const y = h ? 2.6 + k * 0.3 : skyTop * 0.6 + hash01(k, 2, 604) * 2;
+        const col = h ? '#f2f2ee' : ['#d9302a', '#1f4fa8', '#f2c43d'][k % 3];
+        craft(x, y, z, r, (P) => {
+          P(0, 0, 0, 0.4, 0.22, 0.2, col);                                                   // cabin
+          P(0.14, 0.03, 0, 0.12, 0.13, 0.202, '#3a4a5a');                                     // windscreen
+          P(-0.4, 0.04, 0, 0.45, 0.06, 0.06, col);                                            // tail boom
+          P(-0.6, 0.1, 0, 0.09, 0.15, 0.02, col);                                             // tail fin
+          P(0, 0.16, 0, 0.04, 0.08, 0.04, '#3a3f45');                                         // mast
+          P(0, 0.21, 0, 1.3, 0.012, 0.05, '#2b2b2b');                                        // rotor blades
+          P(0, 0.21, 0, 0.05, 0.012, 1.3, '#2b2b2b');
+          for (const s of [-1, 1]) P(0, -0.16, s * 0.1, 0.45, 0.018, 0.018, '#3a3f45');      // skids
+          if (h) P(0, 0, 0.101, 0.09, 0.09, 0.004, '#d9302a');                               // a red cross
+        });
+      }
+      if (st.pop >= 3000) {                                                // the banner plane
+        const [x, z, h] = spot(0, 3), y = skyTop + 0.8, BW = 5.5, BH = 1.2, gap = 0.7;
+        const r = Math.floor(h / (Math.PI / 2)) * (Math.PI / 2);         // along a map axis: every view sees the banner at 45 degrees
+        plane(x, y, z, r, false, '#d9302a');
+        craft(x, y, z, r, (P) => {
+          const bx = -0.45 - gap - BW / 2;                                  // banner centre, trailing behind
+          P(-0.45 - gap / 2, 0, 0, gap, 0.01, 0.01, '#5d646b');             // tow line
+          P(bx, 0, 0, BW, BH, 0.01, '#f2f2ee');
+          for (const f of [1, -1]) pixelText(SITE, BW * 0.94, BH * 0.86, (ox, oy, pw, ph) =>  // both faces read the right way round
+            P(bx + f * ox, -BH * 0.43 + oy + ph / 2, f * 0.008, pw, ph, 0.004, '#d9302a'));
+        });
+      }
     }
     // Riverside houses: some have a wooden deck over the water, a few a rowing boat.
     for (const b of B) {

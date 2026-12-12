@@ -259,8 +259,10 @@ function farm(B, b) {
     B.sphere(0.09, 0.38, 0.62, 0.26, '#9aa3a8');
   } else if (extra === 2) { // greenhouse
     B.box('glass', 0.2, 0.14, 0.36, -0.32, 0, -0.26, '#e4f4ec', { cell: 0.1, floorH: 0.14 });
-    B.gable(0.2, 0.08, 0.36, -0.32, 0.14, -0.26, '#cfe8dc', Math.PI / 2);
+    B.gable(0.2, 0.08, 0.36, -0.32, 0.14, -0.26, '#cfe8dc');
   }
+  if (mix(v + 3) % 3 !== 2) F.tractor(figD(B), 0.3, 0.3, mix(v + 4) % 2 ? Math.PI / 2 : -0.5, pick(['#c8372d', '#2f7a3a', '#2f5fa8', '#e0a030'], v, 5), 0);
+  if (mix(v + 6) % 2) F.scarecrow(figD(B), -0.4, 0.4, 0.4, v, 0);
 }
 
 function block(B, b) {
@@ -611,15 +613,15 @@ function park(B, b) {
 
 function factory(B, b) {
   const v = b.v;
-  B.box('plain', 0.82, 0.42, 0.62, 0, 0, 0.06, '#a9aaa6');
-  for (let i = 0; i < 3; i++) B.gable(0.27, 0.16, 0.62, -0.27 + i * 0.27, 0.42, 0.06, '#7f8a92', Math.PI / 2);
+  B.box('plain', 0.82, 0.42, 0.56, 0, 0, 0.1, '#a9aaa6');
+  for (let i = 0; i < 3; i++) B.gable(0.27, 0.16, 0.56, -0.27 + i * 0.27, 0.42, 0.1, '#7f8a92', Math.PI / 2);
   B.box('plain', 0.6, 0.06, 0.02, 0, 0.3, 0.38, '#5c88a8');
   const cx = 0.28, cz = -0.32;
   B.cyl(0.06, 0.08, 0.5, cx, 0, cz, '#d8d2c8', 10);
   B.cyl(0.06, 0.06, 0.12, cx, 0.5, cz, '#c94a3a', 10);
   B.cyl(0.055, 0.06, 0.4, cx, 0.62, cz, '#d8d2c8', 10);
   B.cyl(0.06, 0.055, 0.1, cx, 1.02, cz, '#c94a3a', 10);
-  if ((v >>> 4) % 2) B.cyl(0.13, 0.13, 0.3, -0.3, 0, -0.34, '#c0c4c8', 12);
+  if ((v >>> 4) % 2) B.cyl(0.12, 0.12, 0.3, -0.3, 0, -0.32, '#c0c4c8', 12);
 }
 
 // Railway station on the track (3 x 1 tiles, track along x): two platforms with
@@ -873,7 +875,7 @@ function stadium(B, b) {
       B.box('plain', 2.5, h, 0.15, 0, 0, s * (0.85 + o), col);
       B.box('plain', 0.15, h, 1.55, s * (1.0 + o), 0, 0, col);
       for (let k = 0; k < 22; k++) if (mix(v + k * 3 + t * 71 + (s > 0 ? 7 : 0)) % 4) seated(B, -1.05 + k * 0.1, s * (0.85 + o), v + k * 5 + t, h);
-      for (let k = 0; k < 14; k++) if (mix(v + k * 3 + t * 71 + (s > 0 ? 9 : 2) + 500) % 4) seated(B, s * (1.0 + o), -0.65 + k * 0.1, v + k * 9 + t, h);
+      for (let k = 0; k < 14; k++) if (mix(v + k * 3 + t * 71 + (s > 0 ? 9 : 2) + 500) % 4) placed(B, s * (1.0 + o), -0.65 + k * 0.1, Math.PI / 2, () => seated(B, 0, 0, v + k * 9 + t, h));
     }
   }
   B.box('plain', 2.6, 0.05, 0.5, 0, 0.62, -1.0, roof);
@@ -890,7 +892,7 @@ function bowlFans(B, v, sc) {
     for (let i = 0; i < n; i++) {
       if (mix(v + i * 8 + k) % 4 === 0) continue;
       const a = ((i + 0.5) / n) * Math.PI * 2;
-      seated(B, Math.cos(a) * rx, Math.sin(a) * rz, v + i * 13 + k, h);
+      placed(B, Math.cos(a) * rx, Math.sin(a) * rz, Math.atan2(-Math.cos(a) * rx, -Math.sin(a) * rz), () => seated(B, 0, 0, v + i * 13 + k, h)); // facing the pitch
     }
   }
 }
@@ -1317,7 +1319,7 @@ function harbour(B, b) {
   }
   // Warehouse and harbour office at the back, trucks waiting.
   B.box('plain', 1.9, 0.42, 0.6, -0.85, 0, -1.1, '#7f8d99');
-  B.gable(1.94, 0.16, 0.64, -0.85, 0.42, -1.1, '#56636e', Math.PI / 2);
+  B.gable(1.94, 0.16, 0.64, -0.85, 0.42, -1.1, '#56636e');
   for (let k = 0; k < 4; k++) B.box('plain', 0.24, 0.26, 0.01, -1.55 + k * 0.45, 0, -0.795, '#4a5560');
   B.box('wall', 0.6, 0.55, 0.45, 1.3, 0, -1.05, '#c9c1b3', { cell: 0.15, floorH: 0.18 });
   B.box('plain', 0.64, 0.04, 0.49, 1.3, 0.55, -1.05, '#6c6a66');
@@ -1467,7 +1469,7 @@ function airportMid(B, b) {
   terminal(B, 0.4, 1.3, 3.0, 0.6, '#e4e6e8', [-0.4, 1.2], v);
   ctrlTower(B, 2.75, 0.9, 1.35);
   B.box('plain', 1.1, 0.4, 0.85, -2.65, 0, 0.45, '#b8c0c8');                       // hangar
-  B.gable(1.14, 0.22, 0.89, -2.65, 0.4, 0.45, '#8e98a2', Math.PI / 2);
+  B.gable(1.14, 0.22, 0.89, -2.65, 0.4, 0.45, '#8e98a2');
   B.box('plain', 0.02, 0.32, 0.65, -2.09, 0, 0.45, '#6f7881');
   carPark(B, 0.4, 2.15, 3.6, 0.55, v);
   B.box('plain', 5.0, 0.012, 0.22, 0.2, 0, 1.75, '#5d6168');                      // kerb road
@@ -1657,7 +1659,7 @@ function airfield(B) {
   B.cyl(0.2, 0.16, 0.18, 2.6, 1.1, 1.1, '#5f87a8', 10);
   B.cyl(0.22, 0.22, 0.04, 2.6, 1.28, 1.1, '#d8d8d8', 10);
   B.box('plain', 1.0, 0.36, 0.8, -2.6, 0, 0.9, '#b8c0c8');                       // hangar
-  B.gable(1.04, 0.2, 0.84, -2.6, 0.36, 0.9, '#8e98a2', Math.PI / 2);
+  B.gable(1.04, 0.2, 0.84, -2.6, 0.36, 0.9, '#8e98a2');
   B.box('plain', 0.02, 0.3, 0.6, -2.09, 0, 0.9, '#6f7881');
   plane(B, 0.35, 0.6, Math.PI / 2);
   smallPlane(B, -0.75, 0.6, Math.PI / 2, '#2f6db5');
@@ -1879,7 +1881,7 @@ function industry2(B, b) {
     B.box('plain', 1.9, 0.08, 0.08, 0, 0.04, 0.85, '#9aa3ab');
     pipeRack(B, 0.7, 0.6, 0.85, -0.8, 0.2);
   } else if (type === 1) {                                                        // tank farm
-    for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.42], [0.45, 0.42]]) bigTank(B, x, z, 0.4, 0.45, (v >> 5) & 1 ? '#eceae4' : '#d9dcd2');
+    for (const [x, z] of [[-0.48, -0.5], [0.48, -0.5], [-0.48, 0.5], [0.48, 0.5]]) bigTank(B, x, z, 0.36, 0.45, (v >> 5) & 1 ? '#eceae4' : '#d9dcd2');
     pipeRack(B, -0.95, 0.0, 0.95, 0.0, 0.18);
   } else if (type === 2) {                                                        // distribution warehouse
     B.box('plain', 1.8, 0.5, 1.2, 0, 0, -0.3, pick(['#a8b0b8', '#b9a99a', '#9fb0a6', '#c4c0b6'], v, 3));
@@ -1888,11 +1890,12 @@ function industry2(B, b) {
       B.box('plain', 0.2, 0.26, 0.02, -0.75 + k * 0.3, 0, 0.31, '#5d646b');
       if (k % 2 === 0) truck(B, -0.75 + k * 0.3, 0.58, 0, pick(IND_TRUCKS, v + k, 1));
     }
-    B.box('plain', 0.5, 0.06, 0.3, 0.6, 0.5, -0.5, '#8d949b');                       // roof plant
+    B.box('plain', 0.5, 0.06, 0.3, 0.6, 0.54, -0.5, '#8d949b');                      // roof plant
   } else if (type === 3) {                                                        // steel mill
     B.box('plain', 1.5, 0.6, 0.9, -0.2, 0, 0.0, '#7c6f66');
-    B.gable(1.54, 0.2, 0.94, -0.2, 0.6, 0.0, '#5a4f48', Math.PI / 2);
-    B.box('plain', 1.52, 0.1, 0.4, -0.2, 0.62, 0.0, '#c9a24a');                      // roof lantern
+    B.gable(1.54, 0.2, 0.94, -0.2, 0.6, 0.0, '#5a4f48');
+    B.box('plain', 1.1, 0.08, 0.18, -0.2, 0.78, 0.0, '#c9a24a');                      // roof lantern on the ridge
+    B.gable(1.14, 0.06, 0.24, -0.2, 0.86, 0.0, '#5a4f48');
     chimney(B, 0.75, -0.55, 2.2, 0.12);
     chimney(B, 0.75, 0.15, 1.8, 0.1);
     B.box('plain', 0.5, 0.25, 0.4, -0.5, 0, 0.7, '#8a7a70');
@@ -1901,8 +1904,8 @@ function industry2(B, b) {
       B.cyl(0.09, 0.09, h, x, 0, z, '#e2e2dc', 10);
       for (let k = 1; k < 4; k++) B.cyl(0.11, 0.11, 0.02, x, h * k / 4, z, '#8d949b', 10);
     }
-    for (const [x, z] of [[0.5, -0.45], [0.5, 0.25]]) { B.sphere(0.27, x, 0.36, z, '#eceae4'); for (const s of [-1, 1]) B.box('plain', 0.03, 0.2, 0.03, x + s * 0.15, 0, z, '#8d949b'); }
-    pipeRack(B, -0.85, 0.05, 0.85, 0.05, 0.3);
+    for (const [x, z] of [[0.5, -0.5], [0.5, 0.45]]) { B.sphere(0.25, x, 0.36, z, '#eceae4'); for (const s of [-1, 1]) B.box('plain', 0.03, 0.2, 0.03, x + s * 0.15, 0, z, '#8d949b'); }
+    pipeRack(B, -0.85, 0.05, 0.85, 0.05, 0.3);                                       // runs between the spheres
     pipeRack(B, -0.1, 0.05, -0.1, 0.8, 0.3);
     B.box('plain', 0.6, 0.3, 0.45, -0.55, 0, 0.55, '#c4c0b6');
   } else {                                                                        // cement works
@@ -1945,7 +1948,7 @@ function industry3(B, b) {
     for (const [x, z] of [[-0.35, -1.1], [-0.35, -0.5]]) B.cyl(0.18, 0.18, 1.3, x, 0, z, '#7c6f66', 12); // stoves
     B.beam(-0.9, 2.0, -0.8, 0.2, 0.3, -0.9, 0.06, '#7a7f84');                            // skip incline
     B.box('plain', 2.2, 0.75, 1.0, 0.2, 0, 0.55, '#7c6f66');
-    B.gable(2.24, 0.25, 1.04, 0.2, 0.75, 0.55, '#5a4f48', Math.PI / 2);
+    B.gable(2.24, 0.25, 1.04, 0.2, 0.75, 0.55, '#5a4f48');
     chimney(B, 1.1, -0.7, 2.8, 0.14);
     chimney(B, 1.1, -0.2, 2.3, 0.12);
   } else {                                                                        // car factory
@@ -1959,7 +1962,7 @@ function industry3(B, b) {
     B.cyl(0.55, 0.55, 0.012, -0.6, 0, 0.85, '#55595f', 24);                             // test track
     B.cyl(0.42, 0.42, 0.016, -0.6, 0, 0.85, '#79a957', 24);
     car(B, -0.12, 0.85, '#d9302a', Math.PI / 2, 0.014);
-    B.box('wall', 0.5, 0.5, 0.35, 1.1, 0, 0.1, '#c9c1b3', { cell: 0.14, floorH: 0.17 });
+    B.box('wall', 0.4, 0.5, 0.3, 0.3, 0, 0.5, '#c9c1b3', { cell: 0.14, floorH: 0.17 }); // offices, clear of the halls
   }
 }
 
@@ -1988,7 +1991,7 @@ function railterminal(B, b) {
     for (const dx of [-0.15, 0.15]) for (const z of [-3.4, -1.85]) B.box('plain', 0.05, 0.9, 0.05, -0.6 + dx, 0, z, '#e0a030');
     B.box('plain', 0.4, 0.07, 1.65, -0.6, 0.9, -2.62, '#d38f22');
     B.box('plain', 2.6, 0.55, 1.4, 2.0, 0, -2.6, '#7d8790');                       // maintenance depot
-    B.gable(2.64, 0.2, 1.44, 2.0, 0.55, -2.6, '#58626b', Math.PI / 2);
+    B.gable(2.64, 0.2, 1.44, 2.0, 0.55, -2.6, '#58626b');
     for (let k = 0; k < 3; k++) { B.box('plain', 0.01, 0.42, 0.3, 0.695, 0, -3.05 + k * 0.45, '#2b2b2b'); railSiding(B, 0.0, 0.69, -3.05 + k * 0.45); }
     B.box('plain', 0.5, 0.17, 0.18, 0.3, 0.03, -2.6, '#d9302a');                     // a locomotive out front
     B.box('plain', 3.0, 0.012, 1.4, -1.6, 0, 2.6, '#6c7077');                       // bus station
@@ -2026,7 +2029,7 @@ function railterminal(B, b) {
   B.box('plain', 0.32, 0.06, 1.0, -1.6, 0.7, -1.02, '#d38f22');                       // gantry crane
   B.box('plain', 0.16, 0.12, 0.16, -1.6, 0.58, -1.0, '#3a3f45');
   B.box('plain', 1.9, 0.45, 0.8, 2.4, 0, -1.0, '#8f9aa4');                             // warehouse
-  B.gable(1.94, 0.15, 0.84, 2.4, 0.45, -1.0, '#5f6a74', Math.PI / 2);
+  B.gable(1.94, 0.15, 0.84, 2.4, 0.45, -1.0, '#5f6a74');
   for (let k = 0; k < 4; k++) B.box('plain', 0.24, 0.26, 0.01, 1.7 + k * 0.45, 0, -0.595, '#4a5560');
   // Station hall with a clock tower, in front.
   B.box('wall', 2.2, 0.55, 0.75, 2.2, 0, 1.05, '#d9c2a0', { cell: 0.2, floorH: 0.27 });
@@ -2038,7 +2041,7 @@ function railterminal(B, b) {
   B.box('plain', 0.008, 0.1, 0.008, 1.0, 0.98, 1.31, '#222');
   // Engine shed with arched doors, a locomotive outside.
   B.box('plain', 2.4, 0.42, 0.75, -1.9, 0, 1.05, '#9b5a3c');
-  B.gable(2.44, 0.18, 0.8, -1.9, 0.42, 1.05, '#5a4f48', Math.PI / 2);
+  B.gable(2.44, 0.18, 0.8, -1.9, 0.42, 1.05, '#5a4f48');
   for (let k = 0; k < 3; k++) B.box('plain', 0.01, 0.3, 0.18, -0.695, 0, 0.82 + k * 0.23, '#2b2b2b');
   railSiding(B, -0.69, 0.1, 0.82);
   B.box('plain', 0.5, 0.18, 0.18, -0.25, 0.04, 0.82, '#2f6db5');                       // locomotive
@@ -2339,6 +2342,7 @@ function cemetery(B, b) {
 
 function playground(B, b) {
   const v = b.v;
+  if (b.w * b.h === 2) return playground2(B, b);
   B.box('plain', 0.86, 0.008, 0.42, 0, 0, -0.22, '#d79a6c');                      // soft floor under slide and swings
   B.box('plain', 0.3, 0.04, 0.3, 0.22, 0, 0.22, '#8a6a48');                       // sandbox
   B.box('plain', 0.26, 0.046, 0.26, 0.22, 0, 0.22, '#ecd9a0');
@@ -2359,6 +2363,36 @@ function playground(B, b) {
   // Seesaw.
   B.box('plain', 0.04, 0.06, 0.04, -0.25, 0, 0.26, '#555b62');
   B.beam(-0.42, 0.03, 0.26, -0.08, 0.09, 0.26, 0.016, pick(BRIGHT, v, 9));
+}
+// A 2x1 adventure playground: a climbing castle with two slides and a bridge, a
+// swing row, a sandpit with a digger, a roundabout, a zip line and benches for parents.
+function playground2(B, b) {
+  const v = b.v, c1 = pick(BRIGHT, v), c2 = pick(BRIGHT, v, 3);
+  B.box('plain', 1.1, 0.008, 0.8, -0.4, 0, -0.05, '#d79a6c');                       // soft floor
+  for (const [tx, h] of [[-0.75, 0.3], [-0.3, 0.36]]) {                               // two towers
+    for (const dx of [-0.07, 0.07]) for (const dz of [-0.07, 0.07]) B.box('plain', 0.02, h, 0.02, tx + dx, 0, -0.2 + dz, '#c99a5a');
+    B.box('plain', 0.17, 0.02, 0.17, tx, h - 0.02, -0.2, c1);
+    B.pyramid(0.12, 0.12, tx, h + 0.12, -0.2, c2);
+  }
+  B.beam(-0.66, 0.29, -0.2, -0.39, 0.34, -0.2, 0.03, '#c99a5a');                      // rope bridge
+  B.beam(-0.83, 0.29, -0.2, -0.83, 0.02, 0.2, 0.035, c2);                            // slides
+  B.beam(-0.21, 0.34, -0.2, 0.02, 0.02, 0.1, 0.035, c1);
+  B.beam(-0.3, 0, -0.45, -0.3, 0.34, -0.27, 0.012, '#c99a5a');                       // climbing net
+  for (const x of [0.2, 0.62]) B.beam(x, 0, -0.38, x, 0.32, -0.38, 0.012, '#4a6a8a'); // swings
+  B.beam(0.2, 0.32, -0.38, 0.62, 0.32, -0.38, 0.012, '#4a6a8a');
+  for (const x of [0.3, 0.41, 0.52]) { B.beam(x, 0.32, -0.38, x, 0.1, -0.38, 0.004, '#cfcfcf'); B.box('plain', 0.06, 0.012, 0.04, x, 0.09, -0.38, '#2f2f2f'); }
+  person(B, 0.41, -0.38, v + 4, 0.1);
+  B.box('plain', 0.4, 0.04, 0.3, 0.55, 0, 0.2, '#8a6a48');                            // sandpit with a digger
+  B.box('plain', 0.36, 0.046, 0.26, 0.55, 0, 0.2, '#ecd9a0');
+  B.box('plain', 0.06, 0.05, 0.05, 0.6, 0.04, 0.2, '#f2c43d');
+  B.beam(0.6, 0.08, 0.2, 0.5, 0.12, 0.2, 0.01, '#f2c43d');
+  B.cyl(0.14, 0.14, 0.03, -0.45, 0, 0.25, pick(BRIGHT, v, 6), 12);                   // roundabout
+  B.cyl(0.01, 0.01, 0.1, -0.45, 0.03, 0.25, '#dcdcdc', 6);
+  for (const x of [-0.58, -0.32]) person(B, x, 0.25, v + x * 7, 0.03);
+  B.beam(0.85, 0.3, -0.42, 0.85, 0.12, 0.35, 0.004, '#5d646b');                       // zip line
+  for (const z of [-0.42, 0.35]) B.box('plain', 0.02, z < 0 ? 0.32 : 0.14, 0.02, 0.85, 0, z, '#5d646b');
+  for (const x of [-0.1, 0.2]) bench(B, x, 0.42, Math.PI);
+  crowd(B, 4, v + 7, 0, 0.0, 1.6, 0.6, 0.008);
 }
 
 function watertower(B, b) {
@@ -2391,6 +2425,7 @@ function watertower(B, b) {
 
 function market(B, b) {
   const v = b.v;
+  if (b.w * b.h > 2) return marketHall(B, b);
   for (const x of [-0.85, -0.425, 0, 0.425, 0.85]) for (const z of [-0.33, 0.33]) {
     B.box('plain', 0.05, 0.42, 0.05, x, 0, z, '#6b4a33');                        // posts
   }
@@ -2410,10 +2445,10 @@ function market(B, b) {
 }
 
 function lighthouse(B, b) {
-  const x0 = -0.06, z0 = -0.06, n = 7, top = 0.08 + n * 0.2;                    // seven red and white bands
+  const x0 = -0.06, z0 = -0.06, n = 11, top = 0.08 + n * 0.2;                   // eleven red and white bands
   B.box('plain', 0.66, 0.08, 0.66, 0, 0, 0, '#9a948a');                         // rock base
   for (let i = 0; i < n; i++) {
-    const rb = 0.18 - i * 0.012;
+    const rb = 0.2 - i * 0.009;
     B.cyl(rb - 0.012, rb, 0.2, x0, 0.08 + i * 0.2, z0, i % 2 ? '#f4f1ea' : '#d9433a', 12);
   }
   B.cyl(0.15, 0.15, 0.03, x0, top, z0, '#3a3f45', 12);                          // gallery
@@ -2733,7 +2768,7 @@ function amusementpark(B, b) {
   }
   hedgeMaze(B, 1.8, -1.95, 6, 0.15, v);                                          // hedge maze, back right
   // Haunted house: a crooked dark mansion with a tower, glowing windows, a dead tree and graves.
-  const hx = 2.35, hz = 1.15, hw = '#4a4458', roofC = '#2b2733';
+  const hx = 2.35, hz = 1.15, hw = '#8f84a0', roofC = '#3a3344';     // pale, weathered walls so the windows show
   B.box('plain', 1.0, 0.014, 0.66, hx, 0, hz, '#6b6255');
   B.box('wall', 0.8, 0.36, 0.42, hx, 0, hz - 0.05, hw, { cell: 0.16, floorH: 0.18 });
   B.gable(0.86, 0.2, 0.48, hx, 0.36, hz - 0.05, roofC);
@@ -2813,6 +2848,37 @@ function amusementpark(B, b) {
 // a kids' splash pad, sun loungers, changing rooms and a gate in front.
 // On 7x7 tiles the 7x3 park above sits at the back, and the front gets a big
 // family pool with a pirate ship, a racer slide, a picnic lawn and a car park.
+// A sun lounger (head end raised) facing rot, now and then with a sunbather on a towel.
+function lounger(B, x, z, rot, v, k) {
+  placed(B, x, z, rot, () => {
+    B.box('plain', 0.07, 0.02, 0.12, 0, 0.015, -0.02, '#f6f1e6');                 // bed
+    B.beam(0, 0.035, 0.04, 0, 0.08, 0.075, 0.02, '#f6f1e6', 4);                   // backrest
+    for (const s of [-1, 1]) B.box('plain', 0.008, 0.015, 0.008, s * 0.03, 0, -0.07, '#9aa0a6');
+    if (mix(v + k * 31) % 3) {
+      const towel = pick(BRIGHT, v + k, 1);
+      B.box('plain', 0.06, 0.003, 0.15, 0, 0.036, -0.005, towel);
+      B.box('plain', 0.026, 0.02, 0.1, 0, 0.039, -0.02, pick(SKIN, v + k, 2));    // lying in the sun
+      B.box('plain', 0.028, 0.012, 0.04, 0, 0.059, -0.01, pick(SHIRTS, v + k, 3)); // swimsuit
+      B.box('plain', 0.024, 0.024, 0.024, 0, 0.05, 0.05, pick(SKIN, v + k, 2));
+    }
+  });
+}
+function parasol(B, x, z, c) {
+  B.cyl(0.006, 0.006, 0.22, x, 0, z, '#888', 4);
+  B.pyramid(0.14, 0.06, x, 0.22, z, c, 8);
+}
+// Lifeguard chair: a tall white seat on legs with a red-cross flag.
+function lifeguard(B, x, z, rot, v) {
+  placed(B, x, z, rot, () => {
+    for (const s of [-1, 1]) B.beam(s * 0.04, 0, -0.03, s * 0.03, 0.2, 0, 0.008, '#f2f2ee', 4);
+    B.box('plain', 0.08, 0.012, 0.06, 0, 0.2, 0, '#f2f2ee');
+    B.box('plain', 0.08, 0.06, 0.01, 0, 0.2, -0.03, '#f2f2ee');
+    seated(B, 0, 0.005, v, 0.212, '#d9302a');
+    B.cyl(0.004, 0.004, 0.14, 0.045, 0.2, -0.03, '#9aa0a6', 4);
+    B.box('plain', 0.004, 0.035, 0.05, 0.045, 0.3, -0.005, '#d9302a');
+  });
+}
+
 function waterpark(B, b) {
   if (b.h === 7 && b.w === 7 && !b.core) {
     const v = b.v, water = '#4fb6e0';
@@ -2836,6 +2902,17 @@ function waterpark(B, b) {
     B.box('plain', 1.8, 0.01, 1.0, 2.6, 0, 1.0, '#8fbf62');                          // picnic lawn
     for (const [x, z] of [[2.5, 0.7], [3.1, 1.2], [2.8, 0.6]]) { B.cyl(0.02, 0.025, 0.14, x + 0.4, 0, z, '#7a5634', 5); B.sphere(0.14, x + 0.4, 0.24, z, '#5a9a44'); }
     for (let k = 0; k < 3; k++) B.box('plain', 0.2, 0.05, 0.12, 2.5 + k * 0.3, 0.01, 1.25, '#9b6b44');
+    for (let k = 0; k < 10; k++) {                                                   // loungers round the family pool
+      lounger(B, -3.15 + k * 0.32, 0.18, 0, v, k);
+      if (k % 3 === 1) parasol(B, -3.15 + k * 0.32 + 0.16, 0.18, pick(BRIGHT, v + k, 4));
+    }
+    for (let k = 0; k < 4; k++) lounger(B, 0.08, 0.6 + k * 0.28, -Math.PI / 2, v + 50, k);
+    lifeguard(B, 0.1, 1.95, -Math.PI / 2, v);
+    B.box('plain', 0.9, 0.012, 0.55, 2.75, 0, 2.05, '#c9a77a');                        // snack bar with a terrace
+    B.box('plain', 0.5, 0.25, 0.25, 2.55, 0, 1.9, '#f2efe8');
+    for (let k = 0; k < 6; k++) B.box('plain', 0.08, 0.012, 0.25, 2.34 + k * 0.08, 0.25, 1.9, k % 2 ? '#f6f1e6' : pick(BRIGHT, v, 8));
+    for (let k = 0; k < 3; k++) cafeTable(B, 2.55 + k * 0.25, 2.2, v + k, 2, pick(BRIGHT, v + k, 5));
+    for (const x of [-3.2, -0.25, 0.6]) palmTree(B, x, 2.45, 0.42);
     B.box('plain', 4.6, 0.012, 0.7, -0.8, 0, 3.0, '#8d9198');                        // car park
     for (let k = 0; k < 18; k++) car(B, -2.9 + k * 0.24, 3.0, pick(BRIGHT, v + k, 2));
     B.box('plain', 0.7, 0.4, 0.3, 2.3, 0, 3.0, '#f2efe8');                           // entrance
@@ -2905,15 +2982,14 @@ function waterpark(B, b) {
   B.cyl(0.03, 0.03, 0.3, kx, 0.03, kz, '#e8e8e8', 6);
   B.cyl(0.16, 0.04, 0.06, kx, 0.3, kz, pick(BRIGHT, v, 9), 10);                   // mushroom fountain
   B.cyl(0.05, 0.04, 0.08, kx + 0.22, 0.03, kz - 0.1, '#f2c43d', 8);
-  // Sun loungers and umbrellas along the beach and the promenade.
+  // Sun loungers and umbrellas along the beach and the promenade, a lifeguard at the wave pool.
   for (let i = 0; i < 6; i++) {
     const x = -3.1 + i * 0.32, z = 0.62;
-    B.box('plain', 0.16, 0.03, 0.08, x, 0.02, z, '#f6f1e6', { rot: Math.PI / 2 });
-    if (i % 2 === 0) {
-      B.cyl(0.006, 0.006, 0.22, x + 0.12, 0, z, '#888', 4);
-      B.pyramid(0.14, 0.06, x + 0.12, 0.22, z, pick(BRIGHT, v + i, 4), 8);
-    }
+    lounger(B, x, z, Math.PI, v, i);
+    if (i % 2 === 0) parasol(B, x + 0.12, z, pick(BRIGHT, v + i, 4));
   }
+  for (let i = 0; i < 5; i++) lounger(B, 1.55 + i * 0.2, 1.05, Math.PI, v + 20, i); // by the splash pool
+  lifeguard(B, -1.2, 0.2, Math.PI, v + 3);
   // Changing rooms with a gate in front.
   B.box('wall', 1.2, 0.3, 0.35, -0.3, 0, 1.1, '#f6f1e6', { cell: 0.25, floorH: 0.3 });
   B.box('plain', 1.26, 0.04, 0.41, -0.3, 0.3, 1.1, pick(BRIGHT, v, 7));
@@ -3206,6 +3282,136 @@ function restaurant(B, b) {
   for (let k = 0; k < 8; k++) cafeTable(B, -0.85 + (k % 4) * 0.33, 0.32 + Math.floor(k / 4) * 0.35, v + k * 3, 2, pick(['#f6f1e6', red], v + k, 2));
   B.box('plain', 0.62, 0.012, 1.8, 0.66, 0, 0, '#5a5f66');                                    // car park
   for (let k = 0; k < 6; k++) if (mix(v + (k) * 7919) % 3) car(B, 0.66, -0.75 + k * 0.3, CAR_COLS[mix(v + (k + 9) * 7919) % CAR_COLS.length], Math.PI / 2);
+}
+
+// Gyms: a 1x1 studio with big windows and bikes inside; a 2x1 fitness centre
+// with a weights floor, an outdoor workout corner and a running lane.
+function gym(B, b) {
+  const v = b.v, wall = pick(['#2f3a4a', '#e9e6e1', '#3a3f45', '#c8cdd2'], v), brand = pick(['#e2574c', '#f2c43d', '#3aa776', '#3a78c2', '#ff4fa3'], v, 3);
+  const machines = (x0, z0, n, cols) => {
+    for (let k = 0; k < n; k++) {
+      const x = x0 + (k % cols) * 0.14, z = z0 + Math.floor(k / cols) * 0.16;
+      B.box('plain', 0.04, 0.05, 0.1, x, 0.01, z, '#2b2b2b');                         // treadmills and bikes
+      B.box('plain', 0.04, 0.06, 0.012, x, 0.01, z - 0.05, '#5d646b');
+      if (mix(v + k * 13) % 3) person(B, x, z + 0.01, v + k, 0.03, brand);
+    }
+  };
+  if (b.w * b.h === 1) {
+    B.box('plain', 1, 0.01, 1, 0, 0, 0, '#cfcbc3');
+    B.box('plain', 0.78, 0.01, 0.6, 0, 0, -0.12, '#3a3f45');                          // rubber floor
+    machines(-0.28, -0.3, 8, 4);
+    B.box('glass', 0.8, FLOOR_H * 1.4, 0.62, 0, 0.01, -0.12, '#bfe0ef', { cell: 0.2, floorH: FLOOR_H * 1.4 });
+    B.box('wall', 0.8, FLOOR_H, 0.62, 0, 0.01 + FLOOR_H * 1.4, -0.12, wall, { cell: 0.2, floorH: FLOOR_H });
+    B.box('plain', 0.84, 0.03, 0.66, 0, 0.01 + FLOOR_H * 2.4, -0.12, '#5d646b');
+    B.box('plain', 0.6, 0.08, 0.02, 0, FLOOR_H * 1.6, 0.2, brand);                      // sign
+    B.box('plain', 0.3, 0.025, 0.006, 0, FLOOR_H * 1.62, 0.212, '#f2f2ee');
+    for (const x of [-0.3, 0.3]) { B.cyl(0.03, 0.03, 0.06, x, 0, 0.36, '#8a6a48', 8); B.sphere(0.05, x, 0.09, 0.36, '#4f8f3e'); }
+    return;
+  }
+  B.box('plain', 2, 0.01, 1, 0, 0, 0, '#cfcbc3');
+  B.box('plain', 1.3, 0.01, 0.62, -0.3, 0, -0.16, '#3a3f45');
+  machines(-0.85, -0.38, 12, 6);
+  for (let k = 0; k < 4; k++) {                                                    // weight racks
+    B.box('plain', 0.12, 0.012, 0.05, 0.1 + (k % 2) * 0.2, 0.06, 0.0 + Math.floor(k / 2) * 0.1 - 0.05, '#8a8f94');
+    for (const s of [-1, 1]) B.box('plain', 0.012, 0.04, 0.04, 0.1 + (k % 2) * 0.2 + s * 0.06, 0.04, Math.floor(k / 2) * 0.1 - 0.05, '#1b1b1b');
+  }
+  B.box('glass', 1.32, FLOOR_H * 1.4, 0.64, -0.3, 0.01, -0.16, '#bfe0ef', { cell: 0.2, floorH: FLOOR_H * 1.4 });
+  B.box('wall', 1.32, FLOOR_H * 1.4, 0.64, -0.3, 0.01 + FLOOR_H * 1.4, -0.16, wall, { cell: 0.2, floorH: FLOOR_H * 1.4 });
+  B.box('plain', 1.36, 0.03, 0.68, -0.3, 0.01 + FLOOR_H * 2.8, -0.16, '#5d646b');
+  B.box('plain', 0.9, 0.12, 0.02, -0.3, FLOOR_H * 1.9, 0.17, brand);                    // big sign
+  B.box('plain', 0.5, 0.04, 0.006, -0.3, FLOOR_H * 1.94, 0.182, '#f2f2ee');
+  B.box('plain', 0.6, 0.012, 0.86, 0.68, 0, 0, '#5f9a3f');                             // outdoor workout corner
+  for (const [x, z] of [[0.55, -0.25], [0.8, -0.25]]) {                                // pull-up bars
+    for (const s of [-1, 1]) B.box('plain', 0.012, 0.22, 0.012, x + s * 0.08, 0, z, '#5d646b');
+    B.box('plain', 0.17, 0.012, 0.012, x, 0.22, z, '#5d646b');
+  }
+  person(B, 0.55, -0.22, v + 3, 0.012, brand);
+  B.box('plain', 0.5, 0.004, 0.08, 0.68, 0.012, 0.25, '#c8553d');                     // a short running lane
+  for (const x of [0.5, 0.85]) person(B, x, 0.25, v + x * 9, 0.016);
+  for (let k = 0; k < 3; k++) B.box('plain', 0.08, 0.004, 0.04, 0.55 + k * 0.12, 0.012, 0.05, pick(BRIGHT, v + k, 2)); // mats
+}
+
+// Timber in the early days: a lumber camp of log cabins with stacks of logs and
+// stumps, and a sawmill with a waterwheel shed, a log pond and planks drying.
+function lumbercamp(B, b) {
+  const v = b.v;
+  B.box('plain', 2, 0.008, 1, 0, 0, 0, '#9a8a62');                                 // trodden earth
+  const cabin = (x, z, w, d) => {
+    for (let k = 0; k < 5; k++) B.box('plain', w, 0.04, d, x, k * 0.04, z, k % 2 ? '#8a5a34' : '#7a4c2a'); // log courses
+    B.gable(w + 0.06, 0.12, d + 0.06, x, 0.2, z, '#5a4a3a');
+    B.box('plain', 0.07, 0.12, 0.01, x, 0, z + d / 2 + 0.005, '#3a2a20');
+    B.box('plain', 0.04, 0.12, 0.04, x + w / 2 - 0.06, 0.2, z - d / 4, '#6b6f75');  // stove pipe
+  };
+  cabin(-0.6, -0.15, 0.4, 0.3);
+  cabin(-0.1, -0.25, 0.3, 0.26);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++)                        // log pile
+    B.beam(0.35, 0.025 + r * 0.045, -0.3 + k * 0.05 + r * 0.025, 0.85, 0.025 + r * 0.045, -0.3 + k * 0.05 + r * 0.025, 0.022, '#9a6a3a', 6);
+  for (const [x, z] of [[0.3, 0.25], [0.55, 0.15], [0.8, 0.3], [-0.85, 0.3], [0.05, 0.3]]) B.cyl(0.035, 0.04, 0.04, x, 0, z, '#b08a5a', 7); // stumps
+  B.box('plain', 0.03, 0.08, 0.03, 0.55, 0.04, 0.15, '#7a4c2a');                   // an axe in a stump
+  B.box('plain', 0.04, 0.03, 0.01, 0.57, 0.1, 0.15, '#9aa0a6');
+  for (const x of [0.2, 0.7]) person(B, x, 0.05, v + x * 13, 0, '#c8372d');         // lumberjacks in red check
+  B.box('plain', 0.3, 0.06, 0.14, -0.55, 0, 0.3, '#6b4a33');                         // a cart
+  for (const s of [-1, 1]) B.box('plain', 0.02, 0.06, 0.06, -0.55 + s * 0.12, 0, 0.38, '#2b2b2b');
+  horse(B, -0.2, 0.32, Math.PI / 2, '#8a5a3a', false, 0);
+}
+function sawmill(B, b) {
+  const v = b.v;
+  B.box('plain', 2, 0.008, 1, 0, 0, 0, '#a09878');
+  B.box('plain', 0.8, 0.35, 0.5, -0.45, 0, -0.18, '#9b6a3c');                         // mill shed
+  B.gable(0.86, 0.18, 0.56, -0.45, 0.35, -0.18, '#5a4f48');
+  B.box('plain', 0.3, 0.28, 0.4, -0.45, 0, 0.14, '#8a5a34');                         // open saw bay
+  B.box('plain', 0.36, 0.03, 0.46, -0.45, 0.28, 0.14, '#5a4f48');
+  B.box('plain', 0.24, 0.04, 0.06, -0.45, 0.06, 0.25, '#9aa0a6');                     // the saw table
+  B.cyl(0.05, 0.05, 0.004, -0.45, 0.1, 0.25, '#d0d4d8', 12);
+  B.box('plain', 0.06, 0.4, 0.06, -0.1, 0, -0.35, '#6b6f75');                         // chimney
+  B.sphere(0.05, -0.1, 0.47, -0.35, '#e8e8e8');
+  B.box('plain', 0.5, 0.012, 0.45, 0.35, 0, -0.18, '#4f8aa8');                       // log pond
+  for (let k = 0; k < 5; k++) { const z = -0.33 + k * 0.07; B.beam(0.15, 0.02, z, 0.55, 0.02, z + (k % 2) * 0.04 - 0.02, 0.02, '#8a5a34', 6); }
+  for (let r = 0; r < 2; r++) {                                                      // planks drying, in stacks
+    B.box('plain', 0.3, 0.06 + r * 0.03, 0.1, 0.25 + r * 0.38, 0, 0.12, '#d6b07a');
+    B.box('plain', 0.3, 0.008, 0.1, 0.25 + r * 0.38, 0.06 + r * 0.03, 0.12, '#c49a62');
+  }
+  for (let k = 0; k < 3; k++) B.box('plain', 0.08, 0.04, 0.3, 0.2 + k * 0.25, 0, 0.36, '#b08a5a');
+  person(B, -0.3, 0.3, v, 0, '#3a78c2');
+  person(B, 0.8, 0.3, v + 1, 0, '#c8372d');
+  truck(B, 0.85, -0.05, 0, '#7a4c2a');
+}
+
+// The market hall grown up. 2x2: a brick hall with a glass roof lantern, stalls
+// under awnings on the square in front. 3x3: an iron-and-glass hall with a clock
+// gable, rows of stalls inside, flower stalls and a café on the square.
+function marketHall(B, b) {
+  const v = b.v, big = b.w === 3, S2 = b.w / 2;
+  B.box('plain', b.w, 0.01, b.h, 0, 0, 0, '#d9d1c2');
+  const hw = big ? 2.4 : 1.6, hd = big ? 1.8 : 1.0, hz = big ? -0.45 : -0.35, H = big ? 0.6 : 0.45;
+  B.box('wall', hw, H, hd, 0, 0, hz, big ? '#c9b49a' : '#b4553a', { cell: 0.2, floorH: H / 2 });
+  B.box('plain', hw + 0.04, 0.04, hd + 0.04, 0, H, hz, '#6b5a4a');
+  if (big) {
+    for (let k = 0; k < 3; k++) B.beam(-hw / 2, H + 0.04, hz - hd / 3 + k * hd / 3, hw / 2, H + 0.04, hz - hd / 3 + k * hd / 3, 0.22, '#b8d4e6', 10); // barrel-vaulted glass roofs
+    for (let k = -3; k <= 3; k++) B.beam(k * hw / 7, H + 0.04, hz - hd / 2, k * hw / 7, H + 0.04, hz + hd / 2, 0.012, '#3a4a5a', 4); // iron ribs
+    B.box('plain', 0.6, 0.35, 0.06, 0, H, hz + hd / 2, '#c9b49a');                   // clock gable
+    B.pyramid(0.36, 0.2, 0, H + 0.35, hz + hd / 2, '#5c6e6a', 4);
+    B.cyl(0.11, 0.11, 0.01, 0, H + 0.18, hz + hd / 2 + 0.035, '#f4f4f4', 14);
+    B.box('plain', 0.008, 0.09, 0.008, 0, H + 0.18, hz + hd / 2 + 0.042, '#222');
+  } else {
+    B.gable(hw + 0.08, 0.25, hd + 0.08, 0, H + 0.04, hz, '#5a4f48');
+    B.box('glass', hw * 0.6, 0.12, 0.3, 0, H + 0.2, hz, '#cfe2ef', { cell: 0.15 }); // roof lantern on the ridge
+    B.gable(hw * 0.62, 0.08, 0.34, 0, H + 0.32, hz, '#3a4a5a');
+  }
+  B.box('plain', 0.4, 0.3, 0.02, 0, 0, hz + hd / 2 + 0.01, '#3a2a20');               // big doors
+  B.box('plain', hw * 0.5, 0.06, 0.02, 0, H * 0.8, hz + hd / 2 + 0.012, '#f2c43d');     // MARKET sign
+  // Stalls on the square in front.
+  const n = big ? 6 : 4, row = hz + hd / 2 + (S2 - hz - hd / 2) / 2;
+  for (let k = 0; k < n; k++) {
+    const x = -S2 + 0.25 + k * ((b.w - 0.5) / (n - 1)), c = pick(BRIGHT, v + k * 5, 2);
+    B.box('plain', 0.2, 0.1, 0.12, x, 0, row, '#c9a77a');
+    B.box('plain', 0.04, 0.05, 0.04, x - 0.05, 0.1, row, k % 2 ? '#d8433a' : '#7fbf4f');
+    B.box('plain', 0.04, 0.04, 0.04, x + 0.05, 0.1, row, '#e9a23b');
+    for (const s of [-1, 1]) B.box('plain', 0.012, 0.22, 0.012, x + s * 0.11, 0, row - 0.07, '#6b4a33');
+    B.box('plain', 0.26, 0.012, 0.2, x, 0.22, row, c);
+    person(B, x, row + 0.12, v + k * 3, 0);
+  }
+  crowd(B, big ? 10 : 6, v + 9, 0, row + 0.1, b.w - 0.4, 0.15, 0.01);
 }
 
 function bar(B, b) {
@@ -3530,6 +3736,35 @@ function cruise(B, b) {
 // leopards, an alligator lake, sea lions and the aquarium, a tropical house
 // with a glass dome, a café and the entrance with a car park. Each animal is
 // in one enclosure only.
+// Trees of several kinds for the zoo grounds and enclosures.
+function zooTree(B, kind, x, z, s = 1) {
+  const trunk = '#7a5634';
+  if (kind === 'acacia') { B.cyl(0.015 * s, 0.02 * s, 0.28 * s, x, 0, z, trunk, 5); B.cyl(0.17 * s, 0.13 * s, 0.04 * s, x, 0.28 * s, z, '#6a9a3a', 10); }
+  else if (kind === 'conifer') { B.cyl(0.02 * s, 0.025 * s, 0.08 * s, x, 0, z, trunk, 5); B.pyramid(0.14 * s, 0.22 * s, x, 0.08 * s, z, '#2f6b3a', 8); B.pyramid(0.1 * s, 0.16 * s, x, 0.22 * s, z, '#3a7a42', 8); }
+  else if (kind === 'palm') {
+    B.beam(x, 0, z, x + 0.04 * s, 0.34 * s, z, 0.018 * s, '#8a6a48', 5);
+    for (let k = 0; k < 6; k++) { const a = k * 1.05; B.beam(x + 0.04 * s, 0.34 * s, z, x + 0.04 * s + Math.cos(a) * 0.16 * s, 0.28 * s, z + Math.sin(a) * 0.16 * s, 0.022 * s, '#4f9a3f', 4); }
+  } else { B.cyl(0.02 * s, 0.025 * s, 0.16 * s, x, 0, z, trunk, 5); B.sphere(0.14 * s, x, 0.26 * s, z, kind === 'dark' ? '#3f7d3a' : '#5f9a3a'); }
+}
+// A grand zoo entrance at (0, z): stone pillars, an arch sign with an elephant on top,
+// ticket booths, turnstiles and flags.
+function zooEntrance(B, z, v) {
+  for (const s of [-1, 1]) {
+    B.box('plain', 0.18, 0.72, 0.18, s * 0.5, 0, z, '#b8a07a');
+    B.pyramid(0.13, 0.14, s * 0.5, 0.72, z, '#3f7d3a', 4);
+    B.box('plain', 0.3, 0.26, 0.26, s * 0.95, 0, z + 0.05, '#f2ede2');              // ticket booths
+    B.box('plain', 0.36, 0.04, 0.32, s * 0.95, 0.26, z + 0.05, '#3f7d3a');
+    B.box('glass', 0.2, 0.08, 0.01, s * 0.95, 0.12, z + 0.185, '#cfe2ef');
+    B.cyl(0.008, 0.008, 0.7, s * 1.3, 0, z + 0.1, '#9aa3ab', 4);                    // flags
+    B.box('plain', 0.005, 0.1, 0.16, s * 1.3, 0.58, z + 0.18, pick(BRIGHT, v, s > 0 ? 3 : 5));
+  }
+  B.box('plain', 1.18, 0.18, 0.1, 0, 0.6, z, '#3f7d3a');                            // the arch sign
+  B.box('plain', 0.8, 0.06, 0.105, 0, 0.66, z, '#f2c43d');
+  elephant(B, 0, z, 0, 0.7, 0.78);                                                  // statue on top
+  for (let k = 0; k < 3; k++) B.box('plain', 0.03, 0.08, 0.12, -0.24 + k * 0.24, 0, z - 0.15, '#9aa3ab'); // turnstiles
+}
+const ZOO_FENCE = { gate: 0.82, picket: true, color: '#7a5634' };
+
 function zoo(B, b) {
   if (b.w === 7 && b.h === 7 && !b.core) {
     const v = b.v, path = '#e4d6b0', fence = '#8a6a48', water = '#4fb6e0';
@@ -3578,10 +3813,12 @@ function zoo(B, b) {
     // Café, entrance gate and car park on the street side.
     B.box('plain', 0.6, 0.25, 0.35, 0.9, 0, 1.45, '#f2ede2');
     B.box('plain', 0.7, 0.05, 0.45, 0.9, 0.25, 1.45, pick(BRIGHT, v, 2));
-    for (const s of [-1, 1]) B.box('plain', 0.12, 0.5, 0.12, s * 0.35, 0, 3.05, '#8a6a48');
-    B.box('plain', 0.9, 0.14, 0.14, 0, 0.5, 3.05, '#5a8a3a');
-    carPark(B, -2.0, 3.1, 2.4, 0.6, v);
-    carPark(B, 2.0, 3.1, 2.4, 0.6, v + 5);
+    zooEntrance(B, 2.9, v);
+    placed(B, 0, -0.26, 0, () => perimeterFence(B, 7, 6.44, ZOO_FENCE));          // round the zoo; the car parks stay outside
+    carPark(B, -2.0, 3.22, 2.4, 0.46, v);
+    carPark(B, 2.0, 3.22, 2.4, 0.46, v + 5);
+    for (const [k, x, z, sc] of [['round', -1.35, 0.65, 1], ['conifer', -3.15, -0.25, 1], ['acacia', 1.0, 0.6, 1], ['palm', 2.0, 2.65, 1],
+      ['palm', 3.15, 1.5, 1], ['conifer', -3.3, 1.35, 1.1], ['dark', 3.3, 1.3, 1], ['round', -0.4, 1.5, 0.9], ['palm', -1.4, 1.5, 0.9]]) zooTree(B, k, x, z, sc);
     crowd(B, 14, v, 0, 1.0, 6.4, 0.2, 0.004);                                        // visitors on the paths only
     crowd(B, 5, v + 3, 0, 2.0, 0.16, 1.6, 0.004);
     return;
@@ -3641,10 +3878,20 @@ function zoo(B, b) {
   }
   tree(ax, az, 1.1);
   for (const [x, z, c] of [[0.1, 0.05, '#e2574c'], [-0.08, -0.06, '#3a78c2'], [0.02, 0.12, '#f2c43d'], [-0.12, 0.1, '#3aa776']]) B.box('plain', 0.035, 0.025, 0.035, ax + x, 0.3, az + z, c);
-  // Alligator pool behind a low wall.
-  B.box('plain', 0.75, 0.06, 0.62, -0.75, 0, 0.75, '#a39a8c');
-  B.box('plain', 0.66, 0.065, 0.53, -0.75, 0, 0.75, '#4f8a7a');
-  for (const [x, z, r] of [[-0.9, 0.65, 0.3], [-0.6, 0.85, 2.6], [-0.65, 0.6, -0.4]]) alligator(B, x, z, r, 0.065);
+  if (b.core) {                                                                      // the big zoo has its alligator lake: flamingos here
+    B.box('plain', 0.75, 0.03, 0.62, -0.75, 0, 0.75, '#cdb98a');
+    B.box('plain', 0.6, 0.035, 0.46, -0.75, 0, 0.75, '#6fc3d8');
+    for (const [x, z] of [[-0.95, 0.62], [-0.8, 0.8], [-0.6, 0.66], [-0.55, 0.9], [-0.9, 0.9]]) {
+      B.box('plain', 0.004, 0.06, 0.004, x, 0.035, z, '#e58aa0');                         // leg
+      B.box('plain', 0.05, 0.025, 0.025, x, 0.095, z, '#f29ab0');                         // body
+      B.beam(x + 0.02, 0.11, z, x + 0.03, 0.16, z, 0.005, '#f29ab0', 4);                  // neck
+      B.box('plain', 0.016, 0.012, 0.012, x + 0.035, 0.16, z, '#2b2b2b');
+    }
+  } else {                                                                           // alligator pool behind a low wall
+    B.box('plain', 0.75, 0.06, 0.62, -0.75, 0, 0.75, '#a39a8c');
+    B.box('plain', 0.66, 0.065, 0.53, -0.75, 0, 0.75, '#4f8a7a');
+    for (const [x, z, r] of [[-0.9, 0.65, 0.3], [-0.6, 0.85, 2.6], [-0.65, 0.6, -0.4]]) alligator(B, x, z, r, 0.065);
+  }
   // Gate and fountain plaza in the middle.
   B.cyl(0.24, 0.26, 0.06, 0, 0, 0.55, '#bdb5a6', 16);
   B.cyl(0.2, 0.2, 0.02, 0, 0.05, 0.55, '#5aa6d6', 16);
@@ -3669,8 +3916,13 @@ function zoo(B, b) {
   B.beam(2.6, 0.42, 0.75, 2.9, 0.38, 0.7, 0.008, '#6b4a33');                          // rope
   for (const [x, y, z] of [[2.6, 0.45, 0.75], [2.72, 0.07, 0.88], [2.9, 0.4, 0.7], [2.85, 0.07, 0.6], [2.55, 0.07, 0.62]]) monkey(B, x, z, y);
   tree(2.95, 0.9, 0.9);
-  // Trees along the promenade.
-  for (const x of [-3.3, -2.0, -1.2, 1.9, 3.35]) tree(x, 1.3, 0.9);
+  // Trees along the promenade, and inside the enclosures.
+  for (const [k, x] of [['round', -3.3], ['conifer', -2.0], ['palm', -1.2], ['dark', 1.9], ['conifer', 3.35]]) zooTree(B, k, x, 1.3, 0.9);
+  for (const [k, x, z] of [['round', -2.05, -1.25], ['dark', -3.3, -0.4], ['acacia', 1.45, -0.42], ['conifer', 0.3, -1.3]]) zooTree(B, k, x, z, 0.9);
+  if (!b.core) {
+    elephant(B, 0, 1.38, 0, 0.5, 0.5);                                              // statue on the gate
+    perimeterFence(B, 7, 3, { ...ZOO_FENCE, gate: 0.5 });
+  }
   crowd(B, 12, v + 1, 0, 0, 6.6, 0.2, 0.012);                                       // visitors on the promenade
   crowd(B, 3, v + 2, 0, 1.0, 0.18, 0.6, 0.012);
 }
@@ -3821,9 +4073,9 @@ function baseball(B, b) {
   for (const s of [-1, 1]) {
     B.box('plain', 0.3, 0.06, 0.1, s * 0.45, 0, hz + 0.05, '#7a8590');               // dugouts
     B.box('plain', 0.32, 0.015, 0.12, s * 0.45, 0.06, hz + 0.05, pick(BRIGHT, v, 3));
-    for (let k = 0; k < 3; k++) {
-      B.box('plain', 0.3, 0.03 + k * 0.03, 0.05, s * 0.68, 0, hz + 0.18 - k * 0.05, '#bfc4ca'); // bleachers, with fans
-      for (let j = 0; j < 3; j++) if (mix(v + k * 3 + j + (s > 0 ? 40 : 0)) % 3) seated(B, s * 0.68 - 0.1 + j * 0.1, hz + 0.18 - k * 0.05, v + k * 7 + j, 0.03 + k * 0.03);
+    for (let k = 0; k < 3; k++) {                                                   // bleachers rising away from the diamond, with fans
+      B.box('plain', 0.3, 0.03 + k * 0.03, 0.05, s * 0.68, 0, hz + 0.08 + k * 0.05, '#bfc4ca');
+      for (let j = 0; j < 3; j++) if (mix(v + k * 3 + j + (s > 0 ? 40 : 0)) % 3) seated(B, s * 0.68 - 0.1 + j * 0.1, hz + 0.08 + k * 0.05, v + k * 7 + j, 0.03 + k * 0.03);
     }
   }
   const team = pick(BRIGHT, v, 5);
@@ -4932,24 +5184,27 @@ const FENCED = {
   launchsite: { gate: 0.6, booth: true }, observatory: { gate: 0.6, booth: true },
   circuit: { gate: 0.8 }, karttrack: { gate: 0.6 },
   waterpark: { gate: 1.0, picket: true }, racecourse: { gate: 0.8, picket: true },
+  railterminal: { gate: 1.2, rail: 0.7, depth: 3 },                               // the station core only; gaps where the line runs through
 };
 function perimeterFence(B, w, d, o) {
-  const H = o.picket ? 0.1 : 0.13, ix = w / 2 - 0.04, iz = d / 2 - 0.04, gate = o.gate;
+  const H = o.picket ? 0.1 : 0.13, ix = w / 2 - 0.04, iz = d / 2 - 0.04, gate = o.gate, wood = o.color || '#f6f1e6';
   const run = (x1, z1, x2, z2) => {
     const len = Math.hypot(x2 - x1, z2 - z1), along = Math.abs(x2 - x1) > Math.abs(z2 - z1);
     if (len < 0.05) return;
-    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, bar = (y) => B.box('plain', along ? len : 0.01, 0.01, along ? 0.01 : len, mx, y, mz, o.picket ? '#f6f1e6' : '#5d646b');
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, bar = (y) => B.box('plain', along ? len : 0.01, 0.01, along ? 0.01 : len, mx, y, mz, o.picket ? wood : '#5d646b');
     if (o.picket) { bar(0.03); bar(0.075); }
     else { B.box('glass', along ? len : 0.006, H, along ? 0.006 : len, mx, 0, mz, '#8f99a3', { cell: 0.05, floorH: H }); bar(H); }
     const step = o.picket ? 0.1 : 0.5;
     for (let k = 0, n = Math.max(1, Math.round(len / step)); k <= n; k++) {
       const t = k / n;
-      B.box('plain', o.picket ? 0.014 : 0.014, H + (o.picket ? 0 : 0.02), 0.014, x1 + (x2 - x1) * t, 0, z1 + (z2 - z1) * t, o.picket ? '#f6f1e6' : '#5d646b');
+      B.box('plain', 0.014, H + (o.picket ? 0 : 0.02), 0.014, x1 + (x2 - x1) * t, 0, z1 + (z2 - z1) * t, o.picket ? wood : '#5d646b');
     }
   };
   run(-ix, -iz, ix, -iz);
-  run(-ix, -iz, -ix, iz);
-  run(ix, -iz, ix, iz);
+  for (const sx of [-ix, ix]) {
+    if (o.rail) { run(sx, -iz, sx, -o.rail / 2); run(sx, o.rail / 2, sx, iz); } // open where the railway enters
+    else run(sx, -iz, sx, iz);
+  }
   run(-ix, iz, -gate / 2, iz);
   run(gate / 2, iz, ix, iz);
   if (!o.booth) return;
@@ -5035,13 +5290,13 @@ export function getModel(b) {
       stadium, ballpark, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise, supermarket, spahotel, athletics, restaurant, bar, clothes, cardealer,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise, supermarket, spahotel, athletics, restaurant, bar, clothes, cardealer, gym, lumbercamp, sawmill,
     })[b.kind]?.(B, vb);
   }
   if ((b.kind === 'house' && b.floors >= 3) || b.kind === 'big') adverts(B, vb.v, b.kind === 'big' ? 8 : b.floors);
   if (FENCED[b.kind]) {
     const depth = b.kind === 'airport' ? (b.w === 7 ? b.h : b.w) : Math.min(b.w, b.h);
-    perimeterFence(B, b.kind === 'airport' ? 7 : Math.max(b.w, b.h), depth, FENCED[b.kind]);
+    perimeterFence(B, b.kind === 'airport' ? 7 : Math.max(b.w, b.h), FENCED[b.kind].depth || depth, FENCED[b.kind]);
   }
   const nv = VISITORS[b.kind], ns = SWIMMERS[b.kind];
   if (nv || ns) {                                      // people on open floor only, swimmers in the water
