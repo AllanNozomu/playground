@@ -1178,7 +1178,7 @@ export class CityView {
     // slip road from it to each carriageway, joining where the highway is back down.
     const J = st.hwJunction;
     if (J >= 0 && built(J - 6) && built(J + 6)) {
-      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 2.1, RW = 0.34;   // the ring reaches the lots beside the carriageways
+      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 2.5, RW = 0.34;   // the ring reaches the lots beside the carriageways and meets the cross street
       const strip = (al1, ac1, al2, ac2, w, y, col) => {                          // a flat strip between two points
         const [x1, z1] = wpos(c0 + al1, ac1), [x2, z2] = wpos(c0 + al2, ac2), dx = x2 - x1, dz = z2 - z1;
         props.put((x1 + x2) / 2, y, (z1 + z2) / 2, Math.hypot(dx, dz) + 0.02, 0.03, w, col, Math.atan2(-dz, dx));
@@ -1194,14 +1194,15 @@ export class CityView {
         props.put(cx, 0.025, cz + v, w, 0.03, 2 * ir / 18 + 0.002, '#7fae4f');
       }
       for (const sa of [-1, 1]) for (const sc of [-1, 1]) {
-        strip(sa * 1.2, sc * 2.4, sa * 4.6, sc * 2.4, RW, 0.02, '#3f434a');        // slip road, on the lots beside
-        strip(sa * 4.6, sc * 2.4, sa * 5.9, sc * 1.45, RW, 0.021, '#3f434a');      // merging onto the carriageway
+        const SL = 2.2, a0 = Math.sqrt(R * R - SL * SL) - 0.12;                     // the slip road leaves the ring here
+        strip(sa * a0, sc * SL, sa * 4.6, sc * SL, RW, 0.02, '#3f434a');           // slip road, on the lots beside
+        strip(sa * 4.6, sc * SL, sa * 5.9, sc * 1.45, RW, 0.021, '#3f434a');       // merging onto the carriageway
         const [px, pz] = wpos(c0 + sa * 2.9, sc * 2.85);                           // exit sign by the slip road
         props.put(px, 0.15, pz, 0.025, 0.3, 0.025, '#6b737b');
         props.put(px, 0.3, pz, alongZ ? 0.3 : 0.015, 0.14, alongZ ? 0.015 : 0.3, '#2f6db5');
         props.put(px, 0.31, pz, alongZ ? 0.2 : 0.02, 0.025, alongZ ? 0.02 : 0.2, '#f2f2ee');
         const n = (J * 7 + sa * 3 + sc) >>> 0;                                      // a car on its way
-        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3, sc * 2.4), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
+        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3.2, sc * SL), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
       }
       for (const sa of [-1, 1]) if (built(J + sa * 8) && built(J + sa * 8 + 1)) gantry(J + sa * 8, true);
     }
