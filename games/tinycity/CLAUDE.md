@@ -26,7 +26,8 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 - **One version per push.** When the user asks to push or to prepare a version:
   `node tools/test.mjs heavy`; bump `src/version.js`; turn "Unreleased" in
   `CHANGELOG.md` into the new version (player terms, from
-  `git log tinycity-vN..HEAD -- games/tinycity`); `node tools/catalog.mjs`;
+  `git log tinycity-vN..HEAD -- games/tinycity`); `node tools/previews.mjs` then
+  `node tools/catalog.mjs`;
   commit "tinycity: vN+1"; tag `tinycity-vN+1`. Push only when asked
   (`git push origin main --tags`). Between versions, add notable changes to
   "Unreleased".
@@ -45,7 +46,7 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `src/rng.js` | `Rng` (seeded), `hash01(x, y, salt)`, `hashString`, `valueNoise`. |
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
-| `CATALOG.md` | Generated (`node tools/catalog.mjs`): every kind, when it appears, sizes, stages, counts at 10k/100k/1M, spacing. Read it instead of `tiers.js` for "what's where". |
+| `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing. Read it instead of `tiers.js` for "what's where". |
 | `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
 
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
@@ -217,7 +218,8 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    in `SPECIALS`; `OVERHANG_OK` only if it reaches past its lot on purpose.
 6. **Check**: `node tools/test.mjs` (builds it, z-fighting, growth if `tiers.js`
    changed); `node tools/shot.mjs --model=kind:w:h:0`; then a city link at its
-   population; `node tools/catalog.mjs` to refresh the catalogue.
+   population; `node tools/previews.mjs` and `node tools/catalog.mjs` to refresh
+   the catalogue and its pictures.
 
 ## Renderer (`renderer.js`)
 

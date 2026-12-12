@@ -9,14 +9,9 @@
 // Serves games/tinycity itself on a free port; only the link's query (?seed=…) is used,
 // so links from any host work. Writes PNGs to tools/out/, and with more than one
 // picture also tools/out/sheet.png, a single contact sheet to look at.
-import http from 'node:http';
-import { readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { readFileSync, mkdirSync } from 'node:fs';
 import { ROOT } from './lib/kinds.mjs';
-
-// puppeteer's Chrome lives in tools/.cache (see .puppeteerrc.cjs), whatever the working folder.
-process.env.PUPPETEER_CACHE_DIR ||= ROOT + 'tools/.cache';
-const { default: puppeteer } = await import('puppeteer');
+import { serve, browser as launch } from './lib/serve.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -28,19 +23,8 @@ if (!link && !models.length) { console.log('usage: node tools/shot.mjs <link> [N
 const OUT = ROOT + 'tools/out';
 mkdirSync(OUT, { recursive: true });
 
-// ---- static server for games/tinycity
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' };
-const server = http.createServer((req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  let file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
-  if (!file.startsWith(ROOT) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
-  res.end(readFileSync(file));
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${server.address().port}`;
-
-const browser = await puppeteer.launch({ headless: true, protocolTimeout: 600000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const server = await serve(), base = server.base;
+const browser = await launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await page.setViewport({ width: vw, height: vh });

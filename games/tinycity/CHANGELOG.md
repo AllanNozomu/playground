@@ -11,7 +11,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 **For developers**
 - `CATALOG.md`: every kind, when it appears, sizes, counts and spacing, generated
-  by `node tools/catalog.mjs`. A recipe for adding a model in `CLAUDE.md`.
+  by `node tools/catalog.mjs`, with a picture of every model (`node tools/previews.mjs`,
+  about 3 s; only changed models are redrawn). A recipe for adding a model in `CLAUDE.md`.
 
 ## v5 — 2026-12-12
 
