@@ -1,7 +1,7 @@
-// models.html: every model kind, reusable part and road type, with search, the
+// models.html: every model kind and reusable part, with search, the
 // catalogue's facts (previews/catalog.json, written by tools/catalog.mjs) and a 3D
 // view that turns on its own and can be orbited and zoomed.
-// Link to one: models.html?kind=zoo, ?part=kiosk or ?road=dirt.
+// Link to one: models.html?kind=zoo or ?part=kiosk.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -9,14 +9,13 @@ import * as M from './models.js';
 import * as F from './figures.js';
 
 const $ = (id) => document.getElementById(id);
-const CATS = [['all', 'All'], ['landmark', 'Landmarks'], ['spread', 'Spread'], ['grown', 'Grown'], ['part', 'Parts'], ['road', 'Roads']];
-const CAT_NAME = { landmark: 'Landmark', spread: 'Spread building', grown: 'Grown building', part: 'Reusable part', road: 'Road or bridge' };
+const CATS = [['all', 'All'], ['landmark', 'Landmarks'], ['spread', 'Spread'], ['grown', 'Grown'], ['part', 'Parts']];
+const CAT_NAME = { landmark: 'Landmark', spread: 'Spread building', grown: 'Grown building', part: 'Reusable part' };
 const CAT_HELP = {
   landmark: 'A one-off building the city gets at a set population, listed in the landmark panel.',
   spread: 'A common building added many times as the city grows, kept apart from others of its kind.',
   grown: 'Built by the simulation itself, not from the population list.',
   part: 'Not a building: a piece many models draw inside their lots.',
-  road: 'Drawn as part of the ground, not as a model: a picture from a grown city.',
 };
 
 // ---- data: one entry per item, with the text the search looks through
@@ -24,13 +23,12 @@ const data = await (await fetch('previews/catalog.json')).json();
 const items = [
   ...data.kinds.map((k) => ({ id: 'kind:' + k.kind, cat: k.category, title: k.name, sub: k.kind, pic: `previews/${k.kind}.jpg`, k })),
   ...data.parts.map((p) => ({ id: 'part:' + p.name, cat: 'part', title: p.name, sub: p.group, pic: `previews/parts/${p.name}.jpg`, p })),
-  ...data.roads.map((r) => ({ id: 'road:' + r.name, cat: 'road', title: r.label, sub: 'road', pic: `previews/roads/${r.name}.jpg`, r })),
 ];
 // The parts each kind draws, so a search for "kiosk" also finds the parks.
 const partsOf = new Map();
 for (const p of data.parts) for (const k of p.users) (partsOf.get(k) || partsOf.set(k, []).get(k)).push(p.name);
 for (const it of items) {
-  const x = it.k || it.p || it.r;
+  const x = it.k || it.p;
   it.text = [it.title, it.sub, CAT_NAME[it.cat], ...Object.values(x).flat().map(String), ...(it.k ? partsOf.get(it.k.kind) || [] : [])].join(' ').toLowerCase();
 }
 
@@ -150,10 +148,6 @@ renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, came
 const opt = { size: 0, v: 0, floors: 1, biome: 'plains' };
 function draw(keepView) {
   const it = current;
-  $('roadPic').hidden = it.cat !== 'road';
-  canvas.hidden = it.cat === 'road';
-  $('hint').hidden = it.cat === 'road';
-  if (it.cat === 'road') { clearModel(); $('roadPic').src = it.pic; $('roadPic').alt = it.title; return; }
   M.setBiome(opt.biome);
   if (it.p) {
     const B = new M.Builder();
@@ -170,7 +164,6 @@ function draw(keepView) {
 }
 function controlsFor(it) {
   const isKind = !!it.k;
-  $('controls').hidden = it.cat === 'road';
   $('sizeBox').hidden = !isKind || it.k.sizes.length < 2;
   $('variantBox').hidden = !isKind;
   $('floorsBox').hidden = !isKind || (it.k.kind !== 'house' && it.k.kind !== 'big');
@@ -231,9 +224,6 @@ function renderInfo(it) {
     fact(dl, 'Street life', p.street ? 'also drawn on roads, pavements or fields' : undefined);
     const code = Object.assign(document.createElement('code'), { textContent: p.draw });
     fact(dl, 'Sample call (drawn here)', code);
-  } else {
-    fact(dl, 'What it is', it.r.note);
-    fact(dl, 'Pictured at', `${it.r.pop.toLocaleString('en')} inhabitants`);
   }
   info.replaceChildren(h, badge, help, dl);
 }
@@ -267,7 +257,7 @@ $('reset').addEventListener('click', () => resetView());
 
 // ---- start: the item in the URL, else the first landmark
 const q = new URLSearchParams(location.search);
-const want = q.get('kind') ? 'kind:' + q.get('kind') : q.get('part') ? 'part:' + q.get('part') : q.get('road') ? 'road:' + q.get('road') : null;
+const want = q.get('kind') ? 'kind:' + q.get('kind') : q.get('part') ? 'part:' + q.get('part') : null;
 if (q.get('q')) $('q').value = q.get('q');
 fit();
 select(items.find((i) => i.id === want) || items[0], true);

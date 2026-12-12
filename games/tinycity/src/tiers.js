@@ -265,4 +265,11 @@ SPECIALS.push(
   { kind: 'postoffice',  at: 900,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
   { kind: 'firestation', at: 60000,  w: 2, h: 2, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'police',      at: 80000,  w: 2, h: 2, place: 'mid', rotatable: true, faceRoad: true },
+  // Gas stations (1x1 and 2x1 with a car wash), kombini and drugstores, spread over town.
+  ...[[1500, 1], [6000, 2], [14000, 1], [30000, 2], [60000, 1], [110000, 2], [220000, 1]]
+    .map(([at, a]) => ({ kind: 'gasstation', at, ...SHOP_SIZE[a] })),
+  ...[3500, 9000, 18000, 35000, 65000, 100000, 160000, 260000]
+    .map((at) => ({ kind: 'kombini', at, ...SHOP_SIZE[1] })),
+  ...[2800, 11000, 28000, 55000, 95000, 180000]
+    .map((at) => ({ kind: 'drugstore', at, ...SHOP_SIZE[1] })),
 );

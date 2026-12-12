@@ -7,14 +7,19 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 ## Unreleased (becomes v7 at the next push)
 
 **New**
-- `models.html`: every building, shared part and road type, with search, when and
+- `models.html`: every building and shared part, with search, when and
   where each appears, and a 3D view that turns by itself; drag to orbit, scroll or
   pinch to zoom, and try other sizes, variants and terrains.
+- Gas stations (1x1, and 2x1 with a car wash) from 1,500 inhabitants, kombini
+  (convenience stores) from 3,500 and drugstores from 2,800, spread over town.
 - Kiosks, outdoor gyms and trash cans: on the beach, in parks (gyms too), at the
   amusement park, water park and zoo, around stadiums and the ballpark, on plazas,
   and a trash can at every bus stop.
 
 **Changed**
+- Town statistics count fire stations, police stations, schools, universities,
+  libraries and museums on rows of their own, and add gas stations, kombini and
+  drugstores.
 - Twice as many helicopters, each with a job: air ambulances over hospitals, police
   helicopters over police stations, news and sightseeing ones. They now fly just
   above the nearest roofs, so downtown towers no longer hide them.

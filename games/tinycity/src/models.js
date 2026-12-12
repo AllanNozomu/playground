@@ -1257,6 +1257,79 @@ function postoffice(B, b) {
 // The one car model: a body and a cabin, 0.24 long (along z, or along x with
 // rot = PI / 2) and 0.13 wide, standing on y.
 
+// Gas station: a canopy over pump islands with cars filling up, a shop behind and a
+// price pylon at the street. 1x1 (two islands) or 2x1 (three islands, a car wash).
+function gasstation(B, b) {
+  const v = b.v, brand = pick(['#e2574c', '#2e8b57', '#f2c43d', '#3a78c2'], v), W = b.w;
+  B.box('plain', W, 0.01, 1, 0, 0, 0, '#8f9296');                                    // forecourt
+  const cx = W === 1 ? 0 : -0.35, cw = W === 1 ? 0.8 : 1.15, islands = W === 1 ? [-0.2, 0.2] : [-0.8, -0.35, 0.1];
+  for (const x of islands) {
+    B.box('plain', 0.08, 0.03, 0.3, x, 0.01, 0.12, '#d6d2c8');                       // island
+    for (const z of [0.04, 0.2]) {
+      B.box('plain', 0.05, 0.1, 0.035, x, 0.04, z, '#f4f4f4');                       // pump
+      B.box('plain', 0.052, 0.025, 0.037, x, 0.1, z, brand);
+    }
+  }
+  islands.slice(0, -1).forEach((x, k) => car(B, x + (islands[1] - islands[0]) / 2, 0.12, pick(['#e2574c', '#3a78c2', '#f4f4f4', '#2b2b2b', '#8a8f94'], v, 3 + k * 2)));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box('plain', 0.03, 0.31, 0.03, cx + sx * (cw / 2 - 0.08), 0.01, 0.12 + sz * 0.17, '#d9dcdf'); // canopy posts
+  B.box('plain', cw, 0.05, 0.5, cx, 0.32, 0.12, '#f4f4f4');                          // canopy
+  B.box('plain', cw + 0.01, 0.025, 0.51, cx, 0.335, 0.12, brand);
+  const sx = W === 1 ? 0 : 0.6, sw = W === 1 ? 0.7 : 0.7;
+  B.box('wall', sw, 0.24, 0.26, sx, 0.01, -0.33, '#ece8e0', { cell: 0.18, floorH: 0.24 }); // shop
+  B.box('plain', sw + 0.02, 0.03, 0.28, sx, 0.25, -0.33, brand);
+  B.box('glass', sw * 0.6, 0.16, 0.012, sx, 0.01, -0.194, '#bcd6ea', { cell: 0.12, floorH: 0.16 });
+  if (W === 2) {                                                                     // car wash: an arch with brushes
+    B.box('plain', 0.03, 0.26, 0.5, 0.33, 0.01, 0.2, '#5d646b');
+    B.box('plain', 0.03, 0.26, 0.5, 0.87, 0.01, 0.2, '#5d646b');
+    B.box('plain', 0.57, 0.04, 0.5, 0.6, 0.27, 0.2, brand);
+    for (const x of [0.45, 0.75]) B.cyl(0.04, 0.04, 0.2, x, 0.02, 0.2, '#3a78c2', 8);
+  }
+  const px = W / 2 - 0.08;                                                           // price pylon
+  B.box('plain', 0.03, 0.42, 0.03, px, 0.01, 0.44, '#8a8f94');
+  B.box('plain', 0.14, 0.2, 0.03, px, 0.3, 0.44, brand);
+  for (let k = 0; k < 3; k++) B.box('plain', 0.1, 0.03, 0.006, px, 0.33 + k * 0.05, 0.458, '#1d1f22');
+  person(B, sx - 0.25, -0.12, v + 3, 0.01);
+}
+
+// Kombini (convenience store) on one tile: a glass front under a coloured band and
+// sign, posters, a trash can by the door, two parking spaces and a customer.
+function kombini(B, b) {
+  const v = b.v, band = pick(['#2e9bd6', '#3aa776', '#7a5bd1', '#e2574c'], v), H = FLOOR_H * 1.1;
+  B.box('plain', 1, 0.01, 1, 0, 0, 0, '#c9c4ba');
+  B.box('wall', 0.82, H, 0.52, 0, 0.01, -0.18, '#f2f2ee', { cell: 0.2, floorH: H });
+  B.box('glass', 0.7, H * 0.72, 0.012, 0, 0.01, 0.086, '#cfe6f2', { cell: 0.14, floorH: H * 0.72 });
+  B.box('plain', 0.83, 0.05, 0.53, 0, H * 0.78, -0.18, band);                        // coloured band
+  B.box('plain', 0.84, 0.03, 0.54, 0, H + 0.01, -0.18, '#d9dcdf');                    // roof edge
+  B.box('plain', 0.36, 0.05, 0.012, 0, H * 0.86, 0.098, '#f4f4f4');                  // sign
+  B.box('plain', 0.22, 0.02, 0.006, 0, H * 0.875, 0.106, band);
+  for (const x of [-0.26, 0.26]) B.box('plain', 0.1, 0.12, 0.004, x, 0.06, 0.095, pick(['#f2c43d', '#e2574c', '#3a78c2'], v, x > 0 ? 5 : 7)); // posters
+  for (const x of [-0.3, 0.3]) B.box('plain', 0.012, 0.004, 0.3, x, 0.01, 0.3, '#f2f2ee'); // parking lines
+  car(B, -0.15, 0.3, pick(['#f4f4f4', '#2b2b2b', '#e2574c', '#3a78c2'], v, 9));
+  trashCan(B, 0.36, 0.14, v, 0.01);
+  person(B, 0.2, 0.22, v + 5, 0.01);
+}
+
+// Drugstore on one tile: two storeys, a glass shop front under an awning, a green
+// cross on a sign that sticks out, potted plants and a bench.
+function drugstore(B, b) {
+  const v = b.v, wall = pick(['#f2f2ee', '#e8efe9', '#f1e6d6'], v), green = '#2e9a5a';
+  B.box('plain', 1, 0.01, 1, 0, 0, 0, '#d6d2c8');
+  B.box('glass', 0.76, FLOOR_H, 0.56, 0, 0.01, -0.14, '#d6ecf5', { cell: 0.19, floorH: FLOOR_H });
+  B.box('wall', 0.76, FLOOR_H, 0.56, 0, 0.01 + FLOOR_H, -0.14, wall, { cell: 0.19, floorH: FLOOR_H });
+  B.box('plain', 0.8, 0.03, 0.6, 0, 0.01 + FLOOR_H * 2, -0.14, '#8a8f94');
+  B.box('plain', 0.78, 0.012, 0.14, 0, FLOOR_H - 0.01, 0.2, green);                  // awning
+  B.box('plain', 0.5, 0.06, 0.012, 0, FLOOR_H + 0.04, 0.146, green);                 // name board
+  B.box('plain', 0.3, 0.02, 0.006, 0, FLOOR_H + 0.06, 0.155, '#f4f4f4');
+  const sx = 0.3, sz = 0.2, sy = FLOOR_H + 0.12;                                     // the cross, on a bracket
+  B.box('plain', 0.012, 0.012, 0.08, sx, sy + 0.08, sz - 0.04, '#5d646b');
+  B.box('plain', 0.11, 0.035, 0.014, sx, sy + 0.025, sz, green);
+  B.box('plain', 0.035, 0.11, 0.014, sx, sy - 0.012, sz, green);
+  B.box('plain', 0.07, 0.012, 0.016, sx, sy + 0.036, sz, '#c8f0d8');
+  for (const x of [-0.38, 0.38]) flowerPot(B, x, 0.36, pick(['#e2574c', '#f2c43d', '#f4f4f4'], v, x > 0 ? 3 : 6));
+  bench(B, -0.15, 0.38, 0);
+  person(B, 0.12, 0.33, v + 2, 0.01);
+}
+
 // Shopping centre on 7x7 tiles: an L of shopping wings around a glass-domed
 // atrium, a cinema block, a department store, a food court terrace, a
 // multi-storey car park and open parking with trees in front.
@@ -5510,7 +5583,7 @@ export function getModel(b) {
   } else {
     ({
       farm, well, church, store, plaza, townhall, school, park, bigpark, factory, station, hospital,
-      stadium, ballpark, tvtower, firestation, police, postoffice, clinic, mall, port, airport, powerplant, university, industry,
+      stadium, ballpark, tvtower, firestation, police, postoffice, gasstation, kombini, drugstore, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
       ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise, supermarket, spahotel, athletics, restaurant, bar, clothes, cardealer, gym, lumbercamp, sawmill, suspensionbridge,

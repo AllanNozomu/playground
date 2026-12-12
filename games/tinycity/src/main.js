@@ -20,7 +20,7 @@ const ui = {
 };
 
 const LANDMARK_NAMES = {
-  townhall: 'Town hall', firestation: 'Fire station', police: 'Police station', postoffice: 'Post office', centralpark: 'Central park',
+  townhall: 'Town hall', firestation: 'Fire station', police: 'Police station', postoffice: 'Post office', gasstation: 'Gas station', kombini: 'Kombini', drugstore: 'Drugstore', centralpark: 'Central park',
   bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
@@ -109,18 +109,24 @@ const STAT_GROUPS = [
     ['Skyscrapers', (st, n) => n((b) => b.kind === 'house' && b.floors >= 15)],
   ]],
   ['Services', [
-    ['Schools and universities', (st, n) => n((b) => b.kind === 'school' || b.kind === 'university')],
+    ['Schools', (st, n) => n((b) => b.kind === 'school')],
+    ['Universities', (st, n) => n((b) => b.kind === 'university')],
     ['Hospitals and clinics', (st, n) => n((b) => b.kind === 'hospital' || b.kind === 'clinic')],
-    ['Fire and police stations', (st, n) => n((b) => b.kind === 'firestation' || b.kind === 'police')],
+    ['Fire stations', (st, n) => n((b) => b.kind === 'firestation')],
+    ['Police stations', (st, n) => n((b) => b.kind === 'police')],
     ['Post offices', (st, n) => n((b) => b.kind === 'postoffice')],
     ['Churches', (st, n) => n((b) => b.kind === 'church' || b.kind === 'cathedral')],
-    ['Libraries and museums', (st, n) => n((b) => b.kind === 'library' || b.kind === 'museum')],
+    ['Libraries', (st, n) => n((b) => b.kind === 'library')],
+    ['Museums', (st, n) => n((b) => b.kind === 'museum')],
     ['Water towers', (st, n) => n((b) => b.kind === 'watertower')],
   ]],
   ['Shops and work', [
     ['Shops and markets', (st, n) => n((b) => b.kind === 'store' || b.kind === 'market' || b.kind === 'mall' || (b.kind === 'house' && b.comm))],
     ['Supermarkets', (st, n) => n((b) => b.kind === 'supermarket')],
     ['Gyms', (st, n) => n((b) => b.kind === 'gym')],
+    ['Gas stations', (st, n) => n((b) => b.kind === 'gasstation')],
+    ['Kombini', (st, n) => n((b) => b.kind === 'kombini')],
+    ['Drugstores', (st, n) => n((b) => b.kind === 'drugstore')],
     ['Restaurants', (st, n) => n((b) => b.kind === 'restaurant')],
     ['Bars', (st, n) => n((b) => b.kind === 'bar')],
     ['Clothes shops', (st, n) => n((b) => b.kind === 'clothes')],

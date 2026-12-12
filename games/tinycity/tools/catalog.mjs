@@ -214,7 +214,6 @@ const json = {
   kinds: [...landmarks.map((r) => ({ ...r, category: 'landmark' })), ...spread.map((r) => ({ ...r, category: 'spread' })), ...grown.map((r) => ({ ...r, category: 'grown' }))]
     .map(({ preview, ...r }) => ({ ...r, sizes: sizesOf(r.kind) })),
   parts: parts.map(({ name, group, file, draw, users, street }) => ({ name, group, file, draw, users, street })),
-  roads: ROADS.map(({ name, label, note, pop }) => ({ name, label, note, pop })),
 };
 writeFileSync(ROOT + 'previews/catalog.json', JSON.stringify(json) + '\n');
 console.log(`CATALOG.md: ${landmarks.length} landmarks, ${spread.length} spread, ${grown.length} grown kinds`);

@@ -45,7 +45,7 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `src/preview.js` | `ModelPreview`: the turntable in the landmark dialog. |
 | `src/rng.js` | `Rng` (seeded), `hash01(x, y, salt)`, `hashString`, `valueNoise`. |
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
-| `models.html`, `src/models-page.js`, `src/models-page.css` | Model viewer, not linked from the game: every kind, part and road with search, the catalogue's facts (`previews/catalog.json`) and an orbit/zoom 3D view. `?kind=zoo`, `?part=kiosk`, `?road=dirt`. |
+| `models.html`, `src/models-page.js`, `src/models-page.css` | Model viewer, not linked from the game: every kind and part with search, the catalogue's facts (`previews/catalog.json`) and an orbit/zoom 3D view. `?kind=zoo`, `?part=kiosk`. |
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
 | `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts; road and bridge types. Read it instead of `tiers.js` for "what's where". |
 | `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
