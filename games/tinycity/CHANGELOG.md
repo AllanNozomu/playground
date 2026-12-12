@@ -6,7 +6,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v7 at the next push)
 
-Nothing yet.
+**Changed**
+- Twice as many helicopters, each with a job: air ambulances over hospitals, police
+  helicopters over police stations, news and sightseeing ones. They now fly just
+  above the nearest roofs, so downtown towers no longer hide them.
 
 ## v6 — 2026-12-12
 
