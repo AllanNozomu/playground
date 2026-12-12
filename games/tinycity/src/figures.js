@@ -326,6 +326,45 @@ export function penguin(D, x, z, y = 0) {
   D.box(0.031, 0.04, 0.012, x, y + 0.005, z + 0.015, '#f4f4f4');                        // white front
 }
 
+// ------------------------------------------------------------- street furniture
+// Placed by models (parks, stadiums, plazas: models.js → amenities) and by the
+// renderer (the beach, bus stops). Each faces +z in its own frame, standing on y.
+
+// A snack and ice-cream kiosk: a booth with a serving hatch, a counter, an awning.
+export function kiosk(D, x, z, rot, n, y = 0) {
+  const c = pickN(['#e2574c', '#3a78c2', '#2e8b57', '#f2c43d'], n, 1);
+  D.at(x, z, rot, () => {
+    D.box(0.16, 0.11, 0.12, 0, y, 0, '#f4efe6');                                   // booth
+    D.box(0.12, 0.045, 0.006, 0, y + 0.05, 0.06, '#3a2a20');                         // serving hatch
+    D.box(0.15, 0.008, 0.03, 0, y + 0.046, 0.07, '#c9b79a');                        // counter
+    D.box(0.18, 0.012, 0.05, 0, y + 0.098, 0.082, c);                               // awning
+    D.box(0.18, 0.015, 0.14, 0, y + 0.11, 0, c);                                    // roof
+    D.box(0.1, 0.03, 0.006, 0, y + 0.125, 0.03, '#f4f4f4');                          // sign
+  });
+}
+
+// A public outdoor gym on a rubber pad: a pull-up frame, parallel bars, a sit-up bench.
+// About 0.46 by 0.3.
+export function outdoorGym(D, x, z, rot, n, y = 0) {
+  const pad = pickN(['#4f7a5a', '#3f6f9a', '#a0523a', '#4f7a5a'], n, 2), kit = pickN(['#2f9a6a', '#f2c43d', '#3a78c2', '#e2574c'], n, 3), post = '#8a9096';
+  D.at(x, z, rot, () => {
+    const g = y + 0.004;
+    D.box(0.46, 0.004, 0.3, 0, y, 0, pad);
+    for (const s of [-1, 1]) D.box(0.012, 0.16, 0.012, -0.15, g, s * 0.08, post);  // pull-up frame
+    D.box(0.012, 0.012, 0.172, -0.15, g + 0.155, 0, kit);
+    for (const a of [-0.06, 0.06]) for (const s of [-1, 1]) D.box(0.01, 0.07, 0.01, 0.03 + a, g, s * 0.045, post); // parallel bars
+    for (const s of [-1, 1]) D.box(0.14, 0.01, 0.01, 0.03, g + 0.07, s * 0.045, kit);
+    D.beam(0.13, g + 0.02, 0, 0.21, g + 0.055, 0, 0.012, kit);                       // sit-up bench
+    for (const a of [0.14, 0.2]) D.box(0.01, a === 0.14 ? 0.02 : 0.05, 0.03, a, g, 0, post);
+  });
+}
+
+// A trash can with a lid.
+export function trashCan(D, x, z, n, y = 0) {
+  D.cyl(0.014, 0.012, 0.04, x, y, z, pickN(['#3a6f3a', '#5d646b', '#2f5fa8', '#3a6f3a'], n, 4));
+  D.cyl(0.016, 0.016, 0.006, x, y + 0.04, z, '#2b2b2b');
+}
+
 // ------------------------------------------------------------- trains
 
 // Trains get more modern as the city grows: steam, diesel, electric, fast, then a

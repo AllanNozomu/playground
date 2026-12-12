@@ -137,7 +137,7 @@ Homes, farms and industry come from `growth.js` (`tryNewBuilding`, `buildHome`, 
 | <img src="previews/lhouse.jpg" width="160" alt="lhouse"> | lhouse | 2.8 / 17 / 64 | 6.6 |
 | <img src="previews/mansion.jpg" width="160" alt="mansion"> | mansion | 1.8 / 4 / 14 | 14.0 |
 
-## Reusable parts (44)
+## Reusable parts (47)
 
 Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 `models.js`, figures are called as `person(B, …)`; helpers as `bench(B, …)`.
@@ -160,6 +160,21 @@ Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 | <img src="previews/parts/raceCar.jpg" width="160" alt="raceCar"> | raceCar | figures.js | 1: circuit | `F.raceCar(D, 0, 0, Math.PI / 2, '#d9302a', 0)` |
 | <img src="previews/parts/kart.jpg" width="160" alt="kart"> | kart | figures.js | 1: karttrack | `F.kart(D, 0, 0, Math.PI / 2, '#f2c43d', '#3a78c2')` |
 | <img src="previews/parts/trainCar.jpg" width="160" alt="trainCar"> | trainCar | figures.js | – · street life | `F.trainCar(D, -0.5, 0, Math.PI / 2, F.TRAINS[0], 'loco', 0); F.trainCar(D, 0.5, 0, Math.PI / 2, F.TRAINS[0], 'car', 0)` |
+
+### Street and park furniture
+
+| Preview | Part | File | Used by | Sample call |
+|---|---|---|---|---|
+| <img src="previews/parts/kiosk.jpg" width="160" alt="kiosk"> | kiosk | figures.js | 12: bigpark, centralpark, forestpark, lakepark, botanicgarden, plaza, amusementpark, waterpark… · street life | `F.kiosk(D, -0.12, 0, 0, 1); F.kiosk(D, 0.12, 0, 0, 2)` |
+| <img src="previews/parts/outdoorGym.jpg" width="160" alt="outdoorGym"> | outdoorGym | figures.js | 5: park, bigpark, centralpark, forestpark, lakepark · street life | `F.outdoorGym(D, 0, 0, 0, 1)` |
+| <img src="previews/parts/trashCan.jpg" width="160" alt="trashCan"> | trashCan | figures.js | 16: park, bigpark, centralpark, forestpark, lakepark, botanicgarden, playground, plaza… · street life | `for (let i = 0; i < 3; i++) F.trashCan(D, (i - 1) * 0.05, 0, i)` |
+| <img src="previews/parts/bench.jpg" width="160" alt="bench"> | bench | models.js | 2: playground, botanicgarden | `M.bench(B, 0, 0, 0)` |
+| <img src="previews/parts/cafeTable.jpg" width="160" alt="cafeTable"> | cafeTable | models.js | 3: waterpark, restaurant, bar | `M.cafeTable(B, 0, 0, 3, 2, true)` |
+| <img src="previews/parts/parasol.jpg" width="160" alt="parasol"> | parasol | models.js | 1: waterpark | `M.parasol(B, 0, 0, '#e2574c')` |
+| <img src="previews/parts/lounger.jpg" width="160" alt="lounger"> | lounger | models.js | 1: waterpark | `M.lounger(B, -0.06, 0, 0, 1, 0); M.lounger(B, 0.06, 0, 0, 2, 1)` |
+| <img src="previews/parts/crowd.jpg" width="160" alt="crowd"> | crowd | models.js | 6: stadium, playground, market, zoo, bigstadium, skiresort | `M.crowd(B, 14, 5, 0, 0, 0.5, 0.3)` |
+| <img src="previews/parts/carPark.jpg" width="160" alt="carPark"> | carPark | models.js | 6: ballpark, mall, airport, zoo, bigstadium, skiresort | `M.carPark(B, 0, 0, 1, 0.8, 3)` |
+| <img src="previews/parts/windTurbine.jpg" width="160" alt="windTurbine"> | windTurbine | models.js | 1: industry | `M.windTurbine(B, 0, 0, 0.6, 0.3, 0.4)` |
 
 ### Animals
 
@@ -191,18 +206,6 @@ Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 | <img src="previews/parts/bush.jpg" width="160" alt="bush"> | bush | models.js | 3: house, house2, lhouse | `for (let i = 0; i < 3; i++) M.bush(B, (i - 1) * 0.1, 0)` |
 | <img src="previews/parts/flowerBed.jpg" width="160" alt="flowerBed"> | flowerBed | models.js | 3: bigpark, centralpark, botanicgarden | `M.flowerBed(B, 0, 0, 0.18, 7)` |
 | <img src="previews/parts/flowerPot.jpg" width="160" alt="flowerPot"> | flowerPot | models.js | 3: house, house2, lhouse | `M.flowerPot(B, -0.03, 0, '#e2574c'); M.flowerPot(B, 0.03, 0, '#f2c43d')` |
-
-### Street and park furniture
-
-| Preview | Part | File | Used by | Sample call |
-|---|---|---|---|---|
-| <img src="previews/parts/bench.jpg" width="160" alt="bench"> | bench | models.js | 2: playground, botanicgarden | `M.bench(B, 0, 0, 0)` |
-| <img src="previews/parts/cafeTable.jpg" width="160" alt="cafeTable"> | cafeTable | models.js | 3: waterpark, restaurant, bar | `M.cafeTable(B, 0, 0, 3, 2, true)` |
-| <img src="previews/parts/parasol.jpg" width="160" alt="parasol"> | parasol | models.js | 1: waterpark | `M.parasol(B, 0, 0, '#e2574c')` |
-| <img src="previews/parts/lounger.jpg" width="160" alt="lounger"> | lounger | models.js | 1: waterpark | `M.lounger(B, -0.06, 0, 0, 1, 0); M.lounger(B, 0.06, 0, 0, 2, 1)` |
-| <img src="previews/parts/crowd.jpg" width="160" alt="crowd"> | crowd | models.js | 6: stadium, playground, market, zoo, bigstadium, skiresort | `M.crowd(B, 14, 5, 0, 0, 0.5, 0.3)` |
-| <img src="previews/parts/carPark.jpg" width="160" alt="carPark"> | carPark | models.js | 6: ballpark, mall, airport, zoo, bigstadium, skiresort | `M.carPark(B, 0, 0, 1, 0.8, 3)` |
-| <img src="previews/parts/windTurbine.jpg" width="160" alt="windTurbine"> | windTurbine | models.js | 1: industry | `M.windTurbine(B, 0, 0, 0.6, 0.3, 0.4)` |
 
 ### Fences
 

@@ -755,6 +755,8 @@ export class CityView {
                 piece(props, 0, b + s * 0.02, top + 0.05, 0.2, 0.02, 0.04, '#8a6a48');     // bench
                 piece(props, 0.24, b - s * 0.04, top + 0.13, 0.012, 0.26, 0.012, '#5d6b78'); // sign pole
                 piece(props, 0.24, b - s * 0.04, top + 0.27, 0.07, 0.06, 0.012, '#2f6db5');
+                const ta = -0.24, tc = b - s * 0.04;                                        // a trash can at the stop
+                F.trashCan(drawer(props), horiz ? wx + ta : wx + tc, horiz ? wz + tc : wz + ta, x + y, top - 0.015);
               } else {
                 if (k % 2 === 0) {                          // street lamp
                   piece(props, 0, side * walk, top + 0.16, 0.022, 0.32, 0.022, '#3d434a');
@@ -869,6 +871,18 @@ export class CityView {
       if (sunny && free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) < 0.5) // people walking on the sand
         for (let k = 0; k < 1 + (hash01(x, y, 216) < 0.4); k++)
           { F.person(drawer(props), wx + (hash01(x, y, 217 + k) - 0.5) * 0.7, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7, x * 13 + y + k); tally.people++; }
+        // Empty sand: now and then a kiosk (with a trash can) or an outdoor gym.
+        if (sunny && free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) >= 0.5) {
+          const ha = hash01(x, y, 241), r = Math.floor(hash01(x, y, 232) * 4) * Math.PI / 2;
+          if (ha < 0.22) {
+            F.kiosk(drawer(props), wx, wz, r, x * 5 + y);
+            F.trashCan(drawer(props), wx + 0.16, wz + 0.1, x + y * 7);
+            if (hash01(x, y, 233) < 0.6) { F.person(drawer(props), wx + Math.sin(r) * 0.16, wz + Math.cos(r) * 0.16, x * 3 + y); tally.people++; } // a customer
+          } else if (ha < 0.34) {
+            F.outdoorGym(drawer(props), wx, wz, r, x + y * 5);
+            if (hash01(x, y, 234) < 0.7) { F.person(drawer(props), wx + 0.05, wz - 0.06, x * 11 + y); tally.people++; }
+          }
+        }
         if (sunny && free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
           const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
           const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);

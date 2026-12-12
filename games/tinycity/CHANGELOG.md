@@ -6,6 +6,11 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v7 at the next push)
 
+**New**
+- Kiosks, outdoor gyms and trash cans: on the beach, in parks (gyms too), at the
+  amusement park, water park and zoo, around stadiums and the ballpark, on plazas,
+  and a trash can at every bus stop.
+
 **Changed**
 - Twice as many helicopters, each with a job: air ambulances over hospitals, police
   helicopters over police stations, news and sightseeing ones. They now fly just
