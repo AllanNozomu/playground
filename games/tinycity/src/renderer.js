@@ -1178,26 +1178,28 @@ export class CityView {
     // slip road from it to each carriageway, joining where the highway is back down.
     const J = st.hwJunction;
     if (J >= 0 && built(J - 6) && built(J + 6)) {
-      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 2.5, RW = 0.34;   // the ring reaches the lots beside the carriageways and meets the cross street
+      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 2.9, RW = 0.5;    // the ring fills the lots beside the carriageways and meets the cross street
       const strip = (al1, ac1, al2, ac2, w, y, col) => {                          // a flat strip between two points
         const [x1, z1] = wpos(c0 + al1, ac1), [x2, z2] = wpos(c0 + al2, ac2), dx = x2 - x1, dz = z2 - z1;
         props.put((x1 + x2) / 2, y, (z1 + z2) / 2, Math.hypot(dx, dz) + 0.02, 0.03, w, col, Math.atan2(-dz, dx));
       };
-      for (let i = 0; i < 32; i++) {                                               // the ring
-        const t = (i + 0.5) / 32 * Math.PI * 2;
-        props.put(cx + Math.cos(t) * R, 0.02, cz + Math.sin(t) * R, R * Math.PI * 2 / 32 + 0.04, 0.03, RW, '#3f434a', -(t + Math.PI / 2));
+      for (let i = 0; i < 40; i++) {                                               // the ring
+        const t = (i + 0.5) / 40 * Math.PI * 2;
+        props.put(cx + Math.cos(t) * R, 0.02, cz + Math.sin(t) * R, R * Math.PI * 2 / 40 + 0.06, 0.03, RW, '#3f434a', -(t + Math.PI / 2));
         if (i % 2 === 0) props.put(cx + Math.cos(t) * R, 0.036, cz + Math.sin(t) * R, 0.12, 0.004, 0.02, '#f2f2ee', -(t + Math.PI / 2));
       }
-      const ir = R - RW / 2 - 0.02;                                                // the island: a disc of strips
-      for (let i = 0; i < 18; i++) {
-        const v = -ir + (i + 0.5) * (2 * ir / 18), w = 2 * Math.sqrt(ir * ir - v * v);
-        props.put(cx, 0.025, cz + v, w, 0.03, 2 * ir / 18 + 0.002, '#7fae4f');
+      const ir = R - RW / 2 + 0.06, n = 32;                                        // the island: a disc of strips, reaching
+      for (let i = 0; i < n; i++) {                                                // under the ring so its edge stays round
+        const v0 = -ir + i * (2 * ir / n), v1 = v0 + 2 * ir / n, vi = Math.min(Math.abs(v0), Math.abs(v1)) * (v0 * v1 < 0 ? 0 : 1);
+        props.put(cx, 0.018, cz + (v0 + v1) / 2, 2 * Math.sqrt(ir * ir - vi * vi), 0.03, 2 * ir / n + 0.002, '#7fae4f');
       }
       for (const sa of [-1, 1]) for (const sc of [-1, 1]) {
-        const SL = 2.2, a0 = Math.sqrt(R * R - SL * SL) - 0.12;                     // the slip road leaves the ring here
-        strip(sa * a0, sc * SL, sa * 4.6, sc * SL, RW, 0.02, '#3f434a');           // slip road, on the lots beside
-        strip(sa * 4.6, sc * SL, sa * 5.9, sc * 1.45, RW, 0.021, '#3f434a');       // merging onto the carriageway
-        const [px, pz] = wpos(c0 + sa * 2.9, sc * 2.85);                           // exit sign by the slip road
+        const SL = 2.5, SW = 0.5, a0 = Math.sqrt(R * R - SL * SL) - 0.15;          // the slip road leaves the ring here
+        strip(sa * a0, sc * SL, sa * 4.2, sc * SL, SW, 0.02, '#3f434a');           // slip road, on the lots beside
+        strip(sa * 4.2, sc * SL, sa * 5.95, sc * 1.4, SW, 0.021, '#3f434a');       // a long taper onto the carriageway
+        strip(sa * 3.2, sc * (SL + 0.1), sa * 4.8, sc * 1.9, SW, 0.0205, '#3f434a'); // a wide mouth where it turns
+        for (let f = 0; f < 4; f++) strip(sa * (a0 + 0.3 + f * 0.7), sc * SL, sa * (a0 + 0.62 + f * 0.7), sc * SL, 0.03, 0.026, '#f2f2ee'); // centre dashes
+        const [px, pz] = wpos(c0 + sa * 3.4, sc * 3.25);                           // exit sign by the slip road
         props.put(px, 0.15, pz, 0.025, 0.3, 0.025, '#6b737b');
         props.put(px, 0.3, pz, alongZ ? 0.3 : 0.015, 0.14, alongZ ? 0.015 : 0.3, '#2f6db5');
         props.put(px, 0.31, pz, alongZ ? 0.2 : 0.02, 0.025, alongZ ? 0.02 : 0.2, '#f2f2ee');
