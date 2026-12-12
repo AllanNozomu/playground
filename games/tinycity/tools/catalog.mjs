@@ -6,7 +6,7 @@
 // Regenerate whenever tiers.js changes, and at every version.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { PARTS } from './lib/parts.mjs';
-import { ROADS, CITY } from './lib/roads.mjs';
+import { ROADS, FIELDS, CITY } from './lib/roads.mjs';
 import { City, isLandmark } from '../src/growth.js';
 import { SPECIALS } from '../src/tiers.js';
 import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
@@ -98,10 +98,10 @@ const spread = kinds.filter((x) => bySpec.has(x) && !isLandmark({ kind: x })).ma
 const grown = kinds.filter((x) => !bySpec.has(x)).map(row).sort((a, b) => a.kind.localeCompare(b.kind));
 
 const table = (rows, cols) => [`| ${cols.map((c) => c[0]).join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${cols.map((c) => r[c[1]]).join(' | ')} |`)].join('\n');
-// Road and bridge types with their close-ups.
-function roadTable() {
-  return table(ROADS.map((r) => ({
-    preview: existsSync(`${ROOT}previews/roads/${r.name}.jpg`) ? `<img src="previews/roads/${r.name}.jpg" width="160" alt="${r.label}">` : '',
+// Road and bridge types, or farm fields, with their close-ups.
+function roadTable(list = ROADS, dir = 'roads') {
+  return table(list.map((r) => ({
+    preview: existsSync(`${ROOT}previews/${dir}/${r.name}.jpg`) ? `<img src="previews/${dir}/${r.name}.jpg" width="160" alt="${r.label}">` : '',
     label: r.label, note: r.note, pop: r.pop.toLocaleString('en'),
   })), [['Preview', 'preview'], ['Type', 'label'], ['What it is', 'note'], ['Pictured at', 'pop']]);
 }
@@ -207,6 +207,14 @@ growth or drawing code changes). Road levels come from \`growth.js\`; looks from
 \`renderer.js\` → \`syncGround\` (\`ROAD_COL\`, \`ROAD_W\`, \`bridgeStage\`) and \`drawHighway\`.
 
 ${roadTable()}
+
+## Fields (${FIELDS.length})
+
+Farm fields by crop (\`growth.js\` → \`plantFields\`), drawn on the ground by
+\`renderer.js\` → \`syncGround\`, not as models: close-ups of the same city. On snow
+maps the rows are white. Pictured by \`node tools/previews.mjs\` like the roads.
+
+${roadTable(FIELDS, 'fields')}
 `;
 writeFileSync(ROOT + 'CATALOG.md', out);
 // The same data for models.html.

@@ -47,7 +47,7 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
 | `models.html`, `src/models-page.js`, `src/models-page.css` | Model viewer, not linked from the game: every kind and part with search, the catalogue's facts (`previews/catalog.json`) and an orbit/zoom 3D view. `?kind=zoo`, `?part=kiosk`. |
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
-| `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts; road and bridge types. Read it instead of `tiers.js` for "what's where". |
+| `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts; road and bridge types; farm fields by crop. Read it instead of `tiers.js` for "what's where". |
 | `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
 
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
@@ -248,8 +248,8 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   (as `boatShare` does), or it won't update.
 - The "whole" pass after the chunks redraws the riverside decks and the giant ads
   on every sync.
-- Road and bridge looks are pictured in `CATALOG.md`; `tools/lib/roads.mjs` repeats
-  their rules to find examples, so change both together.
+- Road and bridge looks and farm fields (`FIELDS`) are pictured in `CATALOG.md`;
+  `tools/lib/roads.mjs` repeats their rules to find examples, so change both together.
 - Road bridges change style with `bridgeStage(pop)`: wood, then stone, concrete with lamps, then steel truss. Each bridge is shifted a stage by a hash of its line. Tiles under the suspension bridge keep the plain deck.
 - Trains: laid out in `syncGround` (`trainAt`). One car per tile, and `flip` turns
   the train round. `MAX_ZOOM` is exported and also used by `main.js`.

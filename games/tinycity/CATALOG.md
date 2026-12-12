@@ -245,3 +245,18 @@ growth or drawing code changes). Road levels come from `growth.js`; looks from
 | <img src="previews/roads/steelBridge.jpg" width="160" alt="Steel truss bridge"> | Steel truss bridge | From 60,000, mostly on avenues. | 1,000,000 |
 | <img src="previews/roads/highwayJunction.jpg" width="160" alt="Highway junction"> | Highway junction | From 100,000: the hexagonal roundabout where slip roads leave the highway (renderer.js → drawHighway). | 1,000,000 |
 | <img src="previews/roads/highwayUnderpass.jpg" width="160" alt="Highway underpass"> | Highway underpass | Every third cross street passes under the highway. | 1,000,000 |
+
+## Fields (6)
+
+Farm fields by crop (`growth.js` → `plantFields`), drawn on the ground by
+`renderer.js` → `syncGround`, not as models: close-ups of the same city. On snow
+maps the rows are white. Pictured by `node tools/previews.mjs` like the roads.
+
+| Preview | Type | What it is | Pictured at |
+|---|---|---|---|
+| <img src="previews/fields/wheat.jpg" width="160" alt="Wheat"> | Wheat | Golden rows; now and then a scarecrow or a tractor working them. | 2,000 |
+| <img src="previews/fields/greens.jpg" width="160" alt="Greens"> | Greens | Light green rows of vegetables. | 2,000 |
+| <img src="previews/fields/corn.jpg" width="160" alt="Corn"> | Corn | Dark green rows. | 2,000 |
+| <img src="previews/fields/lavender.jpg" width="160" alt="Lavender"> | Lavender | Purple rows. | 2,000 |
+| <img src="previews/fields/orchard.jpg" width="160" alt="Orchard"> | Orchard | Fruit trees in a grid, four to a tile, with red and orange fruit. | 8,000 |
+| <img src="previews/fields/pasture.jpg" width="160" alt="Pasture"> | Pasture | Cows, or horses (some ridden), behind a fence. | 8,000 |

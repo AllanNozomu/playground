@@ -15,13 +15,14 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
 import { serve, browser as launch, importMap } from './lib/serve.mjs';
 import { PARTS } from './lib/parts.mjs';
-import { ROADS, CITY, find } from './lib/roads.mjs';
+import { GROUND, CITY, find, dirOf } from './lib/roads.mjs';
 import { createHash } from 'node:crypto';
 
 const DIR = ROOT + 'previews', INDEX = DIR + '/index.json', W = 400, H = 300;
 const all = process.argv.includes('--all');
 mkdirSync(DIR + '/parts', { recursive: true });
 mkdirSync(DIR + '/roads', { recursive: true });
+mkdirSync(DIR + '/fields', { recursive: true });
 const prev = existsSync(INDEX) && !all ? JSON.parse(readFileSync(INDEX, 'utf8')) : {};
 
 // One model per kind: its largest real lot, variant 0, plains.
@@ -107,9 +108,9 @@ await tab.close();
 // Roads and bridges: one page load per population, then a close-up of each spot
 // with the UI hidden. 800×600 shrunk to 400×300.
 const roadsHash = createHash('sha1').update(['growth.js', 'tiers.js', 'rng.js', 'renderer.js', 'figures.js', 'main.js']
-  .map((f) => readFileSync(ROOT + 'src/' + f)).join('\0') + JSON.stringify(ROADS)).digest('hex').slice(0, 16);
+  .map((f) => readFileSync(ROOT + 'src/' + f)).join('\0') + JSON.stringify(GROUND)).digest('hex').slice(0, 16);
 let roadsDrawn = 0;
-if (prev.roads !== roadsHash || ROADS.some((r) => !existsSync(`${DIR}/roads/${r.name}.jpg`))) {
+if (prev.roads !== roadsHash || GROUND.some((r) => !existsSync(`${DIR}/${dirOf(r)}/${r.name}.jpg`))) {
   const spots = find(), road = await browser.newPage();
   road.on('pageerror', (e) => errors.push(e.message));
   await road.setViewport({ width: 800, height: 600 });
@@ -117,16 +118,16 @@ if (prev.roads !== roadsHash || ROADS.some((r) => !existsSync(`${DIR}/roads/${r.
   road.on('request', (req) => req.url().endsWith('/src/main.js')
     ? req.respond({ status: 200, contentType: 'text/javascript', body: readFileSync(ROOT + 'src/main.js', 'utf8') + '\nwindow.__look = (x, y, z, d) => { for (const g of view.chunks) g.visible = false; view.animGroup.visible = false; showView(x, y, z, d); };\n' })
     : req.continue());
-  for (const pop of [...new Set(ROADS.map((r) => r.pop))]) {
+  for (const pop of [...new Set(GROUND.map((r) => r.pop))]) {
     await road.goto(`${server.base}/?seed=${CITY.seed}&biome=${CITY.biome}&pop=${pop}`, { waitUntil: 'networkidle0' });
     await road.waitForSelector('#loading.hidden', { timeout: 300000 });
     await road.addStyleTag({ content: 'body > :not(canvas) { display: none !important }' });
     await new Promise((r) => setTimeout(r, 2500));                  // grow-in animations settle
-    for (const r of ROADS.filter((r) => r.pop === pop)) {
+    for (const r of GROUND.filter((r) => r.pop === pop)) {
       if (!spots[r.name]) { errors.push(`no ${r.name} in ${CITY.seed} at ${pop}`); continue; }
       await road.evaluate((x, y, z) => window.__look(x, y, z, 'N'), ...spots[r.name], r.zoom);
       await new Promise((r) => setTimeout(r, 1200));                // chunks near the camera redraw
-      await road.screenshot({ path: `${DIR}/roads/${r.name}.jpg`, type: 'jpeg', quality: 82, clip: { x: 0, y: 0, width: 800, height: 600, scale: 0.5 } });
+      await road.screenshot({ path: `${DIR}/${dirOf(r)}/${r.name}.jpg`, type: 'jpeg', quality: 82, clip: { x: 0, y: 0, width: 800, height: 600, scale: 0.5 } });
       roadsDrawn++;
     }
   }

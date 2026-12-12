@@ -1,4 +1,4 @@
-// Road and bridge types for the catalogue. They're drawn by renderer.js as part of
+// Road and bridge types, and farm fields, for the catalogue. They're drawn by renderer.js as part of
 // the ground, not as models, so each picture is a close-up of a real grown city,
 // with its buildings hidden so the road is the subject:
 // find() picks the best example tile of each type, and tools/previews.mjs takes the
@@ -26,6 +26,20 @@ export const ROADS = [
   { name: 'highwayJunction', pop: 1000000, zoom: 3.5, label: 'Highway junction', note: 'From 100,000: the hexagonal roundabout where slip roads leave the highway (renderer.js → drawHighway).' },
   { name: 'highwayUnderpass', pop: 1000000, zoom: 4.5, label: 'Highway underpass', note: 'Every third cross street passes under the highway.' },
 ];
+// Farm fields by crop (growth.js → plantFields: st.crop on G_FIELD tiles), drawn in
+// renderer.js → syncGround: rows of CROP_COL, orchard trees, pastures with animals.
+const CROPS = ['wheat', 'greens', 'corn', 'lavender', 'orchard', 'pasture'];
+export const FIELDS = [
+  { name: 'wheat', pop: 2000, zoom: 8, label: 'Wheat', note: 'Golden rows; now and then a scarecrow or a tractor working them.' },
+  { name: 'greens', pop: 2000, zoom: 8, label: 'Greens', note: 'Light green rows of vegetables.' },
+  { name: 'corn', pop: 2000, zoom: 8, label: 'Corn', note: 'Dark green rows.' },
+  { name: 'lavender', pop: 2000, zoom: 8, label: 'Lavender', note: 'Purple rows.' },
+  { name: 'orchard', pop: 8000, zoom: 7, label: 'Orchard', note: 'Fruit trees in a grid, four to a tile, with red and orange fruit.' },
+  { name: 'pasture', pop: 8000, zoom: 7, label: 'Pasture', note: 'Cows, or horses (some ridden), behind a fence.' },
+];
+// Everything pictured on the ground, and its folder under previews/.
+export const GROUND = [...ROADS, ...FIELDS];
+export const dirOf = (r) => (FIELDS.includes(r) ? 'fields' : 'roads');
 // Each bridge is moved a stage ahead or behind by a hash; see syncGround.
 const bridgeStyle = (st, x, y, rl, at) => {
   const nE = at(x + 1, y), nW = at(x - 1, y), nS = at(x, y + 1), nN = at(x, y - 1);
@@ -42,13 +56,14 @@ const BRIDGE = { woodBridge: 0, stoneBridge: 1, concreteBridge: 2, steelBridge: 
 // around it (radius 2), so the picture is mostly that type.
 export function find() {
   const city = new City(CITY.seed, CITY.biome), out = {};
-  for (const pop of [...new Set(ROADS.map((r) => r.pop))]) {
+  for (const pop of [...new Set(GROUND.map((r) => r.pop))]) {
     const st = city.growTo(pop), at = (x, y) => st.road[x + y * N] > 0;
     const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (st.ground[x + dx + (y + dy) * N] === G_FIELD) return true; return false; };
     const susp = new Set();
     for (const b of st.buildings) if (b?.kind === 'suspensionbridge') for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) susp.add(b.x + dx + (b.y + dy) * N);
     const type = (x, y) => {
       const t = x + y * N, rl = st.road[t];
+      if (!rl && st.ground[t] === G_FIELD && !st.water[t]) return CROPS[st.crop[t]];
       if (!rl || st.highway[t]) return null;
       if (st.water[t]) return susp.has(t) ? null : Object.keys(BRIDGE)[bridgeStyle(st, x, y, rl, at)];
       if (rl === 1) return near(x, y) ? 'farmLane' : 'dirt';
@@ -57,7 +72,7 @@ export function find() {
     };
     const types = new Map();
     for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { const k = type(x, y); if (k) types.set(x + y * N, k); }
-    for (const r of ROADS.filter((r) => r.pop === pop)) {
+    for (const r of GROUND.filter((r) => r.pop === pop)) {
       if (r.name.startsWith('highway')) {
         // Tiles along the highway: x = hwLine when railAxis is 'h', else y = hwLine.
         const xy = (a) => (st.railAxis === 'h' ? [st.hwLine, a] : [a, st.hwLine]);

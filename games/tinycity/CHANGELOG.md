@@ -24,6 +24,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   helicopters over police stations, news and sightseeing ones. They now fly just
   above the nearest roofs, so downtown towers no longer hide them.
 
+**For developers**
+- `CATALOG.md` has a Fields section: a close-up of each crop (wheat, greens, corn,
+  lavender, orchard, pasture).
+
 ## v6 — 2026-12-12
 
 `git log tinycity-v5..tinycity-v6 -- games/tinycity`
