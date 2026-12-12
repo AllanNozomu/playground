@@ -255,6 +255,21 @@ function forEachEdge(fn) {
   }
 }
 
+// Tiles of a lattice edge, ends included: blocked by a lot or reserved land, and how wet.
+function edgeScan(st, o, i, j) {
+  let wet = 0;
+  for (let k = 0; k <= S; k++) {
+    const x = o ? i * S : i * S + k, y = o ? j * S + k : j * S;
+    if (!inside(x, y)) continue;
+    const t = idx(x, y);
+    if (st.owner[t] >= 0 || st.reserved[t]) return { blocked: true, wet };
+    wet += st.water[t];
+  }
+  return { blocked: false, wet };
+}
+
+const nodeWet = (st, i, j) => inside(i * S, j * S) && st.water[idx(i * S, j * S)] > 0;
+
 function extendRoad(st, rng, tier, maxD = Infinity, minD = 0) {
   let best = null, bestScore = -Infinity;
   const noise = tier === 0 ? 14 : tier === 1 ? 7 : 4;
@@ -267,23 +282,31 @@ function extendRoad(st, rng, tier, maxD = Infinity, minD = 0) {
     const d = distC(mx, my);
     if (d > maxD || d < minD) continue;
     if (!nodeDegree(st, i, j) && !nodeDegree(st, o ? i : i + 1, o ? j + 1 : j)) continue;
-    let wet = 0, blocked = false;
-    for (let k = 0; k <= S; k++) {
-      const x = o ? i * S : i * S + k, y = o ? j * S + k : j * S;
-      if (!inside(x, y)) continue;
-      const t = idx(x, y);
-      if (st.owner[t] >= 0 || st.reserved[t]) { blocked = true; break; }
-      wet += st.water[t];
-    }
+    let { wet, blocked } = edgeScan(st, o, i, j);
     if (blocked || wet > 3) continue;
+    // A new end in the water would leave a bridge going nowhere: carry the road on
+    // one more edge to dry land (or a road) in the same go, or not at all.
+    let extra = null;
+    for (let k = 0; k < 2; k++) {
+      const ni = o ? i : i + k, nj = o ? j + k : j;
+      if (nodeDegree(st, ni, nj) || !nodeWet(st, ni, nj)) continue;
+      const ci = o ? i : (k ? i + 1 : i - 1), cj = o ? (k ? j + 1 : j - 1) : j;
+      if (ci < 0 || cj < 0 || (o ? cj >= NI - 1 : ci >= NI - 1)) { blocked = true; break; }
+      const fi = o ? ci : (k ? ci + 1 : ci), fj = o ? (k ? cj + 1 : cj) : cj;
+      const c = edgeScan(st, o, ci, cj);
+      if (c.blocked || c.wet > 3 || (nodeWet(st, fi, fj) && !nodeDegree(st, fi, fj))) { blocked = true; break; }
+      extra = [dir, ci, cj];
+      wet += c.wet;
+    }
+    if (blocked) continue;
     let score = (minD ? -Math.abs(d - minD - 4) : -d) + rng.next() * noise - wet * 1.5;
     // Prefer carrying a street on in a straight line.
     if (!o && (edgeLevel(st, 'h', i - 1, j) || edgeLevel(st, 'h', i + 1, j))) score += 2;
     if (o && (edgeLevel(st, 'v', i, j - 1) || edgeLevel(st, 'v', i, j + 1))) score += 2;
-    if (score > bestScore) { bestScore = score; best = [dir, i, j]; }
+    if (score > bestScore) { bestScore = score; best = [dir, i, j, extra]; }
   }
   if (!best) return false;
-  buildEdge(st, best[0], best[1], best[2], desiredRoadLevel(tier, best[0], best[1], best[2], st.pop));
+  for (const [d, i, j] of best[3] ? [best, best[3]] : [best]) buildEdge(st, d, i, j, desiredRoadLevel(tier, d, i, j, st.pop));
   return true;
 }
 
@@ -875,16 +898,16 @@ function pickAirportSite(st) {
   return best;
 }
 
-// Places an airport stage in the reserved site: the runway end (the back) is the
-// side away from the town; bigger stages reach further towards it.
+// Places an airport stage in the reserved site, its terminal on the front (the
+// town side, where the access road runs); bigger stages reach further back.
 function placeAirport(st, spec) {
   const A = st.airport;
   if (!A) return true;
   const hs = spec.h, [fx, fy] = A.f;
-  let x = A.x0, y = A.y0, w = 7, h = hs, rot = 0;
-  if (fy < 0) { y = A.y0 + AIRPORT_DEPTH - hs; rot = 2; }
-  else if (fx > 0) { w = hs; h = 7; rot = 1; }
-  else if (fx < 0) { w = hs; h = 7; x = A.x0 + AIRPORT_DEPTH - hs; rot = 3; }
+  let x = A.x0, y = A.y0 + AIRPORT_DEPTH - hs, w = 7, h = hs, rot = 0;
+  if (fy < 0) { y = A.y0; rot = 2; }
+  else if (fx > 0) { w = hs; h = 7; x = A.x0 + AIRPORT_DEPTH - hs; y = A.y0; rot = 1; }
+  else if (fx < 0) { w = hs; h = 7; y = A.y0; rot = 3; }
   if (st.buildings.some((b) => b.kind === 'airport' && b.w * b.h >= w * h)) return true;
   const popBefore = st.pop, first = !st.buildings.some((o) => o.kind === 'airport');
   demolishFor(st, 'airport', x, y, w, h);
@@ -1424,7 +1447,7 @@ export class City {
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
 const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory', 'house2', 'lhouse']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse', 'supermarket']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

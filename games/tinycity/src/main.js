@@ -24,7 +24,7 @@ const LANDMARK_NAMES = {
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', botanicgarden: 'Botanical garden', railterminal: 'Rail terminal', ballpark: 'Ballpark', launchsite: 'Space launch site', observatory: 'Space observatory', circus: 'Circus',
-  oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
+  spahotel: 'Spa hotel', oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
 };
 const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
 const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour', 21: 'Harbour' }; // by lot area

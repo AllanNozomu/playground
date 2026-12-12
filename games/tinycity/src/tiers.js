@@ -150,6 +150,11 @@ export const SPECIALS = [
   { kind: 'ballpark',      at: 220000, w: 7, h: 7, place: 'edge', big: true },
   { kind: 'circuit',       at: 250000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
+  { kind: 'spahotel',      at: 45000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  // Supermarkets spread over town (not landmarks): corner shops, stores and hypermarkets.
+  ...[2500, 9000, 30000, 70000].map((at) => ({ kind: 'supermarket', at, w: 2, h: 1, place: 'mid', ground: 'plaza', rotatable: true, faceRoad: true, spread: true })),
+  ...[15000, 50000, 180000].map((at) => ({ kind: 'supermarket', at, w: 3, h: 3, place: 'mid', ground: 'plaza', big: true, spread: true })),
+  ...[120000, 450000].map((at) => ({ kind: 'supermarket', at, w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true, faceRoad: true, spread: true })),
   // Sports fields: common, so not in the landmarks list.
   { kind: 'soccer',        at: 1500,   w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true, spread: 'rec', replaces: 'rec-none' },
   { kind: 'baseball',      at: 3000,   w: 2, h: 2, place: 'mid', ground: 'lawn', spread: 'rec', replaces: 'rec-none' },

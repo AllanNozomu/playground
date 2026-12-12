@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { N, G_FIELD, G_PARK, G_PLAZA } from './growth.js';
 import { hash01 } from './rng.js';
 import { makeMaterials, getModel, modelKey, modelHeight } from './models.js';
+import * as F from './figures.js';
+import { SHIRTS, SKIN, HORSE_COATS } from './figures.js';
 
 const PITCH = THREE.MathUtils.degToRad(32);
 const VIEW_H = 30;            // world units visible vertically at zoom 1
@@ -24,19 +26,30 @@ const HALF = N / 2;
 // town as cobblestones.
 const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
 const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
-const GRAVEL = '#b8b2a5', COBBLE = '#a8957c', OLD_TOWN_R = 10;
+const GRAVEL = '#b8b2a5', COBBLE = '#9c9a94', OLD_TOWN_R = 10, OLD_TOWN_PAVED = 30000; // stone streets until the city paves them
 const pick3 = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];
 // Street life colours, and the one person size used everywhere (about 0.1 tall).
-const CAR_COLS = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#f2c43d', '#9aa0a6', '#4caf7a', '#7a4fa0'];
-const BUS_COLS = ['#f2c43d', '#d9433a', '#3a78c2', '#2e8b57'];
-const SHIRTS = ['#e2574c', '#3a78c2', '#f2c43d', '#3aa776', '#f08a3c', '#9b6fd1', '#f2f2ee', '#2b3440'];
-const SKIN = ['#f2d6b8', '#e0b48a', '#c99a72', '#8d5a3a', '#5e3b25'];
-const BRIGHT_HELMET = ['#d9302a', '#f2f2ee', '#2b2b2b', '#3a78c2'];
-// put(along, across, y-centre, lenAlong, height, lenAcross, colour): legs, body, head.
-function personAt(put, a, c, base, n) {
-  put(a, c, base + 0.02, 0.014, 0.04, 0.022, ['#2b3440', '#3a3f45', '#4a5a7a', '#6b4f3a'][n & 3]);
-  put(a, c, base + 0.0575, 0.016, 0.035, 0.026, pick3(SHIRTS, n * 7 + 3));
-  put(a, c, base + 0.0835, 0.017, 0.017, 0.017, pick3(SKIN, n * 3 + 1));
+// The drawer figures.js figures draw into here: boxes in an instanced layer. Balls,
+// cylinders and bars become boxes too.
+function drawer(w) {
+  let ox = 0, oz = 0, r = 0, c = 1, s = 0;
+  const D = {
+    box(wd, h, d, x, y, z, col, rot = 0) { w.put(ox + x * c + z * s, y + h / 2, oz - x * s + z * c, wd, h, d, col, r + rot); },
+    cyl(rt, rb, h, x, y, z, col) { D.box(rt + rb, h, rt + rb, x, y, z, col); },
+    sphere(rad, x, y, z, col) { D.box(rad * 1.6, rad * 1.6, rad * 1.6, x, y - rad * 0.8, z, col); },
+    beam(x1, y1, z1, x2, y2, z2, rad, col) {
+      const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      const ex = dx * c + dz * s, ez = -dx * s + dz * c;
+      w.put(ox + mx * c + mz * s, (y1 + y2) / 2, oz - mx * s + mz * c, Math.hypot(dx, dy, dz), rad * 2, rad * 2, col, Math.atan2(-ez, ex), 0, Math.atan2(dy, Math.hypot(dx, dz)));
+    },
+    at(x, z, rot, fn) {
+      const saved = [ox, oz, r];
+      [ox, oz] = [ox + x * c + z * s, oz - x * s + z * c];
+      r += rot; c = Math.cos(r); s = Math.sin(r);
+      try { fn(); } finally { [ox, oz, r] = saved; c = Math.cos(r); s = Math.sin(r); }
+    },
+  };
+  return D;
 }
 const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
 const PAVED_LOT = new Set(['store', 'plaza', 'townhall', 'station', 'hospital', 'stadium', 'tvtower', 'school', 'church',
@@ -449,11 +462,8 @@ export class CityView {
       const hb = hash01(x, y, 401), px = wx + (hash01(x, y, 403) - 0.5) * 0.3, pz = wz + (hash01(x, y, 404) - 0.5) * 0.3;
       let r = hash01(x, y, 402) * Math.PI * 2;
       const bp = (lx, py, lz, sx, sy, sz, c) => props.put(px + lx * Math.cos(r) + lz * Math.sin(r), py, pz - lx * Math.sin(r) + lz * Math.cos(r), sx, sy, sz, c, r);
-      const rider = (lx, deck, n, sit) => {
-        if (!sit) bp(lx, deck + 0.02, 0, 0.014, 0.04, 0.022, ['#2b3440', '#3a3f45', '#4a5a7a'][n % 3]);
-        bp(lx, deck + (sit ? 0.017 : 0.0575), 0, 0.016, 0.035, 0.026, pick3(SHIRTS, n * 7 + 3));
-        bp(lx, deck + (sit ? 0.043 : 0.0835), 0, 0.017, 0.017, 0.017, pick3(SKIN, n * 3 + 1));
-      };
+      const D = drawer(props);
+      const rider = (lx, deck, n, sit) => D.at(px, pz, r, () => (sit ? F.seated : F.person)(D, lx, 0, n, deck));
       if (st.sea[t]) {
         if (landWithin(x, y, 1)) {                                       // swimmers off the shore
           const n = biome === 'beach' ? (hb < 0.4 ? 1 : hb < 0.6 ? 2 : 0) : 0;
@@ -514,6 +524,25 @@ export class CityView {
         }
       }
     };
+    // Trains standing on the line: the model of the day (see figures.js TRAINS), one
+    // car per tile, about one train per 45 tiles of track, kept off each other.
+    const trainAt = new Map(), T = F.trainFor(st.pop);
+    if (st.rail) {
+      const railT = (a) => (st.railAxis === 'h' ? a + st.railLine * N : st.railLine + a * N);
+      for (let a = 0; a < N;) {
+        if (!st.rail[railT(a)]) { a++; continue; }
+        let b = a;
+        while (b < N && st.rail[railT(b)]) b++;
+        const len = b - a, n = Math.floor(len / 45) + (len >= T.cars + 4 ? 1 : 0), seg = len / Math.max(1, n);
+        for (let k = 0; k < n; k++) {
+          const s0 = a + Math.floor(k * seg) + 2, room = Math.floor(seg) - T.cars - 4;
+          if (room < 0) continue;
+          const start = s0 + Math.floor(hash01(k, a, 811) * (room + 1)), fwd = hash01(k, a, 812) < 0.5;
+          for (let c = 0; c < T.cars; c++) trainAt.set(start + c, { role: c === 0 ? 'tail' : c === T.cars - 1 ? 'head' : 'car', flip: !fwd }); // head at the +a end, or turned round
+        }
+        a = b;
+      }
+    }
     for (const ci of this.groundDirty(st)) {
       const w = fresh();
       use(w);
@@ -554,7 +583,7 @@ export class CityView {
           const nE = at(x + 1, y), nW = at(x - 1, y), nS = at(x, y + 1), nN = at(x, y - 1);
           const horiz = (nE || nW) && !nN && !nS, vert = (nN || nS) && !nE && !nW;
           const farm = rl === 1 && nearField(st, x, y);
-          const cobble = rl === 2 && Math.hypot(x + 0.5 - HALF, y + 0.5 - HALF) <= OLD_TOWN_R;
+          const cobble = rl === 2 && st.pop < OLD_TOWN_PAVED && Math.hypot(x + 0.5 - HALF, y + 0.5 - HALF) <= OLD_TOWN_R;
           const c = farm ? GRAVEL : cobble ? COBBLE : ROAD_COL[rl];
           const wRoad = ROAD_W[rl];
           roads.put(wx, y0, wz, wRoad, 0.024, wRoad, c);
@@ -573,7 +602,7 @@ export class CityView {
           const top = y0 + 0.015;
           if (straight) {
             if (farm) piece(marks, 0, 0, top, 1, 0.01, 0.06, '#8fb35a');                 // grass between the ruts
-            else if (cobble) for (const p of [-0.3, 0, 0.3]) piece(marks, p, 0, top - 0.003, 0.012, 0.006, wRoad * 0.96, '#93816a');
+            else if (cobble) for (const p of [-0.25, 0.25]) piece(marks, p, 0, top - 0.003, 0.5 * 0.92, 0.006, wRoad * 0.92, '#a6a39c'); // paving stones
             else if (rl === 2 || rl === 3) piece(marks, 0, 0, top, 0.32, 0.01, 0.05, rl === 3 ? '#f0c75a' : '#f2f2ee');
             else if (rl >= 4) for (const s of [-1, 1]) piece(marks, 0, s * 0.25, top, 0.32, 0.01, 0.04, '#f2f2ee');
           }
@@ -583,6 +612,20 @@ export class CityView {
             bridges.put(wx, 0.05, wz, al ? 1 : deck, 0.1, al ? deck : 1, '#9a8f84');
             bridges.put(wx + rx, 0.17, wz + rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
             bridges.put(wx - rx, 0.17, wz - rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
+          }
+          if (!wet && !(st.rail && st.rail[t]) && !(st.highway && st.highway[t])) {
+            // A ramp up to the bridge deck where a bridge lands on this road.
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const n = x + dx + (y + dz) * N;
+              if (x + dx < 0 || y + dz < 0 || x + dx >= N || y + dz >= N || !st.water[n] || !st.road[n]) continue;
+              const rise = 0.132 - 0.024, tilt = Math.atan(rise), len = Math.hypot(1, rise);
+              const rx = dz ? -dz * tilt : 0, rz = dx ? dx * tilt : 0;
+              const lx = dx ? len : wRoad, lz = dz ? len : wRoad;
+              bridges.put(wx, 0.078 - 0.065, wz, lx, 0.13, lz, '#9a8f84', 0, rx, rz);    // embankment
+              roads.put(wx, 0.078 + 0.002, wz, lx * (dx ? 1 : 1.001), 0.012, lz, c, 0, rx, rz); // road surface
+              for (const sd of [-1, 1]) bridges.put(wx + (dz ? sd * (wRoad / 2 - 0.02) : 0), 0.078 + 0.04, wz + (dx ? sd * (wRoad / 2 - 0.02) : 0),
+                dx ? len : 0.04, 0.07, dz ? len : 0.04, '#e7e1d6', 0, rx, rz);              // parapets
+            }
           }
           if (straight && !wet && !(st.rail && st.rail[t]) && !(st.highway && st.highway[t])) {
             const k = horiz ? x : y;                       // position along the road
@@ -621,25 +664,18 @@ export class CityView {
             if (hash01(x, y, 301) < busy) {
               const lane = hash01(x, y, 302) < 0.5 ? 1 : -1, ac = lane * wRoad * 0.24, kind = hash01(x, y, 304);
               const al = (hash01(x, y, 303) - 0.5) * 0.45;
-              if (rl >= 2 && kind < 0.08) {                                                 // bus
-                piece(props, al * 0.3, ac, top + 0.07, 0.5, 0.13, 0.14, pick3(BUS_COLS, x + y));
-                piece(props, al * 0.3, ac, top + 0.095, 0.505, 0.035, 0.144, '#2b3440');
-                piece(props, al * 0.3, ac, top + 0.137, 0.46, 0.006, 0.12, '#f2f2ee');
-              } else if (kind < 0.22) {                                                     // motorcycle and rider
-                piece(props, al, ac, top + 0.018, 0.08, 0.025, 0.018, '#2b2b2b');
-                piece(props, al, ac, top + 0.045, 0.02, 0.03, 0.026, pick3(SHIRTS, x * 3 + y));
-                piece(props, al, ac, top + 0.07, 0.019, 0.019, 0.019, pick3(BRIGHT_HELMET, x + y * 5));
-              } else {                                                                      // car
-                piece(props, al, ac, top + 0.0275, 0.24, 0.055, 0.13, pick3(CAR_COLS, x * 5 + y));  // the standard car
-                piece(props, al, ac, top + 0.0775, 0.12, 0.045, 0.11, '#2b3440');
-              }
+              const D = drawer(props), heading = (horiz ? Math.PI / 2 : 0) + (lane > 0 ? 0 : Math.PI);
+              const at = (a) => (horiz ? [wx + a, wz + ac] : [wx + ac, wz + a]);
+              if (rl >= 2 && kind < 0.08) F.bus(D, ...at(al * 0.3), pick3(F.BUS_COLS, x + y), heading, top);
+              else if (kind < 0.22) F.motorbike(D, ...at(al), heading, '#2b2b2b', x * 3 + y * 5, top);
+              else F.car(D, ...at(al), pick3(F.CAR_COLS, x * 5 + y), heading, top);
             }
             if (rl >= 2) {
               const walk = (wRoad / 2 + 0.5) / 2, n = hash01(x, y, 305) < (rl >= 3 ? 0.45 : 0.25) ? 1 + (hash01(x, y, 306) < 0.4) : 0;
               for (let i = 0; i < n; i++) {
                 const sd = hash01(x, y, 307 + i) < 0.5 ? 1 : -1;
-                personAt((a, c, py, lA, h, lC, col) => piece(props, a, c, py, lA, h, lC, col),
-                  (hash01(x, y, 309 + i) - 0.5) * 0.8, sd * walk + (hash01(x, y, 311 + i) - 0.5) * 0.08, top - 0.012, x * 7 + y * 3 + i);
+                const a = (hash01(x, y, 309 + i) - 0.5) * 0.8, c = sd * walk + (hash01(x, y, 311 + i) - 0.5) * 0.08;
+                F.person(drawer(props), horiz ? wx + a : wx + c, horiz ? wz + c : wz + a, x * 7 + y * 3 + i, top - 0.012);
               }
             }
           }
@@ -657,6 +693,8 @@ export class CityView {
           for (const p of [-0.33, 0, 0.33]) along(wx, 0.045 + lift, wz, p, 0.08, 0.025, 0.42, '#6b4f3a');
           rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', 0.12);
           rpiece(wx, 0.065 + lift, wz, 1, 0.03, 0.035, '#9aa0a6', -0.12);
+          const car = trainAt.get(st.railAxis === 'h' ? x : y);
+          if (car) F.trainCar(drawer(props), wx, wz, (st.railAxis === 'h' ? Math.PI / 2 : 0) + (car.flip ? Math.PI : 0), T, car.role, 0.075 + lift);
         }
 
         const crop = st.crop[t];
@@ -672,24 +710,9 @@ export class CityView {
           const horses = hash01(x, y, 98) < 0.3, n = hash01(x, y, 97) < 0.5 ? 1 : 2;
           for (let k = 0; k < n + (horses ? 0 : 1); k++) {
             const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
-            const r = hash01(x, y, 47 + k) * Math.PI * 2, c = Math.cos(r), sn = Math.sin(r);
-            const at = (d) => [px + c * d, pz - sn * d];
-            if (horses) {
-              const coat = pick3(['#6b4a33', '#3b2a20', '#8a5a3a', '#d9c7a8', '#f2f2ee'], x * 3 + y + k);
-              crops.put(px, 0.024, pz, 0.075, 0.048, 0.026, coat, r);                              // legs
-              crops.put(px, 0.065, pz, 0.1, 0.038, 0.034, coat, r);                                // body
-              let [hx, hz] = at(0.06); crops.put(hx, 0.088, hz, 0.026, 0.04, 0.022, coat, r);       // neck
-              [hx, hz] = at(0.078); crops.put(hx, 0.105, hz, 0.04, 0.02, 0.02, coat, r);            // head
-              if (hash01(x, y, 99 + k) < 0.5) {                                                    // a rider
-                [hx, hz] = at(-0.005);
-                crops.put(hx, 0.1, hz, 0.016, 0.035, 0.026, pick3(SHIRTS, x + y * 7 + k), r);
-                crops.put(hx, 0.126, hz, 0.017, 0.017, 0.017, pick3(SKIN, x * 5 + y + k), r);
-              }
-            } else {
-              crops.put(px, 0.02, pz, 0.066, 0.04, 0.028, '#3b332c', r);                           // legs
-              crops.put(px, 0.055, pz, 0.11, 0.045, 0.055, k ? '#f3efe6' : '#8a5a3a', r);          // body
-              const [hx, hz] = at(0.066); crops.put(hx, 0.066, hz, 0.033, 0.033, 0.033, '#2f2a25', r); // head
-            }
+            const r = hash01(x, y, 47 + k) * Math.PI * 2, D = drawer(crops);
+            if (horses) F.horse(D, px, pz, r, pick3(HORSE_COATS, x * 3 + y + k), hash01(x, y, 99 + k) < 0.5 ? x + y * 7 + k : undefined);
+            else F.cow(D, px, pz, r, k ? '#f3efe6' : '#8a5a3a');
           }
           if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
         } else if (!st.water[t] && st.ground[t] === G_FIELD) {
@@ -727,7 +750,7 @@ export class CityView {
         const free = !st.water[t] && !rl && !nt;
       if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) < 0.5) // people walking on the sand
         for (let k = 0; k < 1 + (hash01(x, y, 216) < 0.4); k++)
-          personAt((a, c, py, lA, hh, lC, cc) => props.put(wx + (hash01(x, y, 217 + k) - 0.5) * 0.7 + a, py, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7 + c, lA, hh, lC, cc), 0, 0, 0, x * 13 + y + k);
+          F.person(drawer(props), wx + (hash01(x, y, 217 + k) - 0.5) * 0.7, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7, x * 13 + y + k);
         if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
           const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
           const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);
@@ -736,7 +759,7 @@ export class CityView {
           props.put(px + Math.cos(r) * 0.14, 0.004, pz - Math.sin(r) * 0.14, 0.2, 0.006, 0.1, pick3(['#e2574c', '#3a78c2', '#f2c43d', '#9b6fd1'], x + y * 3), r); // towel
           if (hash01(x, y, 212) < 0.5) {                                                    // someone on the beach
             const qx = px + Math.cos(r + 1.5) * 0.16, qz = pz - Math.sin(r + 1.5) * 0.16;
-            if (hash01(x, y, 213) < 0.5) personAt((a, c, py, lA, h, lC, col) => props.put(qx + a, py, qz + c, lA, h, lC, col), 0, 0, 0, x + y * 11);
+            if (hash01(x, y, 213) < 0.5) F.person(drawer(props), qx, qz, x + y * 11);
             else { props.put(qx, 0.01, qz, 0.026, 0.016, 0.075, pick3(SHIRTS, x + y), r); props.put(qx + Math.sin(r) * 0.045, 0.012, qz + Math.cos(r) * 0.045, 0.017, 0.017, 0.017, pick3(SKIN, x * 3 + y), r); } // sunbathing
           }
           if (hash01(x, y, 211) < 0.6) props.put(px - Math.cos(r) * 0.12, 0.04, pz + Math.sin(r) * 0.12, 0.18, 0.014, 0.08, '#f4f4f4', r, 0, 0.3); // deck chair
@@ -829,7 +852,7 @@ export class CityView {
       sig[t] = st.road[t] | (st.ground[t] << 4) | (st.crop[t] << 8) | (st.trees[t] << 12) | (lot << 16) |
         ((st.highway && st.highway[t] ? 1 : 0) << 18) | ((st.rail && st.rail[t] ? 1 : 0) << 19) | ((st.beach && st.beach[t] ? 1 : 0) << 20);
     }
-    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}`, prev = this.groundSig;
+    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}|${st.pop >= OLD_TOWN_PAVED}|${F.trainFor(st.pop).type}`, prev = this.groundSig;
     this.groundSig = sig;
     if (!prev || this.groundKey !== key || this.groundWater !== st.water) {
       this.groundKey = key;
