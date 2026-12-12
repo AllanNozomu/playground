@@ -17,6 +17,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   and a trash can at every bus stop.
 
 **Changed**
+- Small houses counted as shops now look like shops: a shop window with a sign
+  and a striped awning on the ground floor, goods or a bench outside.
 - Town statistics count fire stations, police stations, schools, universities,
   libraries and museums on rows of their own, and add gas stations, kombini and
   drugstores.

@@ -212,6 +212,7 @@ class Builder {
 // ------------------------------------------------------------- models
 
 function house(B, b) {
+  if (b.comm) return shopHouse(B, b);
   if ((b.v >>> 13) % 5 === 0) return bigHouse(B, b);
   const v = b.v, f = b.floors;
   const w = 0.56 + ((v >>> 3) % 4) * 0.04, d = 0.46 + ((v >>> 5) % 3) * 0.04;
@@ -224,6 +225,23 @@ function house(B, b) {
   if ((v >>> 9) % 3 === 0) B.box('plain', 0.24, 0.12, 0.2, jx - w / 2 - 0.1, 0, jz + 0.08, pick(HOUSE_WALLS, v, 2)); // shed
   if ((v >>> 11) % 2 === 0) B.box('plain', 0.9, 0.06, 0.02, 0, 0, 0.44, '#e9e1d0'); // picket fence
   if (f <= 2) yardLife(B, v, -0.4, 0.4, jz + d / 2 + 0.05, 0.4);                      // pets, plants, someone outside
+}
+
+// A small house with a shop on the ground floor (b.comm, 1–2 floors): a glass shop
+// front with a sign and a striped awning, the home above under a gable roof, goods
+// or a bench outside and a customer.
+function shopHouse(B, b) {
+  const v = b.v, f = b.floors, w = 0.68, d = 0.56, z = -0.1, wall = pick(HOUSE_WALLS, v);
+  B.box('plain', 1, 0.004, 0.34, 0, 0, 0.33, '#cfc9bd');                             // paved front
+  shopFront(B, 0, z, w, d, FLOOR_H, wall, pick(AWNINGS, v, 5), { awning: pick(AWNINGS, v, 2) });
+  const h = f * FLOOR_H + 0.03;
+  if (f > 1) B.box('wall', w, h - FLOOR_H - 0.03, d, 0, FLOOR_H + 0.03, z, wall, { cell: 0.24 });
+  B.gable(w + 0.08, 0.22, d + 0.1, 0, h, z, pick(ROOFS, v, 4));
+  B.box('plain', 0.07, 0.18, 0.07, -w * 0.28, h + 0.04, z - 0.08, '#8a6f62');           // chimney
+  if (mix(v + 21) % 2) for (let k = 0; k < 3; k++)                                    // crates of goods
+    B.box('plain', 0.07, 0.05, 0.06, -0.24 + k * 0.08, 0.004, 0.27, pick(['#e2574c', '#f2c43d', '#78b443', '#e9a23b'], v, k * 2 + 1));
+  else bench(B, -0.2, 0.3, 0);
+  person(B, 0.22, 0.3, v + 7, 0.004);
 }
 
 // A bigger house on one tile: an L-shaped house with an attached garage, a
