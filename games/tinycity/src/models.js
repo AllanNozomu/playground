@@ -3284,6 +3284,38 @@ function restaurant(B, b) {
   for (let k = 0; k < 6; k++) if (mix(v + (k) * 7919) % 3) car(B, 0.66, -0.75 + k * 0.3, CAR_COLS[mix(v + (k + 9) * 7919) % CAR_COLS.length], Math.PI / 2);
 }
 
+// Suspension bridge: two tall towers out in the water near each bank, main cables
+// sagging between them and running down to anchorages on land, hangers down to the
+// deck. Built along local x over the whole lot; the deck itself is the road bridge
+// (drawn with the roads).
+function suspensionbridge(B, b) {
+  const v = b.v, L = Math.max(b.w, b.h), col = pick(['#c8432f', '#e8e6e1', '#3f6f8f'], v), Z = 0.47;
+  const tx = Math.max(0.3, L / 2 - 1.6), top = 2.4, sag = 0.5, deck = 0.18;
+  for (const sx of [-1, 1]) {
+    const x = sx * tx;
+    for (const z of [-Z, Z]) B.box('plain', 0.14, top + 0.35, 0.14, x, -0.35, z, col);  // tower legs, from the river bed
+    for (const y of [0.75, 1.6, top - 0.12]) B.box('plain', 0.12, 0.12, Z * 2 + 0.14, x, y, 0, col); // cross beams
+    B.box('plain', 0.22, 0.12, 0.22, x, -0.35, -Z, '#8d949b');                       // footings
+    B.box('plain', 0.22, 0.12, 0.22, x, -0.35, Z, '#8d949b');
+    for (const z of [-Z, Z]) B.box('plain', 0.18, 0.08, 0.18, x, top, z, col);          // saddles
+    for (const z of [-Z, Z]) {                                                          // back spans down to the anchorages
+      B.beam(x, top + 0.05, z, sx * (L / 2 - 0.15), deck + 0.05, z, 0.022, col, 6);
+      B.box('plain', 0.3, 0.2, 0.2, sx * (L / 2 - 0.15), 0, z, '#9a958c');
+      for (let k = 1; k < 4; k++) {                                                    // hangers on the back spans
+        const t = k / 4, hx = x + (sx * (L / 2 - 0.15) - x) * t, hy = top + 0.05 + (deck + 0.05 - top - 0.05) * t;
+        if (hy > deck + 0.08) B.box('plain', 0.01, hy - deck, 0.01, hx, deck, z, '#3a3f45');
+      }
+    }
+  }
+  const cable = (x) => deck + sag + (top + 0.05 - deck - sag) * (x / tx) ** 2;             // the main span, a parabola
+  const n = Math.max(8, Math.round(tx * 8));
+  for (const z of [-Z, Z]) for (let i = 0; i < n; i++) {
+    const x1 = -tx + (2 * tx * i) / n, x2 = -tx + (2 * tx * (i + 1)) / n;
+    B.beam(x1, cable(x1), z, x2, cable(x2), z, 0.022, col, 6);
+    if (i && (cable(x1) - deck > 0.05)) B.box('plain', 0.01, cable(x1) - deck, 0.01, x1, deck, z, '#3a3f45'); // hangers
+  }
+}
+
 // Gyms: a 1x1 studio with big windows and bikes inside; a 2x1 fitness centre
 // with a weights floor, an outdoor workout corner and a running lane.
 function gym(B, b) {
@@ -5290,7 +5322,7 @@ export function getModel(b) {
       stadium, ballpark, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
-      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise, supermarket, spahotel, athletics, restaurant, bar, clothes, cardealer, gym, lumbercamp, sawmill,
+      ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise, supermarket, spahotel, athletics, restaurant, bar, clothes, cardealer, gym, lumbercamp, sawmill, suspensionbridge,
     })[b.kind]?.(B, vb);
   }
   if ((b.kind === 'house' && b.floors >= 3) || b.kind === 'big') adverts(B, vb.v, b.kind === 'big' ? 8 : b.floors);

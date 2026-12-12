@@ -54,6 +54,8 @@ that appears at population X always disappears at X.
   for a feature, but **append new `SPECIALS` at the end** of `tiers.js`, so that
   older landmarks keep their order and their places.
 
+**Terrain at the start** (`createWorld`): the river, the sea on beach maps, natural lakes (`makeLake`: one on plains and snow, three in the desert, reserved so roads go round them), woods, and the reserved corridors (rail, power, highway), the airport site and the central park.
+
 **Grid.** N = 129 tiles, centre C = 64. Roads run on a lattice every S = 4 tiles,
 so blocks are 3×3 (`onLattice` tiles are kept free for future roads).
 `st.*` holds typed arrays per tile: `road`, `water`, `owner` (building id or -1),
@@ -99,6 +101,7 @@ A spec (`tiers.js` → `SPECIALS`) has `kind`, `at` and `w`×`h`, plus flags:
 | `retire` | No building: removes every building of that kind and puts houses on their tiles (`retireKind`). |
 | `clearsCore` | May clear small houses downtown and take over the street there (the cathedral). |
 | `woods` | Prefers tiles with trees (the lumber camp). |
+| `bridge` | No lot: spans the best river crossing, owns no tiles (`placeBridge`, the suspension bridge). |
 | `only`, `not` | Biome filters, e.g. `only: ['beach']`. `SWAP` swaps a kind per biome (tennis → ice rink on snow). |
 | `water`, `sea`, `dock`, `rail`, `airport`, `terminal`, `offshore` | Special placers: `placeStation`, `placeAirport`, `placeTerminal`, `placeOffshore`, `openDock`. |
 
@@ -137,7 +140,7 @@ landmarks (`gapTo(marks)`).
 | 750–5k | fire station 750 · central park 800 (7x7) · police 1.3k · bus station 1.5k (→3x3 6k →7x3 60k) · clinic 2.2k · train station 3k (30k, 150k) · lighthouse 5k |
 | 7k–25k | mall 7k (→7x3 90k →7x7 300k) · port 9k (dock grows 70k) · circus 10k · marina 12k *(beach)* · hospital 13k · museum 15k · big park 20k · club 20k · oil rig 20k *(beach)* · airport 24k (120k, 350k) · cathedral 25k |
 | 28k–60k | stadium 28k · forest park 30k *(not desert)* · TV tower 32k · zoo 35k · theatre 40k · power plant 45k (→7x3 200k →7x7 500k) · spa hotel 45k · kart track 50k · ski resort 50k *(snow)* · Ferris wheel 55k · botanic garden 60k |
-| 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · big stadium 150k |
+| 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · suspension bridge 120k · big stadium 150k |
 | 160k–400k | lattice tower 160k · ballpark 220k · rail terminal 250k · race circuit 250k · sky spire 400k · launch site 400k · observatory 400k |
 
 **Spread buildings** (not in the landmark list): store 180 · plaza 350 ·
@@ -193,6 +196,7 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   (as `boatShare` does), or it won't update.
 - The "whole" pass after the chunks redraws the riverside decks and the giant ads
   on every sync.
+- Road bridges change style with `bridgeStage(pop)`: wood, then stone, concrete with lamps, then steel truss. Each bridge is shifted a stage by a hash of its line. Tiles under the suspension bridge keep the plain deck.
 - Trains: laid out in `syncGround` (`trainAt`). One car per tile, and `flip` turns
   the train round. `MAX_ZOOM` is exported and also used by `main.js`.
 

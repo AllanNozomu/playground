@@ -29,6 +29,9 @@ const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
 const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
 // Boats on the water, and umbrellas and people on the beach, come with the town, a few at a time: the share of boat spots
 // in use grows smoothly (on a log scale) from 100 to 200,000 people, in 48 small steps.
+// Road bridges get better as the town grows: 0 wood, 1 stone, 2 concrete with lamps,
+// 3 steel truss (avenues, and some others in a big city).
+const bridgeStage = (pop) => (pop < 4000 ? 0 : pop < 15000 ? 1 : pop < 60000 ? 2 : 3);
 const boatShare = (pop) => Math.round(Math.min(1, Math.max(0, Math.log(pop / 100) / Math.log(2000))) ** 1.3 * 48) / 48;
 const GRAVEL = '#b8b2a5', COBBLE = '#9c9a94', OLD_TOWN_R = 10, OLD_TOWN_PAVED = 30000; // stone streets until the city paves them
 const pick3 = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];
@@ -608,6 +611,9 @@ export class CityView {
         a = b;
       }
     }
+    const suspended = new Set();                                   // road tiles under the suspension bridge
+    for (const b of st.buildings) if (b.kind === 'suspensionbridge')
+      for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) suspended.add(b.x + dx + (b.y + dy) * N);
     for (const ci of this.groundDirty(st)) {
       tally = { cars: 0, buses: 0, motorbikes: 0, boats: 0, cows: 0, horses: 0, people: 0 };
       const w = fresh();
@@ -674,10 +680,48 @@ export class CityView {
           }
           if (wet) {
             const al = horiz || (!vert && (nE || nW));
-            const deck = rl >= 4 ? 1 : 0.8, rx = al ? 0 : deck / 2 - 0.02, rz = al ? deck / 2 - 0.02 : 0;
-            bridges.put(wx, 0.05, wz, al ? 1 : deck, 0.1, al ? deck : 1, '#9a8f84');
-            bridges.put(wx + rx, 0.17, wz + rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
-            bridges.put(wx - rx, 0.17, wz - rz, al ? 1 : 0.04, 0.08, al ? 0.04 : 1, '#e7e1d6');
+            const deck = rl >= 4 ? 1 : 0.8, side = deck / 2 - 0.02;
+            // Pieces in bridge coordinates (along, across), tilted along the road.
+            const P = (a, c, py, lA, hgt, lC, color, tilt = 0) => (al
+              ? bridges.put(wx + a, py, wz + c, lA, hgt, lC, color, 0, 0, tilt)
+              : bridges.put(wx + c, py, wz + a, lC, hgt, lA, color, 0, tilt, 0));
+            const jit = hash01(al ? y : x, al ? 1 : 2, 451);                 // each bridge a little ahead or behind
+            let style = Math.max(0, bridgeStage(st.pop) - (jit < 0.35 ? 1 : 0));
+            if (style === 3 && rl < 3 && jit < 0.7) style = 2;               // trusses mostly on the avenues
+            if (rl >= 3) style = Math.max(style, 2);
+            if (suspended.has(t)) style = 2;                                 // the suspension bridge carries the deck
+            if (style === 0) {                                               // wooden bridge on piles
+              P(0, 0, 0.05, 1, 0.08, deck, '#8a6a48');
+              for (let k = 0; k < 4; k++) P(-0.375 + k * 0.25, 0, 0.092, 0.04, 0.004, deck, '#6b4a33');   // plank joints
+              for (const s of [-1, 1]) {
+                P(0, s * side, 0.19, 1, 0.025, 0.025, '#6b4a33');                                        // hand rail
+                for (const a of [-0.25, 0.25]) P(a, s * side, 0.14, 0.03, 0.1, 0.03, '#6b4a33');
+                P(0, s * (side - 0.05), -0.15, 0.06, 0.32, 0.06, '#5a3e28');                              // piles
+              }
+            } else if (style === 1) {                                        // stone bridge with parapets and a pier
+              P(0, 0, 0.05, 1, 0.1, deck, '#b5aa96');
+              for (const s of [-1, 1]) P(0, s * side, 0.17, 1, 0.1, 0.06, '#a39886');
+              P(0, 0, -0.2, 0.22, 0.4, deck, '#a39886');
+              P(0, 0, -0.01, 0.6, 0.06, deck * 0.96, '#8f8676');                                            // arch shadow
+            } else {                                                         // concrete deck, lamps; a steel truss on top
+              P(0, 0, 0.05, 1, 0.1, deck, '#9a8f84');
+              for (const s of [-1, 1]) P(0, s * side, 0.17, 1, 0.08, 0.04, '#e7e1d6');
+              P(0, 0, -0.2, 0.16, 0.4, deck * 0.7, '#8d949b');                                              // pier
+              const ls = (al ? x : y) % 2 ? 1 : -1;                          // a lamp every tile, sides taking turns
+              P(0, ls * side, 0.33, 0.02, 0.32, 0.02, '#5d646b');
+              P(0, ls * (side - 0.06), 0.49, 0.02, 0.02, 0.12, '#5d646b');
+              P(0, ls * (side - 0.1), 0.475, 0.05, 0.02, 0.05, '#fff1b8');
+              if (style === 3) {
+                const sc = '#4a7a9a', H = 0.45, tilt = Math.atan2(H, 1), dl = Math.hypot(1, H);
+                for (const s of [-1, 1]) {
+                  P(0, s * side, 0.1 + H, 1, 0.04, 0.04, sc);                                              // top chord
+                  P(-0.5, s * side, 0.1 + H / 2, 0.04, H, 0.04, sc);                                         // posts
+                  P(0, s * side, 0.1 + H / 2, dl, 0.03, 0.03, sc, tilt);                                     // an X in each panel
+                  P(0, s * side, 0.1 + H / 2, dl, 0.03, 0.03, sc, -tilt);
+                }
+                P(-0.5, 0, 0.1 + H, 0.04, 0.04, deck, sc);                                                 // portal beams
+              }
+            }
           }
           if (!wet && !(st.rail && st.rail[t]) && !(st.highway && st.highway[t])) {
             // A ramp up to the bridge deck where a bridge lands on this road.
@@ -1034,7 +1078,7 @@ export class CityView {
       sig[t] = st.road[t] | (st.ground[t] << 4) | (st.crop[t] << 8) | (st.trees[t] << 12) | (lot << 16) |
         ((st.highway && st.highway[t] ? 1 : 0) << 18) | ((st.rail && st.rail[t] ? 1 : 0) << 19) | ((st.beach && st.beach[t] ? 1 : 0) << 20);
     }
-    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}|${st.pop >= OLD_TOWN_PAVED}|${F.trainFor(st.pop).type}|${boatShare(st.pop)}`, prev = this.groundSig;
+    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}|${st.pop >= OLD_TOWN_PAVED}|${F.trainFor(st.pop).type}|${boatShare(st.pop)}|${bridgeStage(st.pop)}|${B.some((b) => b.kind === 'suspensionbridge')}`, prev = this.groundSig;
     this.groundSig = sig;
     if (!prev || this.groundKey !== key || this.groundWater !== st.water) {
       this.groundKey = key;

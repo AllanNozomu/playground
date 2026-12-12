@@ -565,6 +565,7 @@ function placeSpecial(st, spec, n) {
   if (spec.dockGrow) return growDock(st, spec);
   if (spec.terminal) return placeTerminal(st, spec, n);
   if (spec.retire) return retireKind(st, spec.kind);
+  if (spec.bridge) return placeBridge(st, spec);
   if (SPECIALS.some((r) => r.retire && r.kind === spec.kind && st.pop >= r.at)) return true; // outgrown before it found a place
   if (spec.reserved) {
     const { x, y, w, h } = st.park;
@@ -1334,6 +1335,37 @@ function buildHome(st, rng) {
     return true;
   }
   return false;
+}
+
+// The suspension bridge: towers and cables over an existing road bridge, the
+// widest road across the river, nearest the centre (at least 3 tiles of water).
+// It spans the bridge and one land tile at each end, and owns no tiles: the road
+// stays a road. Placed along x (rot 0) or along y (rot 1, model turned).
+function placeBridge(st, spec) {
+  const wetRoad = (x, y) => inside(x, y) && st.water[idx(x, y)] && st.road[idx(x, y)] && !st.rail[idx(x, y)] && !st.highway[idx(x, y)];
+  const landRoad = (x, y) => inside(x, y) && st.road[idx(x, y)] && !st.water[idx(x, y)];
+  let best = null, bestScore = -Infinity;
+  for (const alongX of [true, false]) for (let line = 0; line < N; line += S) for (let a = 1; a < N - 1; a++) {
+    const at = (k) => (alongX ? [k, line] : [line, k]);
+    if (!wetRoad(...at(a)) || wetRoad(...at(a - 1))) continue;          // the start of a run over water
+    let e = a;
+    while (e + 1 < N && wetRoad(...at(e + 1))) e++;
+    if (e - a + 1 < 3 || !landRoad(...at(a - 1)) || !landRoad(...at(e + 1))) continue;
+    let level = 9;
+    for (let k = a; k <= e; k++) level = Math.min(level, st.road[idx(...at(k))]);
+    const [mx, my] = at((a + e) / 2);
+    const score = level * 20 - distC(mx, my);
+    if (score > bestScore) { bestScore = score; best = { alongX, line, a: a - 1, e: e + 1 }; }
+  }
+  if (!best) return false;
+  const L = best.e - best.a + 1;
+  const [x, y] = best.alongX ? [best.a, best.line] : [best.line, best.a];
+  const b = {
+    id: st.buildings.length, kind: spec.kind, x, y, w: best.alongX ? L : 1, h: best.alongX ? 1 : L, floors: 1, rot: best.alongX ? 0 : 1,
+    d: distC(x, y), v: hash01(x, y, st.seed + 51) * (1 << 30) | 0, amb: 1, comm: false, builtAt: st.pop,
+  };
+  st.buildings.push(b);                                    // no tiles owned, no homes: the population is unchanged
+  return true;
 }
 
 // A building the town has outgrown (a lumber camp, a sawmill) goes; small houses

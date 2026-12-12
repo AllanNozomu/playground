@@ -256,6 +256,8 @@ SPECIALS.push(
   // Gyms spread over town, 1x1 and 2x1.
   ...[[2500, 1], [8000, 2], [18000, 1], [35000, 2], [60000, 1], [100000, 2], [180000, 1], [300000, 2]]
     .map(([at, a]) => ({ kind: 'gym', at, ...SHOP_SIZE[a] })),
+  // The river crossing the city is proudest of becomes a suspension bridge.
+  { kind: 'suspensionbridge', at: 120000, bridge: true },
   // Bigger playgrounds (2x1) among the homes.
   ...[5000, 16000, 40000, 90000, 200000].map((at) => ({ kind: 'playground', at, w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true, spread: 'rec', replaces: 'rec-none' })),
 );

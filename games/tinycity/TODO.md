@@ -58,7 +58,7 @@ Things to implement later.
   (static, not animated), up in the sky. One of the planes tows an advertising
   banner for allannozomu.com.br.
 
-- [ ] **Bridges that evolve, and a suspension bridge landmark.** As the city grows,
+- [x] **Bridges that evolve, and a suspension bridge landmark.** As the city grows,
   upgrade some of the bridges to better ones. One of them becomes a suspension
   bridge (towers and cables) and is listed as a landmark.
 
