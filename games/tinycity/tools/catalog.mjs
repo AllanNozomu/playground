@@ -9,7 +9,7 @@ import { PARTS } from './lib/parts.mjs';
 import { ROADS, CITY } from './lib/roads.mjs';
 import { City, isLandmark } from '../src/growth.js';
 import { SPECIALS } from '../src/tiers.js';
-import { allKinds, ROOT } from './lib/kinds.mjs';
+import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
 
 const CITIES = [['meadowbrook', 'plains'], ['Ashford', 'desert'], ['Millvale', 'snow'], ['Fieldden', 'beach']];
 const POPS = [10000, 100000, 1000000];
@@ -106,8 +106,8 @@ function roadTable() {
   })), [['Preview', 'preview'], ['Type', 'label'], ['What it is', 'note'], ['Pictured at', 'pop']]);
 }
 
-// Reusable parts, one table per group, with the kinds that call each directly.
-function partTables() {
+// Reusable parts with the kinds that draw each (directly or through helpers).
+function partRows() {
   const lines = readFileSync(ROOT + 'src/models.js', 'utf8').split('\n'), decls = [];
   lines.forEach((l, i) => { const m = l.match(/^(?:export )?function (\w+)\(/); if (m) decls.push([m[1], i]); });
   const body = new Map(decls.map(([n, s], i) => [n, lines.slice(s, decls[i + 1]?.[1] ?? lines.length).join('\n')]));
@@ -123,17 +123,22 @@ function partTables() {
   const AM = readFileSync(ROOT + 'src/models.js', 'utf8').match(/const AMENITIES = \{([\s\S]*?)\n\};/)?.[1] ?? '';
   const amUsers = (key) => [...AM.matchAll(/(\w+): \{([^}]*)\}/g)].filter((m) => new RegExp(`\\b${key}:`).test(m[2])).map((m) => m[1]);
   const AM_KEY = { kiosk: 'kiosk', outdoorGym: 'gym', trashCan: 'bin' };
-  const groups = [...new Set(PARTS.map((p) => p.group))];
-  return groups.map((g) => `### ${g}\n\n` + table(PARTS.filter((p) => p.group === g).map((p) => {
+  return PARTS.map((p) => {
     const re = new RegExp(`\\b${p.name}\\(`);
     const users = p.name === 'perimeterFence' ? fenced : AM_KEY[p.name] ? amUsers(AM_KEY[p.name]) : kinds.filter((k) => re.test(reached.get(k)));
     const street = p.file === 'figures.js' && new RegExp(`F\\.${p.name}\\(|\\b${p.name}\\(`).test(renderer);
-    return {
-      preview: existsSync(`${ROOT}previews/parts/${p.name}.jpg`) ? `<img src="previews/parts/${p.name}.jpg" width="160" alt="${p.name}">` : '',
-      name: p.name, file: p.file, sample: '`' + p.draw.replace(/\|/g, '\\|') + '`',
-      users: (users.length ? `${users.length}: ${users.slice(0, 8).join(', ')}${users.length > 8 ? '…' : ''}` : '–') + (street ? ' · street life' : ''),
-    };
-  }), [['Preview', 'preview'], ['Part', 'name'], ['File', 'file'], ['Used by', 'users'], ['Sample call', 'sample']])).join('\n\n');
+    return { ...p, users, street };
+  });
+}
+const parts = partRows();
+// One table per group.
+function partTables() {
+  const groups = [...new Set(PARTS.map((p) => p.group))];
+  return groups.map((g) => `### ${g}\n\n` + table(parts.filter((p) => p.group === g).map((p) => ({
+    preview: existsSync(`${ROOT}previews/parts/${p.name}.jpg`) ? `<img src="previews/parts/${p.name}.jpg" width="160" alt="${p.name}">` : '',
+    name: p.name, file: p.file, sample: '`' + p.draw.replace(/\|/g, '\\|') + '`',
+    users: (p.users.length ? `${p.users.length}: ${p.users.slice(0, 8).join(', ')}${p.users.length > 8 ? '…' : ''}` : '–') + (p.street ? ' · street life' : ''),
+  })), [['Preview', 'preview'], ['Part', 'name'], ['File', 'file'], ['Used by', 'users'], ['Sample call', 'sample']])).join('\n\n');
 }
 
 const out = `# TinyCity catalogue
@@ -204,4 +209,12 @@ growth or drawing code changes). Road levels come from \`growth.js\`; looks from
 ${roadTable()}
 `;
 writeFileSync(ROOT + 'CATALOG.md', out);
+// The same data for models.html.
+const json = {
+  kinds: [...landmarks.map((r) => ({ ...r, category: 'landmark' })), ...spread.map((r) => ({ ...r, category: 'spread' })), ...grown.map((r) => ({ ...r, category: 'grown' }))]
+    .map(({ preview, ...r }) => ({ ...r, sizes: sizesOf(r.kind) })),
+  parts: parts.map(({ name, group, file, draw, users, street }) => ({ name, group, file, draw, users, street })),
+  roads: ROADS.map(({ name, label, note, pop }) => ({ name, label, note, pop })),
+};
+writeFileSync(ROOT + 'previews/catalog.json', JSON.stringify(json) + '\n');
 console.log(`CATALOG.md: ${landmarks.length} landmarks, ${spread.length} spread, ${grown.length} grown kinds`);

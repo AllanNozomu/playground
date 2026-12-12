@@ -30,17 +30,12 @@ const specs = allKinds().map((kind) => {
   return { kind, w, h, v: 0, x: 10, y: 10, rot: 0, cut: 0, comm: false, floors: kind === 'big' ? 20 : 1 };
 });
 
-// models.js keeps its helpers private: serve a copy that also exports the ones the
-// parts list draws (in memory only; the file on disk is never changed).
-const modelsSrc = readFileSync(ROOT + 'src/models.js', 'utf8');
-const exposed = ['Builder', 'figD', ...new Set(PARTS.filter((p) => p.file === 'models.js').map((p) => p.name))];
-const exposeJs = modelsSrc + `\nexport { ${exposed.join(', ')} };\n`;
 const parts = PARTS.map((p) => ({ key: 'part:' + p.name, name: p.name, draw: p.draw }));
 
 const page = `<!DOCTYPE html><html><body style="margin:0">${importMap()}
 <script type="module">
 import * as THREE from 'three';
-import * as M from '/src/models-expose.js';
+import * as M from '/src/models.js';
 import * as F from '/src/figures.js';
 const { getModel, makeMaterials, setBiome } = M;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -99,7 +94,7 @@ window.__ready = true;
 </script></body></html>`;
 
 const t0 = performance.now();
-const server = await serve({ '/__previews.html': page, '/src/models-expose.js': exposeJs });
+const server = await serve({ '/__previews.html': page });
 const browser = await launch();
 const tab = await browser.newPage();
 const errors = [];

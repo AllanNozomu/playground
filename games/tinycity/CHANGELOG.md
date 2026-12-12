@@ -7,6 +7,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 ## Unreleased (becomes v7 at the next push)
 
 **New**
+- `models.html`: every building, shared part and road type, with search, when and
+  where each appears, and a 3D view that turns by itself; drag to orbit, scroll or
+  pinch to zoom, and try other sizes, variants and terrains.
 - Kiosks, outdoor gyms and trash cans: on the beach, in parks (gyms too), at the
   amusement park, water park and zoo, around stadiums and the ballpark, on plazas,
   and a trash can at every bus stop.

@@ -19,15 +19,10 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 Developer tooling and code structure: nothing in the game changes.
 
-- [ ] **Model workbench.** A page, not linked from the game
-  (`games/tinycity/workbench.html`), to build and check models in a controlled
-  place:
-  - Pick by URL: `?kind=zoo&w=7&h=7&v=0-7&biome=snow` shows one model or a grid of
-    variants, with orbit, zoom and the game's lighting (reuse `ModelPreview` and
-    `getModel`).
-  - Overlays to toggle: the tile grid and footprint, the front (+z) arrow and the
-    bounding box. Red marks for parts that stick out of the lot and for coplanar
-    faces (z-fighting).
+- [ ] **Model workbench.** `models.html` already lists every model with search,
+  facts, sizes, variants, terrains, orbit and zoom. Still to add:
+  - Overlays to toggle: the front (+z) arrow and the bounding box; red marks for
+    parts that stick out of the lot and for coplanar faces (z-fighting).
   - Optional context: houses and a street around the model, to judge scale and
     the street side.
   - A sandbox mode for the game, e.g. `?place=zoo@40,40`, to drop a landmark onto

@@ -5542,3 +5542,7 @@ export function getModel(b) {
 export function modelHeight(b) {
   return b.kind === 'house' || b.kind === 'big' ? b.floors * FLOOR_H + 0.3 : 1;
 }
+
+// The builder and the reusable parts (CATALOG.md → Reusable parts), for models.html
+// and tools/previews.mjs, which draw each part on its own.
+export { Builder, figD, parkTree, palmTree, zooTree, bush, flowerBed, flowerPot, bench, cafeTable, parasol, lounger, crowd, carPark, windTurbine, lowFence, meshFence, perimeterFence, shopFront };
