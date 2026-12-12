@@ -2,6 +2,7 @@ import { City, cityStats, isLandmark, BIOMES, N } from './growth.js';
 import { setBiome } from './models.js';
 import { CityView, MAX_ZOOM } from './renderer.js';
 import { ModelPreview } from './preview.js';
+import { VERSION } from './version.js';
 import { TIERS, tierIndex, reach } from './tiers.js';
 
 // Startup timing: the first statement runs once every module has downloaded.
@@ -296,6 +297,7 @@ $('bugBtn').addEventListener('click', async () => {
   const b = selected !== null && view.st ? view.st.buildings.find((o) => o.id === selected) : null;
   const lines = [
     'TinyCity bug report',
+    `Version: ${VERSION}`,
     `Map: ${seed}`, `Terrain: ${biome}`, `Inhabitants: ${pop}`,
     `View: tile ${x},${y} · zoom ${zoom} · facing ${dir}`,
     ...(b ? [`Landmark: ${b.kind} ${b.w}x${b.h} at ${b.x},${b.y}`] : []),

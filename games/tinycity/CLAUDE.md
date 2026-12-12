@@ -23,6 +23,13 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
   only before a push or when asked (see Testing).
 - **Decisions** go in `DECISIONS.md`, one line each, in the same commit. Read it
   before changing something that looks deliberate.
+- **One version per push.** When the user asks to push or to prepare a version:
+  `node tools/test.mjs heavy`; bump `src/version.js`; turn "Unreleased" in
+  `CHANGELOG.md` into the new version (player terms, from
+  `git log tinycity-vN..HEAD -- games/tinycity`); `node tools/catalog.mjs`;
+  commit "tinycity: vN+1"; tag `tinycity-vN+1`. Push only when asked
+  (`git push origin main --tags`). Between versions, add notable changes to
+  "Unreleased".
 
 ## Files
 
@@ -38,7 +45,8 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `src/rng.js` | `Rng` (seeded), `hash01(x, y, salt)`, `hashString`, `valueNoise`. |
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
-| `DECISIONS.md`, `TODO.md`, `MODELS-AND-TESTS.md` | Why things are as they are; work to do; notes on models and tests. |
+| `CATALOG.md` | Generated (`node tools/catalog.mjs`): every kind, when it appears, sizes, stages, counts at 10k/100k/1M, spacing. Read it instead of `tiers.js` for "what's where". |
+| `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
 
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
 (plains|desert|snow|beach), `pop`, `x`, `y` (tile), `zoom`, plus a view direction.
@@ -136,6 +144,8 @@ landmarks (`gapTo(marks)`).
 
 ### When things appear (populations from `SPECIALS`; `tiers.js` is the source of truth)
 
+Sizes, stages, real counts and spacing per kind: `CATALOG.md`.
+
 **Stages** (`TIERS`): Hamlet 0 · Village 100 · Town 500 · Small city 2,000 · City 10,000 · Metropolis 50,000.
 
 **Landmarks**: a stage list means the building is replaced by a bigger one at each step.
@@ -149,14 +159,10 @@ landmarks (`gapTo(marks)`).
 | 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · suspension bridge 120k · big stadium 150k |
 | 160k–400k | lattice tower 160k · ballpark 220k · rail terminal 250k · race circuit 250k · sky spire 400k · launch site 400k · observatory 400k |
 
-**Spread buildings** (not in the landmark list): store 180 · plaza 350 ·
-playgrounds from 300 (2x1 from 5k) · water towers from 400 · restaurants 800 ·
-bars 1.2k · parks 1.4k · football 1.5k · clothes 2k · supermarkets 2.5k · gyms 2.5k ·
-baseball 3k · tennis 3.2k · car dealers 4k · car parks 5k · car plant 120k ·
-aircraft factory 300k. On beach maps, ships from 30k and cruise ships from 120k.
-In the desert, pumpjacks from 800. Lumber camp 40–6k, sawmill 300–20k (not desert).
-Neighbourhood recreation (`tiers.js`, the `kinds` loop) is added every 17% more
-people up to 100k, then every 15,000.
+**Spread buildings** (shops, sports fields, playgrounds, water towers, pumpjacks,
+ships…): every entry, size and real count is in `CATALOG.md`. Neighbourhood
+recreation (`tiers.js`, the `kinds` loop) is added every 17% more people up to
+100k, then every 15,000.
 
 **Random choices.** `b.v` (the building's variant seed) picks colours and options in
 `models.js` via `pick(arr, v, shift)` or `mix(v + k)`. In `renderer.js`, ground
@@ -183,10 +189,7 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
 - `placed(B, ox, oz, rot, fn)` draws `fn` moved and turned. Figures from
   `figures.js` are wrapped by `fig()`: `person(B, x, z, n, y, shirt)`, `car`,
   `horse`, …
-- **Adding a kind**: write `function kind(B, b)` and add it to the table in
-  `getModel` (`({ farm, well, … })[b.kind]`). Add a name in `main.js` →
-  `LANDMARK_NAMES` if it's a landmark, or add it to `NOT_LANDMARK` in
-  `growth.js` if not. Add a statistics row in `STAT_GROUPS` if wanted.
+- **Adding a kind**: follow "Recipe: add a landmark or building" below.
 - Shared helpers: `perimeterFence` with the `FENCED` table (fences open at the
   front gate), `meshFence`, `hedgeMaze`, `bench`, `crowd`, `carPark`,
   `drawPath`, `shopFront`, `cafeTable`, `bowlFans`, `zooTree`.
@@ -194,6 +197,27 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   predicates for places people must not stand.
 - Ads: `adverts` (roof and wall boards on houses with ≥ 3 floors); `pixelText`
   and `GLYPHS` draw `SITE` text (allannozomu.com.br).
+
+## Recipe: add a landmark or building
+
+1. **When and where**: append a `SPECIALS` entry at the **end** of `tiers.js`
+   (`kind`, `at`, `w`×`h`, `place`, flags from the table above). Repeat entries
+   for more copies or bigger stages (`replaces: kind` or `growsIn`). Check
+   `CATALOG.md` for what already sits at that population and place.
+2. **The model**: `function kind(B, b)` in `models.js`. Front faces +z, stay inside
+   the lot (±w/2, ±h/2), lift touching flat parts by ≥ 0.002. Reuse the shared
+   helpers above. Add it to the `getModel` table `({ farm, well, … })[b.kind]`.
+3. **Only if needed**: `modelKey` if the shape depends on more than size and
+   variant; `FENCED`, `VISITORS`/`SWIMMERS`/`KEEP_OUT` for fences and people;
+   `SNOWMEN` for snow maps.
+4. **Naming**: a landmark gets a name in `main.js` → `LANDMARK_NAMES` (else it's
+   the capitalised kind); anything else goes in `growth.js` → `NOT_LANDMARK`.
+   Optional statistics row: `main.js` → `STAT_GROUPS`.
+5. **Test tables**: `tools/lib/kinds.mjs` → `EXTRA` if growth gives it sizes not
+   in `SPECIALS`; `OVERHANG_OK` only if it reaches past its lot on purpose.
+6. **Check**: `node tools/test.mjs` (builds it, z-fighting, growth if `tiers.js`
+   changed); `node tools/shot.mjs --model=kind:w:h:0`; then a city link at its
+   population; `node tools/catalog.mjs` to refresh the catalogue.
 
 ## Renderer (`renderer.js`)
 

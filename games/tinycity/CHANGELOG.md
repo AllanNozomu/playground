@@ -1,0 +1,54 @@
+# TinyCity changelog
+
+One version per push, newest first. Each entry says what changed for the player;
+for every commit behind it, run the `git log` line under the heading. The version
+in the game is `src/version.js` (it also appears in copied bug reports).
+
+## Unreleased (becomes v6 at the next push)
+
+**New**
+- Bug reports include the game version.
+
+**For developers**
+- `CATALOG.md`: every kind, when it appears, sizes, counts and spacing, generated
+  by `node tools/catalog.mjs`. A recipe for adding a model in `CLAUDE.md`.
+
+## v5 — 2026-12-12
+
+`git log tinycity-v4..tinycity-v5 -- games/tinycity`
+
+**New**
+- Natural lakes from the start: one on plains and snow maps, three small ones in
+  the desert.
+- Planes and helicopters over bigger cities, and a banner plane from 3,000 people.
+- Gyms, 2x1 playgrounds, and an early lumber trade (camps and sawmills that give
+  way to houses as the town grows).
+- Road bridges that evolve with the city: wood, then stone, concrete and steel
+  truss; a suspension bridge landmark at 120,000.
+- The market hall grows in place (2x1 → 2x2 → 3x3).
+- Click a statistics row with fewer than 50 buildings to highlight them on the map.
+
+**Changed**
+- Family houses always face a street; long thin lots get a house that runs back
+  from the street.
+- The highway has a grass median, and its junction is a hexagonal roundabout with
+  access streets beside the highway.
+- Richer zoo, water park and farms (tractors, scarecrows); longer trains; taller
+  lighthouse; lighter haunted house; you can zoom in further.
+- The title and map controls sit on readable cards.
+
+**Fixed**
+- Baseball spectators facing the wrong way; trains running backwards; overlapping
+  factory roofs; the giant billboard text; fences round the rail terminal.
+
+**For developers**
+- Checks in `tools/`: quick after every change (seconds), heavy before a push
+  (about 1.5 minutes, was about 5.5). `CLAUDE.md`, `DECISIONS.md` and this file.
+
+## v1–v4 — 2026-12-11
+
+The first four pushes, before this changelog: v1 `9bb0eeb` (the game), v2
+`6999173` (landmarks list, town hall stages, cathedral, water park, Ferris wheel,
+parking), v3 `8c79b2e` (map types, people and traffic, trains, zoo, airport,
+faster slider), v4 `dfcbdfc` (shops, athletics, park rework, giant ads, mobile
+menu, share). Details: `git log tinycity-v1..tinycity-v4 -- games/tinycity`.
