@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { N, G_FIELD, G_PARK, G_PLAZA } from './growth.js';
 import { hash01 } from './rng.js';
-import { makeMaterials, getModel, modelKey, modelHeight } from './models.js';
+import { makeMaterials, getModel, modelKey, modelHeight, GLYPHS, SITE, pixelText } from './models.js';
 import * as F from './figures.js';
 import { SHIRTS, SKIN, HORSE_COATS } from './figures.js';
 
@@ -26,6 +26,9 @@ const HALF = N / 2;
 // town as cobblestones.
 const ROAD_COL = [null, '#c9a874', '#5d6168', '#4a4e55', '#50545b'];
 const ROAD_W = [0, 0.42, 0.62, 0.74, 0.96];
+// Boats on the water come with the town, a few at a time: the share of boat spots
+// in use grows smoothly (on a log scale) from 100 to 200,000 people, in 48 small steps.
+const boatShare = (pop) => Math.round(Math.min(1, Math.max(0, Math.log(pop / 100) / Math.log(2000))) ** 1.3 * 48) / 48;
 const GRAVEL = '#b8b2a5', COBBLE = '#9c9a94', OLD_TOWN_R = 10, OLD_TOWN_PAVED = 30000; // stone streets until the city paves them
 const pick3 = (arr, n) => arr[((n % arr.length) + arr.length) % arr.length];
 // Street life colours, and the one person size used everywhere (about 0.1 tall).
@@ -452,13 +455,16 @@ export class CityView {
     // sailing boats near the coast, fishing boats, yachts and small ferries further
     // out; rowing and motor boats on the river. To scale with a person (0.09 tall).
     const WS = -0.06;                                                   // the water surface
+    let tally = null;                                                   // what the chunk being drawn shows, for the statistics
     const wet = (x, y) => x < 0 || y < 0 || x >= N || y >= N || st.water[x + y * N] > 0;
     const landWithin = (x, y, r) => {
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!wet(x + dx, y + dy)) return true;
       return false;
     };
+    const boats = boatShare(st.pop);
     const waterLife = (x, y, t, wx, wz) => {
       if (st.owner[t] >= 0 || st.road[t] || (st.rail && st.rail[t]) || (st.highway && st.highway[t])) return; // ships, rigs, bridges
+      const afloat = hash01(x, y, 409) < boats;                         // this spot's boat has come yet
       const hb = hash01(x, y, 401), px = wx + (hash01(x, y, 403) - 0.5) * 0.3, pz = wz + (hash01(x, y, 404) - 0.5) * 0.3;
       let r = hash01(x, y, 402) * Math.PI * 2;
       const bp = (lx, py, lz, sx, sy, sz, c) => props.put(px + lx * Math.cos(r) + lz * Math.sin(r), py, pz - lx * Math.sin(r) + lz * Math.cos(r), sx, sy, sz, c, r);
@@ -467,6 +473,7 @@ export class CityView {
       if (st.sea[t]) {
         if (landWithin(x, y, 1)) {                                       // swimmers off the shore
           const n = biome === 'beach' ? (hb < 0.4 ? 1 : hb < 0.6 ? 2 : 0) : 0;
+          tally.people += n;
           for (let k = 0; k < n; k++) {
             const sx = wx + (hash01(x, y, 410 + k) - 0.5) * 0.8, sz = wz + (hash01(x, y, 412 + k) - 0.5) * 0.8, skin = pick3(SKIN, x * 3 + y + k);
             props.put(sx, WS + 0.002, sz, 0.03, 0.008, 0.016, skin, r);
@@ -475,12 +482,15 @@ export class CityView {
           return;
         }
         if (landWithin(x, y, 3)) {
+          if (!afloat) return;
           if (hb < 0.05) {                                               // jet ski with its rider and wake
+          tally.boats++;
             bp(0, WS + 0.01, 0, 0.16, 0.03, 0.06, pick3(['#f2c43d', '#d9302a', '#3a78c2', '#f2f2ee'], x + y));
             bp(-0.02, WS + 0.03, 0, 0.05, 0.015, 0.04, '#2b2b2b');
             rider(-0.015, WS + 0.03, x * 5 + y, true);
             bp(-0.15, WS + 0.002, 0, 0.14, 0.004, 0.035, '#e8f4fa');
           } else if (hb < 0.09) {                                        // small sailing boat
+          tally.boats++;
             bp(0, WS + 0.015, 0, 0.32, 0.05, 0.1, '#f6f6f2');
             bp(0.03, WS + 0.2, 0, 0.01, 0.34, 0.01, '#d8d8d8');
             bp(-0.03, WS + 0.2, 0, 0.11, 0.26, 0.004, '#fbfaf4');
@@ -488,7 +498,9 @@ export class CityView {
           }
           return;
         }
+        if (!afloat) return;
         if (hb < 0.025) {                                                // fishing boat with a fisherman
+          tally.boats++;
           bp(0, WS + 0.02, 0, 0.42, 0.07, 0.14, pick3(['#c23b2f', '#2f6db5', '#2e7d5a', '#e0a52a'], x + y));
           bp(0, WS + 0.056, 0, 0.4, 0.008, 0.12, '#c9a77a');
           bp(-0.1, WS + 0.1, 0, 0.12, 0.08, 0.1, '#f2f2ee');
@@ -497,6 +509,7 @@ export class CityView {
           bp(0.13, WS + 0.22, 0, 0.12, 0.008, 0.008, '#5d6b78');
           rider(0.12, WS + 0.06, x * 7 + y, false);
         } else if (hb < 0.04) {                                          // motor yacht
+          tally.boats++;
           bp(0, WS + 0.025, 0, 0.6, 0.07, 0.18, '#f6f6f2');
           bp(0, WS + 0.03, 0, 0.605, 0.015, 0.182, pick3(['#2f6db5', '#1b2a44', '#c22f2f'], x + y));
           bp(-0.05, WS + 0.085, 0, 0.28, 0.05, 0.13, '#f6f6f2');
@@ -504,19 +517,22 @@ export class CityView {
           bp(-0.08, WS + 0.12, 0, 0.14, 0.02, 0.1, '#f6f6f2');
           rider(0.18, WS + 0.06, x + y * 5, false);
         } else if (hb < 0.05) {                                          // small ferry
+          tally.boats++;
           bp(0, WS + 0.03, 0, 0.8, 0.09, 0.22, '#2f4f6f');
           bp(0.05, WS + 0.11, 0, 0.45, 0.08, 0.19, '#f2f2ee');
           bp(0.05, WS + 0.12, 0, 0.454, 0.02, 0.194, '#2b3440');
           bp(0.2, WS + 0.18, 0, 0.12, 0.06, 0.16, '#f2f2ee');
           bp(-0.1, WS + 0.19, 0, 0.06, 0.08, 0.06, '#d9302a');
         }
-      } else if (biome !== 'snow' && hb < 0.05 && !landWithin(x, y, 0)) { // the river (frozen on snow maps)
+      } else if (afloat && biome !== 'snow' && hb < 0.05 && !landWithin(x, y, 0)) { // the river (frozen on snow maps)
         r = wet(x + 1, y) && wet(x - 1, y) ? (hash01(x, y, 405) < 0.5 ? 0 : Math.PI) : (hash01(x, y, 405) < 0.5 ? Math.PI / 2 : -Math.PI / 2);
         if (hash01(x, y, 406) < 0.5) {                                   // rowing boat
+          tally.boats++;
           bp(0, WS + 0.012, 0, 0.18, 0.03, 0.07, '#9b6b44');
           bp(0, WS + 0.03, 0, 0.012, 0.004, 0.2, '#c9a77a');
           rider(0, WS + 0.025, x + y, true);
         } else {                                                         // small motor boat
+          tally.boats++;
           bp(0, WS + 0.015, 0, 0.24, 0.04, 0.09, '#f6f6f2');
           bp(0.03, WS + 0.045, 0, 0.004, 0.025, 0.08, '#bfe0ef');
           rider(-0.04, WS + 0.035, x * 3 + y, true);
@@ -527,6 +543,7 @@ export class CityView {
     // Trains standing on the line: the model of the day (see figures.js TRAINS), one
     // car per tile, about one train per 45 tiles of track, kept off each other.
     const trainAt = new Map(), T = F.trainFor(st.pop);
+    this.trains = { n: 0, type: T.type };
     if (st.rail) {
       const railT = (a) => (st.railAxis === 'h' ? a + st.railLine * N : st.railLine + a * N);
       for (let a = 0; a < N;) {
@@ -538,12 +555,14 @@ export class CityView {
           const s0 = a + Math.floor(k * seg) + 2, room = Math.floor(seg) - T.cars - 4;
           if (room < 0) continue;
           const start = s0 + Math.floor(hash01(k, a, 811) * (room + 1)), fwd = hash01(k, a, 812) < 0.5;
+          this.trains.n++;
           for (let c = 0; c < T.cars; c++) trainAt.set(start + c, { role: c === 0 ? 'tail' : c === T.cars - 1 ? 'head' : 'car', flip: !fwd }); // head at the +a end, or turned round
         }
         a = b;
       }
     }
     for (const ci of this.groundDirty(st)) {
+      tally = { cars: 0, buses: 0, motorbikes: 0, boats: 0, cows: 0, horses: 0, people: 0 };
       const w = fresh();
       use(w);
       const x0 = (ci % NGC) * GC, y0 = Math.floor(ci / NGC) * GC;
@@ -666,9 +685,9 @@ export class CityView {
               const al = (hash01(x, y, 303) - 0.5) * 0.45;
               const D = drawer(props), heading = (horiz ? Math.PI / 2 : 0) + (lane > 0 ? 0 : Math.PI);
               const at = (a) => (horiz ? [wx + a, wz + ac] : [wx + ac, wz + a]);
-              if (rl >= 2 && kind < 0.08) F.bus(D, ...at(al * 0.3), pick3(F.BUS_COLS, x + y), heading, top);
-              else if (kind < 0.22) F.motorbike(D, ...at(al), heading, '#2b2b2b', x * 3 + y * 5, top);
-              else F.car(D, ...at(al), pick3(F.CAR_COLS, x * 5 + y), heading, top);
+              if (rl >= 2 && kind < 0.08) { F.bus(D, ...at(al * 0.3), pick3(F.BUS_COLS, x + y), heading, top); tally.buses++; }
+              else if (kind < 0.22) { F.motorbike(D, ...at(al), heading, '#2b2b2b', x * 3 + y * 5, top); tally.motorbikes++; }
+              else { F.car(D, ...at(al), pick3(F.CAR_COLS, x * 5 + y), heading, top); tally.cars++; }
             }
             if (rl >= 2) {
               const walk = (wRoad / 2 + 0.5) / 2, n = hash01(x, y, 305) < (rl >= 3 ? 0.45 : 0.25) ? 1 + (hash01(x, y, 306) < 0.4) : 0;
@@ -676,6 +695,7 @@ export class CityView {
                 const sd = hash01(x, y, 307 + i) < 0.5 ? 1 : -1;
                 const a = (hash01(x, y, 309 + i) - 0.5) * 0.8, c = sd * walk + (hash01(x, y, 311 + i) - 0.5) * 0.08;
                 F.person(drawer(props), horiz ? wx + a : wx + c, horiz ? wz + c : wz + a, x * 7 + y * 3 + i, top - 0.012);
+                tally.people++;
               }
             }
           }
@@ -711,8 +731,8 @@ export class CityView {
           for (let k = 0; k < n + (horses ? 0 : 1); k++) {
             const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
             const r = hash01(x, y, 47 + k) * Math.PI * 2, D = drawer(crops);
-            if (horses) F.horse(D, px, pz, r, pick3(HORSE_COATS, x * 3 + y + k), hash01(x, y, 99 + k) < 0.5 ? x + y * 7 + k : undefined);
-            else F.cow(D, px, pz, r, k ? '#f3efe6' : '#8a5a3a');
+            if (horses) { F.horse(D, px, pz, r, pick3(HORSE_COATS, x * 3 + y + k), hash01(x, y, 99 + k) < 0.5 ? x + y * 7 + k : undefined); tally.horses++; }
+            else { F.cow(D, px, pz, r, k ? '#f3efe6' : '#8a5a3a'); tally.cows++; }
           }
           if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
         } else if (!st.water[t] && st.ground[t] === G_FIELD) {
@@ -750,7 +770,7 @@ export class CityView {
         const free = !st.water[t] && !rl && !nt;
       if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) >= 0.45 && hash01(x, y, 215) < 0.5) // people walking on the sand
         for (let k = 0; k < 1 + (hash01(x, y, 216) < 0.4); k++)
-          F.person(drawer(props), wx + (hash01(x, y, 217 + k) - 0.5) * 0.7, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7, x * 13 + y + k);
+          { F.person(drawer(props), wx + (hash01(x, y, 217 + k) - 0.5) * 0.7, wz + (hash01(x, y, 219 + k) - 0.5) * 0.7, x * 13 + y + k); tally.people++; }
         if (free && biome === 'beach' && st.beach[t] && st.owner[t] < 0 && hash01(x, y, 207) < 0.45) { // a spot on the sand
           const px = wx + (hash01(x, y, 208) - 0.5) * 0.4, pz = wz + (hash01(x, y, 209) - 0.5) * 0.4, r = hash01(x, y, 210) * 6;
           const c = pick3(['#e2574c', '#f2c43d', '#3a78c2', '#3aa776', '#f08a3c', '#f4f4f4'], x * 7 + y);
@@ -766,9 +786,53 @@ export class CityView {
         }
       }
       this.groundCache[ci] = Object.fromEntries(GROUND_LAYERS.map((k) => [k, { m: Float32Array.from(w[k].mats), c: Float32Array.from(w[k].cols) }]));
+      this.groundCache[ci].tally = tally;
     }
     const whole = fresh();
     use(whole);
+    // Giant ads for allannozomu.com.br, readable from far away: a banner down the side of
+    // each of the four tallest towers, one facing each way (S, N, E, W), and a huge
+    // board on the roof of the tallest.
+    {
+      const tall = B.filter((b) => (b.kind === 'house' && b.floors >= 9) || b.kind === 'big').sort((a, b) => b.floors - a.floors || a.x - b.x || a.y - b.y).slice(0, 4);
+      const ADC = [['#d9302a', '#f2f2ee'], ['#1f4fa8', '#f2c43d'], ['#2b3440', '#f2c43d'], ['#f2c43d', '#2b3440']];
+      const word = SITE.join('');
+      tall.forEach((b, i) => {
+        const m = getModel(b), box = new THREE.Box3();
+        for (const k of ['plain', 'wall', 'glass']) if (m[k]) { m[k].computeBoundingBox(); box.union(m[k].boundingBox); }
+        const a = (b.rot * Math.PI) / 2, cx = b.x + b.w / 2 - HALF, cz = b.y + b.h / 2 - HALF;
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const [lx, lz] of [[box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z]]) {
+          const wx = cx + lx * Math.cos(a) + lz * Math.sin(a), wz = cz - lx * Math.sin(a) + lz * Math.cos(a);
+          x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz);
+        }
+        const [dx, dz] = [[0, 1], [0, -1], [1, 0], [-1, 0]][i], rot = Math.atan2(dx, dz), rx = dz, rz = -dx;
+        const [bg, fg] = ADC[i % ADC.length], top = box.max.y;
+        const fx = dx ? (dx > 0 ? x1 : x0) : (x0 + x1) / 2, fz = dz ? (dz > 0 ? z1 : z0) : (z0 + z1) / 2;
+        const at = (off, y, out, sx, sy, c) => props.put(fx + rx * off + dx * out, y, fz + rz * off + dz * out, sx, sy, 0.012, c, rot);
+        // The banner: the address in letters stacked from the top down.
+        const face = dx ? z1 - z0 : x1 - x0;                                       // the width of the side it hangs on
+        const px = Math.min((top * 0.85) / (word.length * 6), (face * 0.85) / 7), Hb = word.length * 6 * px + px, Wb = 7 * px, yTop = top - 0.15;
+        at(0, yTop - Hb / 2, 0.01, Wb + 0.06, Hb + 0.06, '#e8e6e1');
+        at(0, yTop - Hb / 2, 0.02, Wb, Hb, bg);
+        [...word].forEach((ch, k) => GLYPHS[ch].forEach((row, r) => {
+          for (let s = 0; s < row.length;) {
+            if (row[s] !== '#') { s++; continue; }
+            let e = s; while (row[e] === '#') e++;
+            at(((s + e) / 2 - row.length / 2) * px, yTop - px - (k * 6 + r + 0.5) * px, 0.03, (e - s) * px, px, fg);
+            s = e;
+          }
+        }));
+        if (i) return;
+        // The tallest also carries a huge board on its roof.
+        const W = 5, H = 1.9, yb = top + 0.5, out = (dz ? (z1 - z0) : (x1 - x0)) * -0.25;
+        for (const s of [-1, 0, 1]) props.put(cx + rx * s * W * 0.35 + dx * out, top + 0.25, cz + rz * s * W * 0.35 + dz * out, 0.08, 0.5, 0.08, '#5d646b');
+        const bx = cx + dx * out, bz = cz + dz * out;
+        props.put(bx, yb + H / 2, bz, W + 0.06, H + 0.06, 0.03, '#e8e6e1', rot);
+        props.put(bx + dx * 0.02, yb + H / 2, bz + dz * 0.02, W, H, 0.012, bg, rot);
+        pixelText(SITE, W, H, (ox2, oy, pw, ph) => props.put(bx + rx * ox2 + dx * 0.03, yb + oy + ph / 2, bz + rz * ox2 + dz * 0.03, pw, ph, 0.012, fg, rot));
+      });
+    }
     // Riverside houses: some have a wooden deck over the water, a few a rowing boat.
     for (const b of B) {
       if (b.kind !== 'house' || b.w !== 1 || b.h !== 1) continue;
@@ -826,6 +890,7 @@ export class CityView {
         for (const [ac, py] of [[-0.29, 0.745], [0.29, 0.745], [-0.19, 0.885], [0.19, 0.885]]) at3(k1, mid, ac, py, len, 0.008, 0.008, wire);
       }
     }
+    this.hwTally = null;
     if (st.highway && st.hwLine !== undefined) this.drawHighway(st, props, trunks);
     for (const k of GROUND_LAYERS) {                    // all pieces into the instanced meshes
       let nm = whole[k].mats.length, nc = whole[k].cols.length;
@@ -852,7 +917,7 @@ export class CityView {
       sig[t] = st.road[t] | (st.ground[t] << 4) | (st.crop[t] << 8) | (st.trees[t] << 12) | (lot << 16) |
         ((st.highway && st.highway[t] ? 1 : 0) << 18) | ((st.rail && st.rail[t] ? 1 : 0) << 19) | ((st.beach && st.beach[t] ? 1 : 0) << 20);
     }
-    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}|${st.pop >= OLD_TOWN_PAVED}|${F.trainFor(st.pop).type}`, prev = this.groundSig;
+    const key = `${st.biome}|${st.pop >= 2000}|${st.pop >= 3000}|${st.pop >= OLD_TOWN_PAVED}|${F.trainFor(st.pop).type}|${boatShare(st.pop)}`, prev = this.groundSig;
     this.groundSig = sig;
     if (!prev || this.groundKey !== key || this.groundWater !== st.water) {
       this.groundKey = key;
@@ -907,18 +972,74 @@ export class CityView {
       if (alongZ) props.put(mid + ac, y, c, wAc, hgt, wAl, color);
       else props.put(c, y, mid + ac, wAl, hgt, wAc, color);
     };
-    const carCols = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#f2c43d', '#9aa0a6'];
+    // World position of a point `al` along (from tile centre k0) and `ac` across.
+    const wpos = (al, ac) => (alongZ ? [mid + ac, al] : [al, mid + ac]);
+    const heading = (dir) => (alongZ ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2));
+    const D = drawer(props), hw = this.hwTally = { cars: 0, buses: 0, trucks: 0 };
     for (let k = 0; k + 1 < N; k++) {
       if (!built(k) || !built(k + 1)) continue;
       seg(k, 0, 0, 1.96, 0.05, '#3f434a');                                         // deck
       for (const s of [-1, 1]) seg(k, s * 0.88, 0.028, 0.04, 0.006, '#f2f2ee');      // edge lines
+      for (const s of [-1, 1]) for (const f of [0.1, 0.6]) seg(k, s * 0.47, 0.028, 0.03, 0.006, '#f2f2ee', f, f + 0.28); // lane lines: two lanes each way
       seg(k, 0, 0.05, 0.07, 0.06, '#c9c5bc');                                       // centre barrier
       if (hc[k] > 0.04 || hc[k + 1] > 0.04) for (const s of [-1, 1]) seg(k, s * 0.97, 0.06, 0.03, 0.07, '#d8d4cc'); // railings
-      const r = (k * 2654435761 >>> 0) % 7;
-      if (r < 2) {                                                                  // a car in one lane
-        seg(k, (r ? 1 : -1) * 0.45, 0.0525, 0.13, 0.055, carCols[(k * 7) % carCols.length], 0.38, 0.62);
-        seg(k, (r ? 1 : -1) * 0.45, 0.1025, 0.11, 0.045, '#2b3440', 0.44, 0.56);
+      if (Math.abs(hc[k] - hc[k + 1]) > 1e-6) continue;                            // traffic on the level stretches
+      for (const s of [-1, 1]) for (const lane of [0.25, 0.68]) {                  // traffic keeps to its side: +along on s > 0
+        const h = hash01(k, s * 3 + (lane > 0.5 ? 1 : 0), 521);
+        if (h > 0.3) continue;
+        const [x, z] = wpos(k + 1 - HALF + (hash01(k, s, 522) - 0.5) * 0.4, s * lane), y = 0.055 + hc[k], rot = heading(s);
+        const kind = hash01(k, s + lane, 523);
+        if (kind < 0.12 && lane > 0.5) { F.bus(D, x, z, pick3(F.BUS_COLS, k), rot, y); hw.buses++; }
+        else if (kind < 0.35 && lane > 0.5) { F.truck(D, x, z, rot, pick3(['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#f2f2f2'], k * 3), y); hw.trucks++; }
+        else { F.car(D, x, z, pick3(F.CAR_COLS, k * 5 + s), rot, y); hw.cars++; }
       }
+    }
+    // Sign gantries over both carriageways every 12 tiles, facing the traffic.
+    const gantry = (k, exit) => {
+      const y0 = 0.055 + hc[k], c = k + 0.5 - HALF;
+      for (const s of [-1, 1]) { const [x, z] = wpos(c, s * 1.02); props.put(x, y0 + 0.27, z, 0.03, 0.54, 0.03, '#6b737b'); }
+      const [bx, bz] = wpos(c, 0);
+      props.put(bx, y0 + 0.52, bz, alongZ ? 2.1 : 0.03, 0.03, alongZ ? 0.03 : 2.1, '#6b737b');
+      for (const s of [-1, 1]) {
+        const [x, z] = wpos(c - s * 0.02, s * 0.46), col = exit && s * (k - st.hwJunction) < 0 ? '#2f6db5' : '#2e7d4f';
+        props.put(x, y0 + 0.55, z, alongZ ? 0.8 : 0.02, 0.2, alongZ ? 0.02 : 0.8, col);
+        for (const [dy, w] of [[0.06, 0.5], [0.0, 0.36], [-0.05, 0.44]]) {
+          const [tx, tz] = wpos(c - s * 0.032, s * 0.46);
+          props.put(tx, y0 + 0.55 + dy, tz, alongZ ? w : 0.004, 0.025, alongZ ? 0.004 : w, '#f2f2ee');
+        }
+      }
+    };
+    for (let k = 6; k < N - 6; k += 12) if (built(k) && built(k + 1) && Math.abs(hc[k] - hc[k + 1]) < 1e-6 && Math.abs(k - st.hwJunction) > 8) gantry(k, false);
+    // The interchange: a roundabout round the cross street under the highway, and a
+    // slip road from it to each carriageway, joining where the highway is back down.
+    const J = st.hwJunction;
+    if (J >= 0 && built(J - 6) && built(J + 6)) {
+      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 1.6, RW = 0.34;
+      const strip = (al1, ac1, al2, ac2, w, y, col) => {                          // a flat strip between two points
+        const [x1, z1] = wpos(c0 + al1, ac1), [x2, z2] = wpos(c0 + al2, ac2), dx = x2 - x1, dz = z2 - z1;
+        props.put((x1 + x2) / 2, y, (z1 + z2) / 2, Math.hypot(dx, dz) + 0.02, 0.03, w, col, Math.atan2(-dz, dx));
+      };
+      for (let i = 0; i < 24; i++) {                                               // the ring
+        const t = (i + 0.5) / 24 * Math.PI * 2;
+        props.put(cx + Math.cos(t) * R, 0.02, cz + Math.sin(t) * R, R * Math.PI * 2 / 24 + 0.04, 0.03, RW, '#3f434a', -(t + Math.PI / 2));
+        if (i % 2 === 0) props.put(cx + Math.cos(t) * R, 0.036, cz + Math.sin(t) * R, 0.12, 0.004, 0.02, '#f2f2ee', -(t + Math.PI / 2));
+      }
+      const ir = R - RW / 2 - 0.02;                                                // the island: a disc of strips
+      for (let i = 0; i < 14; i++) {
+        const v = -ir + (i + 0.5) * (2 * ir / 14), w = 2 * Math.sqrt(ir * ir - v * v);
+        props.put(cx, 0.025, cz + v, w, 0.03, 2 * ir / 14 + 0.002, '#7fae4f');
+      }
+      for (const sa of [-1, 1]) for (const sc of [-1, 1]) {
+        strip(sa * 1.0, sc * 1.27, sa * 4.6, sc * 1.27, RW, 0.02, '#3f434a');      // slip road
+        strip(sa * 4.6, sc * 1.27, sa * 5.8, sc * 0.82, RW, 0.021, '#3f434a');     // merging onto the highway
+        const [px, pz] = wpos(c0 + sa * 2.6, sc * 1.5);                            // exit sign by the slip road
+        props.put(px, 0.15, pz, 0.025, 0.3, 0.025, '#6b737b');
+        props.put(px, 0.3, pz, alongZ ? 0.3 : 0.015, 0.14, alongZ ? 0.015 : 0.3, '#2f6db5');
+        props.put(px, 0.31, pz, alongZ ? 0.2 : 0.02, 0.025, alongZ ? 0.02 : 0.2, '#f2f2ee');
+        const n = (J * 7 + sa * 3 + sc) >>> 0;                                      // a car on its way
+        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3, sc * 1.27), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
+      }
+      for (const sa of [-1, 1]) if (built(J + sa * 8) && built(J + sa * 8 + 1)) gantry(J + sa * 8, true);
     }
     for (let k = 0; k < N; k++) {
       if (!built(k)) continue;
@@ -930,6 +1051,15 @@ export class CityView {
         for (const s of [-1, 1]) at(k, s * 0.24, 0.03 + hc[k] + 0.58, 0.06, 0.025, 0.06, '#fff1b8');
       }
     }
+  }
+
+  // What the street life shows right now (traffic, boats, animals, people outdoors,
+  // trains), summed over the ground pieces, for the statistics panel.
+  streetCounts() {
+    const c = { cars: 0, buses: 0, motorbikes: 0, trucks: 0, boats: 0, cows: 0, horses: 0, people: 0 };
+    for (const g of this.groundCache || []) if (g && g.tally) for (const k in g.tally) c[k] += g.tally[k];
+    if (this.hwTally) for (const k in this.hwTally) c[k] += this.hwTally[k];
+    return { ...c, trains: this.trains ? this.trains.n : 0, trainType: this.trains ? this.trains.type : '' };
   }
 
   placeMatrix(b, obj) {

@@ -24,7 +24,7 @@ const LANDMARK_NAMES = {
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
   parkinglot: 'Parking lot', busstation: 'Bus station', waterpark: 'Water park', cathedral: 'Cathedral', zoo: 'Zoo', racecourse: 'Racecourse', circuit: 'Racing circuit', karttrack: 'Kart track', bigstadium: 'Grand stadium', club: 'Club', forestpark: 'Forest park', lakepark: 'Lake park', botanicgarden: 'Botanical garden', railterminal: 'Rail terminal', ballpark: 'Ballpark', launchsite: 'Space launch site', observatory: 'Space observatory', circus: 'Circus',
-  spahotel: 'Spa hotel', oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
+  spahotel: 'Spa hotel', athletics: 'Athletics stadium', oilrefinery: 'Oil refinery', oilrig: 'Oil platform', marina: 'Marina', seaport: 'Seaport', skiresort: 'Ski resort',
 };
 const TOWNHALL_NAMES = { 1: 'Town hall', 2: 'Town hall', 4: 'City hall', 9: 'Town hall palace' }; // by lot area
 const PORT_NAMES = { 4: 'Dockyard', 12: 'Harbour', 21: 'Harbour' }; // by lot area
@@ -72,6 +72,7 @@ function render() {
   // The selected landmark is gone when the city shrinks below the point it was built.
   if (selected !== null && !(st.buildings[selected] && isLandmark(st.buildings[selected]))) closeLandmark();
   if (!ui.landmarks.hidden) renderLandmarks(st);
+  if (!$('stats').hidden) renderStats(st);
 }
 
 // Landmarks in the order they were built, each with the population it arrived at.
@@ -95,6 +96,72 @@ function renderLandmarks(st) {
   }
   ui.landmarkList.replaceChildren(...rows);
   ui.landmarkNone.hidden = rows.length > 0;
+}
+
+// The statistics panel: counts of buildings by kind, and of what the street life
+// shows (traffic, boats, animals, people outdoors, trains).
+const STAT_GROUPS = [
+  ['Living', [
+    ['Inhabitants', (st) => st.pop],
+    ['Houses', (st, n) => n((b) => (b.kind === 'house' && b.floors <= 2) || b.kind === 'house2' || b.kind === 'lhouse' || b.kind === 'mansion')],
+    ['Apartment blocks', (st, n) => n((b) => (b.kind === 'house' && b.floors >= 3 && b.floors < 15) || b.kind === 'big')],
+    ['Skyscrapers', (st, n) => n((b) => b.kind === 'house' && b.floors >= 15)],
+  ]],
+  ['Services', [
+    ['Schools and universities', (st, n) => n((b) => b.kind === 'school' || b.kind === 'university')],
+    ['Hospitals and clinics', (st, n) => n((b) => b.kind === 'hospital' || b.kind === 'clinic')],
+    ['Fire and police stations', (st, n) => n((b) => b.kind === 'firestation' || b.kind === 'police')],
+    ['Churches', (st, n) => n((b) => b.kind === 'church' || b.kind === 'cathedral')],
+    ['Libraries and museums', (st, n) => n((b) => b.kind === 'library' || b.kind === 'museum')],
+    ['Water towers', (st, n) => n((b) => b.kind === 'watertower')],
+  ]],
+  ['Shops and work', [
+    ['Shops and markets', (st, n) => n((b) => b.kind === 'store' || b.kind === 'market' || b.kind === 'mall' || (b.kind === 'house' && b.comm))],
+    ['Supermarkets', (st, n) => n((b) => b.kind === 'supermarket')],
+    ['Restaurants', (st, n) => n((b) => b.kind === 'restaurant')],
+    ['Bars', (st, n) => n((b) => b.kind === 'bar')],
+    ['Clothes shops', (st, n) => n((b) => b.kind === 'clothes')],
+    ['Car dealers', (st, n) => n((b) => b.kind === 'cardealer')],
+    ['Factories', (st, n) => n((b) => ['factory', 'industry', 'carplant', 'aircraftfactory', 'oilrefinery'].includes(b.kind))],
+    ['Farms', (st, n) => n((b) => b.kind === 'farm')],
+  ]],
+  ['Leisure', [
+    ['Parks', (st, n) => n((b) => ['park', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden'].includes(b.kind))],
+    ['Playgrounds', (st, n) => n((b) => b.kind === 'playground')],
+    ['Sports fields', (st, n) => n((b) => ['soccer', 'baseball', 'tennis', 'icerink'].includes(b.kind))],
+    ['Stadiums', (st, n) => n((b) => ['stadium', 'bigstadium', 'ballpark', 'athletics'].includes(b.kind))],
+  ]],
+  ['Out and about', [
+    ['Cars', (st, n, c) => c.cars],
+    ['Buses', (st, n, c) => c.buses],
+    ['Lorries', (st, n, c) => c.trucks],
+    ['Motorbikes', (st, n, c) => c.motorbikes],
+    ['Trains', (st, n, c) => c.trains],
+    ['Boats', (st, n, c) => c.boats],
+    ['People outdoors', (st, n, c) => c.people],
+    ['Cows', (st, n, c) => c.cows],
+    ['Horses', (st, n, c) => c.horses],
+  ]],
+];
+function renderStats(st) {
+  const n = (f) => st.buildings.reduce((k, b) => k + (b.kind !== 'gone' && f(b) ? 1 : 0), 0), c = view.streetCounts();
+  const parts = [];
+  for (const [title, rows] of STAT_GROUPS) {
+    const dl = document.createElement('dl');
+    for (const [label, f] of rows) {
+      const v = f(st, n, c);
+      if (!v && label !== 'Inhabitants') continue;                       // only what the town has
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = fmt(v);
+      dl.append(dt, dd);
+    }
+    if (!dl.children.length) continue;
+    const h = document.createElement('h3');
+    h.textContent = title;
+    parts.push(h, dl);
+  }
+  $('statsBody').replaceChildren(...parts);
 }
 
 function setPop(p, from) {
@@ -165,26 +232,48 @@ function showView(x, y, z, d) {                     // from link parameters ?x=&
   if (k > 0) { view.view = k; view.yaw = view.yawTo = Math.PI / 4 + k * Math.PI / 2; ui.compass.textContent = d; }
   view.needsRender = true;
 }
-$('bugBtn').addEventListener('click', async () => {
+// A link to this exact city and view. The city is worked out again from the seed,
+// terrain and inhabitants, the same every time, so whoever opens it sees the same
+// buildings, cars and people in the same places.
+function viewLink() {
   const [x, y] = tileAt(), dir = DIRS[view.view], zoom = Math.round(view.zoom * 100) / 100;
   const q = new URLSearchParams({ seed, biome, pop: String(pop), x: String(x), y: String(y), zoom: String(zoom), dir });
+  return { x, y, dir, zoom, url: `${location.origin}${location.pathname}?${q}` };
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
+    return ok;
+  }
+}
+function toast(text) {
+  const note = Object.assign(document.createElement('div'), { className: 'copied', textContent: text });
+  document.body.append(note);
+  setTimeout(() => { note.style.opacity = '0'; setTimeout(() => note.remove(), 400); }, 1800);
+}
+async function share() {
+  const { url } = viewLink();
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {               // phones: the system share sheet
+    try { await navigator.share({ title: `TinyCity: ${seed}`, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  toast((await copyText(url)) ? 'Link copied: anyone opening it sees this city' : 'Could not copy the link');
+}
+$('shareBtn').addEventListener('click', share);
+$('shareLink').addEventListener('click', share);
+$('bugBtn').addEventListener('click', async () => {
+  const { x, y, dir, zoom, url } = viewLink();
   const b = selected !== null && view.st ? view.st.buildings.find((o) => o.id === selected) : null;
   const lines = [
     'TinyCity bug report',
     `Map: ${seed}`, `Terrain: ${biome}`, `Inhabitants: ${pop}`,
     `View: tile ${x},${y} · zoom ${zoom} · facing ${dir}`,
     ...(b ? [`Landmark: ${b.kind} ${b.w}x${b.h} at ${b.x},${b.y}`] : []),
-    `Link: ${location.origin}${location.pathname}?${q}`,
+    `Link: ${url}`,
   ];
   const text = lines.join('\n');
-  let ok = true;
-  try { await navigator.clipboard.writeText(text); } catch {
-    const ta = Object.assign(document.createElement('textarea'), { value: text });
-    document.body.append(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
-  }
-  const note = Object.assign(document.createElement('div'), { className: 'copied', textContent: ok ? 'Bug details copied: paste them in your report' : 'Could not copy' });
-  document.body.append(note);
-  setTimeout(() => { note.style.opacity = '0'; setTimeout(() => note.remove(), 400); }, 1800);
+  const ok = await copyText(text);
+  toast(ok ? 'Bug details copied: paste them in your report' : 'Could not copy');
   if (!ok) console.log(text);
 });
 $('zoomOut').addEventListener('click', () => view.zoomBy(0.8));
@@ -217,8 +306,19 @@ $('lmClose').addEventListener('click', closeLandmark);
 ui.landmarksBtn.addEventListener('click', () => {
   ui.landmarks.hidden = !ui.landmarks.hidden;
   ui.landmarksBtn.setAttribute('aria-pressed', String(!ui.landmarks.hidden));
-  if (!ui.landmarks.hidden) renderLandmarks(city.st);
+  if (!ui.landmarks.hidden) { renderLandmarks(city.st); showStats(false); }
 });
+// One side panel at a time: the statistics take the landmarks' place.
+function showStats(on) {
+  $('stats').hidden = !on;
+  $('statsBtn').setAttribute('aria-pressed', String(on));
+  if (on) {
+    renderStats(city.st);
+    ui.landmarks.hidden = true;
+    ui.landmarksBtn.setAttribute('aria-pressed', 'false');
+  }
+}
+$('statsBtn').addEventListener('click', () => showStats($('stats').hidden));
 $('shadows').addEventListener('click', (e) => {
   view.setShadows(!view.shadows);
   e.currentTarget.setAttribute('aria-pressed', String(view.shadows));
@@ -242,6 +342,12 @@ window.addEventListener('keydown', (e) => {
 
 // Keep the map seed row above the population card on narrow screens.
 const panel = document.querySelector('.panel');
+// Phones: the hamburger shows the tools and map row; the pill shows the population panel.
+for (const [btn, cls] of [['menuBtn', 'menu-open'], ['popBtn', 'pop-open']]) $(btn).addEventListener('click', () => {
+  const on = document.body.classList.toggle(cls);
+  $(btn).setAttribute('aria-expanded', on);
+  if (btn === 'popBtn') $(btn).lastElementChild.textContent = on ? '▾' : '▴';
+});
 new ResizeObserver(() => document.documentElement.style.setProperty('--panel-h', panel.offsetHeight + 'px')).observe(panel);
 
 // First paint: frame the city to its size, then build it.

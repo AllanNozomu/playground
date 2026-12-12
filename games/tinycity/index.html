@@ -28,7 +28,11 @@
     <p id="tierBlurb" class="blurb">A handful of farms along a dirt road.</p>
   </header>
 
-  <div class="tools" role="toolbar" aria-label="View">
+  <button id="menuBtn" class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="tools">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <button id="popBtn" class="pop-btn" type="button" aria-expanded="false">Inhabitants <span aria-hidden="true">▴</span></button>
+  <div id="tools" class="tools" role="toolbar" aria-label="View">
     <button id="rotL" class="tool" title="Rotate left (Q)" aria-label="Rotate left">
       <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>
     </button>
@@ -48,8 +52,11 @@
     <button id="landmarksBtn" class="tool" title="Landmarks list" aria-label="Landmarks list" aria-pressed="false" aria-controls="landmarks">
       <svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>
     </button>
-    <button id="bugBtn" class="tool" title="Report a bug: copy the map, terrain, inhabitants and view" aria-label="Copy bug report details">
-      <svg viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M9.5 7a2.5 2.5 0 0 1 5 0M12 11v8M4 11h4M16 11h4M4 17l4-1.5M20 17l-4-1.5M5 6l3 2.5M19 6l-3 2.5"/></svg>
+    <button id="statsBtn" class="tool" title="Town statistics" aria-label="Town statistics" aria-pressed="false" aria-controls="stats">
+      <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-10"/></svg>
+    </button>
+    <button id="shareBtn" class="tool" title="Share this city: copy a link to it" aria-label="Share this city">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
     </button>
   </div>
 
@@ -58,6 +65,12 @@
     <p class="landmarks-sub">Population when built</p>
     <ol id="landmarkList"></ol>
     <p id="landmarkNone" class="landmarks-none">None yet.</p>
+  </aside>
+
+  <aside id="stats" class="landmarks townstats" hidden aria-label="Town statistics">
+    <h2>In town</h2>
+    <p class="landmarks-sub">What there is right now</p>
+    <div id="statsBody"></div>
   </aside>
 
   <dialog id="lmDialog" class="lm-dialog" aria-labelledby="lmTitle">
@@ -91,6 +104,7 @@
   <footer class="seed">
     <label>Map <input id="seed" type="text" spellcheck="false" autocomplete="off"></label>
     <button id="newSeed">New map</button>
+    <button id="shareLink" class="share-link" title="Copy a link to this city">Share</button>
     <label>Terrain <select id="biome">
       <option value="plains">Plains</option>
       <option value="desert">Desert</option>
@@ -99,6 +113,10 @@
     </select></label>
     <span class="hint">Drag to pan · scroll to zoom · Q/E to rotate</span>
   </footer>
+
+  <button id="bugBtn" class="tool bug-corner" title="Report a bug: copy the map, terrain, inhabitants and view" aria-label="Copy bug report details">
+      <svg viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M9.5 7a2.5 2.5 0 0 1 5 0M12 11v8M4 11h4M16 11h4M4 17l4-1.5M20 17l-4-1.5M5 6l3 2.5M19 6l-3 2.5"/></svg>
+    </button>
 
   <div id="loading" class="loading">Loading…</div>
 

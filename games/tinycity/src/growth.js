@@ -154,6 +154,14 @@ function createWorld(seedText, biome = 'plains') {
       else if (st.reserved[t] === RESERVED_BEACH) st.reserved[t] = RESERVED_HIGHWAY;
     }
   }
+  // The interchange: a roundabout round the cross street nearest the middle of the
+  // highway, with slip roads beside the highway; kept free of buildings.
+  st.hwJunction = -1;
+  for (let a = 0; a < N; a += S) if (hwCrossing(st, a) && (st.hwJunction < 0 || Math.abs(a - C) < Math.abs(st.hwJunction - C))) st.hwJunction = a;
+  if (st.hwJunction >= 0) for (let da = -6; da <= 6; da++) for (const o of [-1, 2]) {
+    const a = st.hwJunction + da, [x, y] = st.railAxis === 'h' ? [st.hwLine + o, a] : [a, st.hwLine + o];
+    if (inside(x, y) && !onLattice(x, y) && !st.reserved[idx(x, y)]) st.reserved[idx(x, y)] = RESERVED_HIGHWAY;
+  }
   // The airport site: 7 x 11 tiles (two blocks by three) kept free out beyond the
   // edge of town, on the city side of the power line and the highway. The airport
   // grows inside it in three stages (7x3, 7x7, 7x11) and never moves.
@@ -612,8 +620,9 @@ function placeSpecial(st, spec, n) {
         const X = x + dx, Y = y + dy;
         const between = (w > 3 && X % S === 0 && X > x && X < x + w - 1) || (h > 3 && Y % S === 0 && Y > y && Y < y + h - 1);
         const street = st.road[t] && spec.big && (clearsSuburbs || spec.grows) && between && !st.rail[t] && !st.highway[t] && !st.power[t] &&
-          (distC(X, Y) > R || prev);
-        if (street && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; }
+          (distC(X, Y) > R || prev || spec.clearsCore);
+        const bridgeEnd = street && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => inside(X + ex, Y + ey) && st.road[idx(X + ex, Y + ey)] && st.water[idx(X + ex, Y + ey)]);
+        if (street && !bridgeEnd && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; } // never cut a bridge off
         const sand = spec.sea && st.reserved[t] === RESERVED_BEACH;              // a seaside building may use the beach
         if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (onLattice(X, Y) && !between)) { ok = false; break; }
         if (st.owner[t] >= 0) {
@@ -621,7 +630,7 @@ function placeSpecial(st, spec, n) {
           // landmark may clear small houses and farms outside downtown.
           const o = st.buildings[st.owner[t]];
           const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
-          const suburb = clearsSuburbs && distC(x + dx, y + dy) > R;
+          const suburb = clearsSuburbs && (spec.clearsCore || distC(x + dx, y + dy) > R); // clearsCore: may take small houses downtown too
           const small = (o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb))) || HOMES.has(o.kind);
           const plant = (suburb && spec.place === 'industry' || spec.grows) && o.kind === 'industry' && within; // in the industrial quarter
           const clearable = plant || (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
@@ -663,7 +672,7 @@ function placeSpecial(st, spec, n) {
         const lo = st.railAxis === 'h' ? y : x, hi = lo + (st.railAxis === 'h' ? h : w) - 1;
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
-      if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : 1); // rather open land than knocking houses down
+      if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : spec.clearsCore ? 0.15 : 1); // rather open land than knocking houses down
       const gapTo = (list, cap) => {
         let g = cap;
         for (const o of list) g = Math.min(g, Math.max(o.x - (x + w), x - (o.x + o.w), o.y - (y + h), y - (o.y + o.h), 0));
@@ -850,14 +859,16 @@ function smoothShore(st) {
 }
 
 // Beach maps: the sea is kept free (reserved), and so is the sand along it: land
-// within two tiles of the sea, except road lines.
+// within two tiles of the sea, or four along wide stretches of beach (whole
+// 12-tile sections of the coast), except road lines.
 function markBeach(st) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const t = idx(x, y);
     if (st.sea[t]) { st.reserved[t] = RESERVED_SEA; continue; }
     if (st.water[t] === 1) continue;
+    const r = hash01(Math.floor(x / 12), Math.floor(y / 12), st.seed + 31) < 0.45 ? 4 : 2;
     let near = false;
-    for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (inside(x + dx, y + dy) && st.sea[idx(x + dx, y + dy)]) { near = true; break; }
+    for (let dy = -r; dy <= r && !near; dy++) for (let dx = -r; dx <= r; dx++) if (inside(x + dx, y + dy) && st.sea[idx(x + dx, y + dy)]) { near = true; break; }
     if (!near) continue;
     st.beach[t] = 1;
     if (!onLattice(x, y) && !st.water[t]) st.reserved[t] = RESERVED_BEACH;
@@ -1447,7 +1458,7 @@ export class City {
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
 const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'factory', 'house2', 'lhouse']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse', 'supermarket']);
+const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'factory', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse', 'supermarket', 'restaurant', 'bar', 'clothes', 'cardealer']);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

@@ -43,6 +43,11 @@ export const UPGRADE_CHANCE = [0, 0.3, 0.45, 0.45, 0.4, 0.4];
 // place: centre of town, mid-town, the edge of town, or the industrial quarter.
 // big: may span future road lines. water: must sit on the river and faces it.
 // rotatable: may be turned 90 degrees to fit. ground: paving or lawn under it.
+const SHOP_SIZE = {
+  1: { w: 1, h: 1, place: 'mid', ground: 'plaza', spread: true },
+  2: { w: 2, h: 1, place: 'mid', ground: 'plaza', rotatable: true, faceRoad: true, spread: true },
+  4: { w: 2, h: 2, place: 'mid', ground: 'plaza', spread: true },
+};
 export const SPECIALS = [
   { kind: 'well',        at: 25,     w: 1, h: 1, place: 'center' },
   { kind: 'church',      at: 130,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
@@ -86,7 +91,7 @@ export const SPECIALS = [
   { kind: 'powerplant',  at: 500000, w: 7, h: 7, place: 'power', replaces: 'powerplant', big: true },
   { kind: 'park',        at: 60000,  w: 2, h: 2, place: 'mid', ground: 'park', spread: 'rec', replaces: 'rec-none' },
   // Signature towers: one of each, the city's skyline icons.
-  { kind: 'needle',       at: 90000,  w: 1, h: 1, place: 'mid' },
+  { kind: 'needle',       at: 90000,  w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'latticetower', at: 160000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'skyspire',     at: 400000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'university',  at: 70000,  w: 3, h: 3, place: 'mid', ground: 'lawn' },
@@ -129,7 +134,7 @@ export const SPECIALS = [
   { kind: 'ferriswheel',   at: 55000,  w: 3, h: 1, place: 'mid', ground: 'plaza', rotatable: true },
   { kind: 'amusementpark', at: 80000,  w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
   { kind: 'parkinglot',    at: 120000, w: 3, h: 2, place: 'mid', ground: 'plaza', rotatable: true },
-  { kind: 'cathedral',     at: 25000,  w: 7, h: 3, place: 'mid', ground: 'plaza', big: true, rotatable: true, faceRoad: true },
+  { kind: 'cathedral',     at: 25000,  w: 7, h: 3, place: 'center', clearsCore: true, ground: 'plaza', big: true, rotatable: true, faceRoad: true },
   { kind: 'zoo',           at: 35000,  w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'racecourse',    at: 70000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
   // Two big parks the size of the central park (7x7), one of each per city.
@@ -151,6 +156,16 @@ export const SPECIALS = [
   { kind: 'circuit',       at: 250000, w: 7, h: 7, place: 'edge', ground: 'lawn', big: true },
   { kind: 'waterpark',     at: 120000, w: 7, h: 7, place: 'edge', ground: 'plaza', big: true },
   { kind: 'spahotel',      at: 45000,  w: 7, h: 3, place: 'edge', ground: 'lawn', big: true, rotatable: true, faceRoad: true },
+  { kind: 'athletics',     at: 70000,  w: 7, h: 3, place: 'edge', ground: 'plaza', big: true, rotatable: true, faceRoad: true },
+  // High-street shops spread over town (not landmarks), in 1x1, 2x1 and 2x2 sizes.
+  ...[[800, 1], [3000, 1], [6000, 2], [12000, 1], [25000, 2], [40000, 1], [50000, 4], [80000, 2], [100000, 1], [200000, 4]]
+    .map(([at, a]) => ({ kind: 'restaurant', at, ...SHOP_SIZE[a] })),
+  ...[[1200, 1], [5000, 1], [15000, 2], [20000, 1], [60000, 1], [70000, 2], [120000, 4], [150000, 1]]
+    .map(([at, a]) => ({ kind: 'bar', at, ...SHOP_SIZE[a] })),
+  ...[[2000, 1], [8000, 1], [10000, 2], [30000, 1], [45000, 2], [70000, 4], [90000, 1], [150000, 2], [250000, 4]]
+    .map(([at, a]) => ({ kind: 'clothes', at, ...SHOP_SIZE[a] })),
+  ...[[4000, 2], [10000, 1], [20000, 4], [30000, 2], [80000, 4], [120000, 2], [300000, 4]]
+    .map(([at, a]) => ({ kind: 'cardealer', at, ...SHOP_SIZE[a] })),
   // Supermarkets spread over town (not landmarks): corner shops, stores and hypermarkets.
   ...[2500, 9000, 30000, 70000].map((at) => ({ kind: 'supermarket', at, w: 2, h: 1, place: 'mid', ground: 'plaza', rotatable: true, faceRoad: true, spread: true })),
   ...[15000, 50000, 180000].map((at) => ({ kind: 'supermarket', at, w: 3, h: 3, place: 'mid', ground: 'plaza', big: true, spread: true })),
