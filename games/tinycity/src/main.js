@@ -20,7 +20,7 @@ const ui = {
 };
 
 const LANDMARK_NAMES = {
-  townhall: 'Town hall', firestation: 'Fire station', police: 'Police station', centralpark: 'Central park',
+  townhall: 'Town hall', firestation: 'Fire station', police: 'Police station', postoffice: 'Post office', centralpark: 'Central park',
   bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',
   watertower: 'Water tower', market: 'Market hall', ferriswheel: 'Ferris wheel', amusementpark: 'Amusement park',
@@ -112,6 +112,7 @@ const STAT_GROUPS = [
     ['Schools and universities', (st, n) => n((b) => b.kind === 'school' || b.kind === 'university')],
     ['Hospitals and clinics', (st, n) => n((b) => b.kind === 'hospital' || b.kind === 'clinic')],
     ['Fire and police stations', (st, n) => n((b) => b.kind === 'firestation' || b.kind === 'police')],
+    ['Post offices', (st, n) => n((b) => b.kind === 'postoffice')],
     ['Churches', (st, n) => n((b) => b.kind === 'church' || b.kind === 'cathedral')],
     ['Libraries and museums', (st, n) => n((b) => b.kind === 'library' || b.kind === 'museum')],
     ['Water towers', (st, n) => n((b) => b.kind === 'watertower')],

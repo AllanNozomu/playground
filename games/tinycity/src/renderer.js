@@ -60,7 +60,7 @@ function drawer(w) {
 }
 const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
 const PAVED_LOT = new Set(['store', 'plaza', 'townhall', 'station', 'hospital', 'stadium', 'tvtower', 'school', 'church',
-  'firestation', 'police', 'clinic', 'mall', 'port', 'big', 'library', 'watertower', 'lighthouse']);
+  'firestation', 'police', 'postoffice', 'clinic', 'mall', 'port', 'big', 'library', 'watertower', 'lighthouse']);
 const INDUSTRIAL_LOT = new Set(['factory', 'industry', 'powerplant']);
 const ORCHARD = 4, PASTURE = 5;
 

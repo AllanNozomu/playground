@@ -7,6 +7,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 ## Unreleased (becomes v6 at the next push)
 
 **New**
+- A post office in town from 900 inhabitants.
+- Fire and police headquarters (2x2) join the smaller stations at 60,000 and
+  80,000 inhabitants: a four-bay engine hall with a drill tower, and a police block
+  with a rooftop helipad and a car park of patrol cars.
 - Bug reports include the game version.
 
 **Changed**

@@ -154,10 +154,10 @@ Sizes, stages, real counts and spacing per kind: `CATALOG.md`.
 | Pop | Landmarks |
 |---|---|
 | 25–650 | well 25 · windmill 60 · church 130 · cemetery 250 (→3x3 15k →7x3 120k) · market 500 (→2x2 25k →3x3 150k) · library 600 · town hall 650 (→2x2 12k →3x3 100k) · school 650 |
-| 750–5k | fire station 750 · central park 800 (7x7) · police 1.3k · bus station 1.5k (→3x3 6k →7x3 60k) · clinic 2.2k · train station 3k (30k, 150k) · lighthouse 5k |
+| 750–5k | fire station 750 · central park 800 (7x7) · post office 900 · police 1.3k · bus station 1.5k (→3x3 6k →7x3 60k) · clinic 2.2k · train station 3k (30k, 150k) · lighthouse 5k |
 | 7k–25k | mall 7k (→7x3 90k →7x7 300k) · port 9k (dock grows 70k) · circus 10k · marina 12k *(beach)* · hospital 13k · museum 15k · big park 20k · club 20k · oil rig 20k *(beach)* · airport 24k (120k, 350k) · cathedral 25k |
-| 28k–60k | stadium 28k · forest park 30k *(not desert)* · TV tower 32k · zoo 35k · theatre 40k · power plant 45k (→7x3 200k →7x7 500k) · spa hotel 45k · kart track 50k · ski resort 50k *(snow)* · Ferris wheel 55k · botanic garden 60k |
-| 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · suspension bridge 120k · big stadium 150k |
+| 28k–60k | stadium 28k · forest park 30k *(not desert)* · TV tower 32k · zoo 35k · theatre 40k · power plant 45k (→7x3 200k →7x7 500k) · spa hotel 45k · kart track 50k · ski resort 50k *(snow)* · Ferris wheel 55k · botanic garden 60k · fire headquarters 60k (2x2) |
+| 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · police headquarters 80k (2x2) · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · suspension bridge 120k · big stadium 150k |
 | 160k–400k | lattice tower 160k · ballpark 220k · rail terminal 250k · race circuit 250k · sky spire 400k · launch site 400k · observatory 400k |
 
 **Spread buildings** (shops, sports fields, playgrounds, water towers, pumpjacks,
@@ -211,9 +211,13 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    parts in `CATALOG.md` → Reusable parts. Add it to the `getModel` table
    `({ farm, well, … })[b.kind]`. A new helper or figure that other models should
    reuse: add it with a sample call to `tools/lib/parts.mjs`.
+   **Another size of an existing kind**: keep its function and branch at the top,
+   `if (b.w === 2 && b.h === 2) return fireHQ(B, b);` (as `firestation`, `police`).
+   `modelKey` already keys on the size. The catalogue picture shows the largest size.
 3. **Only if needed**: `modelKey` if the shape depends on more than size and
    variant; `FENCED`, `VISITORS`/`SWIMMERS`/`KEEP_OUT` for fences and people;
-   `SNOWMEN` for snow maps.
+   `SNOWMEN` for snow maps; `renderer.js` → `PAVED_LOT` (paved ground under civic
+   buildings) or `INDUSTRIAL_LOT`.
 4. **Naming**: a landmark gets a name in `main.js` → `LANDMARK_NAMES` (else it's
    the capitalised kind); anything else goes in `growth.js` → `NOT_LANDMARK`.
    Optional statistics row: `main.js` → `STAT_GROUPS`.

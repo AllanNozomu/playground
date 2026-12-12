@@ -260,4 +260,9 @@ SPECIALS.push(
   { kind: 'suspensionbridge', at: 120000, bridge: true },
   // Bigger playgrounds (2x1) among the homes.
   ...[5000, 16000, 40000, 90000, 200000].map((at) => ({ kind: 'playground', at, w: 2, h: 1, place: 'mid', ground: 'lawn', rotatable: true, spread: 'rec', replaces: 'rec-none' })),
+  // A post office in town; fire and police headquarters (2x2) for the big city, next
+  // to the 2x1 stations it already has.
+  { kind: 'postoffice',  at: 900,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
+  { kind: 'firestation', at: 60000,  w: 2, h: 2, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'police',      at: 80000,  w: 2, h: 2, place: 'mid', rotatable: true, faceRoad: true },
 );

@@ -1103,6 +1103,7 @@ function digits(B, str, x, y, z, hgt, color) {
 
 // Fire station on 2x1 tiles: three engine bays, an office wing, a hose tower, "193".
 function firestation(B, b) {
+  if (b.w === 2 && b.h === 2) return fireHQ(B, b);
   const red = '#b9473a', dark = '#7c3028', fz = 0.27;
   B.box('plain', 1.9, 0.012, 0.36, -0.15, 0, 0.32, '#c9c4ba');                    // apron
   B.box('wall', 1.3, 0.62, 0.7, -0.3, 0, -0.08, red, { cell: 0.2, floorH: 0.31 });
@@ -1127,6 +1128,7 @@ function firestation(B, b) {
 // Police station on 2x1 tiles: a two-storey block with a blue band, an entrance
 // canopy under "190", a radio mast, a flag and two patrol cars.
 function police(B, b) {
+  if (b.w === 2 && b.h === 2) return policeHQ(B, b);
   const blue = '#2f5fa8', fz = 0.2;
   B.box('wall', 1.3, 0.62, 0.62, -0.3, 0, -0.11, '#e3e8ee', { cell: 0.2 });
   B.box('plain', 1.31, 0.08, 0.63, -0.3, 0.3, -0.11, blue);
@@ -1148,6 +1150,109 @@ function police(B, b) {
   B.box('plain', 0.62, 0.06, 0.02, 0.64, 0, 0.42, '#9aa3ab');                       // low wall to the street
 }
 
+
+// Fire headquarters on 2x2 tiles: a four-bay engine hall with "193", engines out on
+// the apron, and a training yard behind with a drill tower and a ladder truck.
+function fireHQ(B, b) {
+  const red = '#b9473a', dark = '#7c3028', fz = 0.48;
+  B.box('plain', 1.96, 0.012, 0.5, 0, 0, 0.73, '#c9c4ba');                        // apron
+  B.box('wall', 1.9, 0.7, 0.9, 0, 0, 0.03, red, { cell: 0.2, floorH: 0.35 });
+  B.box('plain', 1.94, 0.05, 0.94, 0, 0.7, 0.03, dark);
+  for (const x of [-0.69, -0.23, 0.23, 0.69]) {                                  // roller doors
+    B.box('plain', 0.36, 0.4, 0.012, x, 0, fz + 0.006, '#eae4da');
+    for (let k = 1; k < 6; k++) B.box('plain', 0.36, 0.006, 0.014, x, k * 0.066, fz + 0.007, '#c9c1b4');
+  }
+  B.box('plain', 1.6, 0.16, 0.012, 0, 0.47, fz + 0.006, '#f4efe6');                // number board
+  digits(B, '193', 0, 0.49, fz + 0.012, 0.12, '#c0281f');
+  for (const x of [-0.6, 0.6]) B.box('plain', 0.06, 0.05, 0.06, x, 0.75, 0.3, '#ff3b30'); // roof beacons
+  fireEngine(B, -0.69, 0.73, 0, true);                                           // engines pulled out on the apron
+  fireEngine(B, 0.23, 0.73, 0, false);
+  fireEngine(B, 0.69, 0.73, 0, false);
+  // Training yard: a drill tower with a top platform, a ladder truck, crews.
+  B.box('plain', 1.96, 0.012, 0.54, 0, 0, -0.71, '#b9b4aa');
+  B.box('wall', 0.3, 1.5, 0.3, 0.7, 0, -0.7, red, { cell: 0.15, floorH: 0.3 });
+  B.box('plain', 0.38, 0.04, 0.38, 0.7, 1.5, -0.7, dark);
+  for (const s of [-1, 1]) B.box('plain', 0.38, 0.08, 0.012, 0.7, 1.54, -0.7 + s * 0.185, '#d9d2c4'); // platform rail
+  B.box('plain', 0.03, 1.25, 0.03, 0.5, 0, -0.62, '#9aa3ab');                      // training ladder
+  fireEngine(B, -0.2, -0.7, Math.PI / 2, true);
+  for (let k = 0; k < 3; k++) person(B, 0.25 + k * 0.08, -0.5 - (k % 2) * 0.12, k + 5, 0.012, '#d8b13a');
+}
+
+// Police headquarters on 2x2 tiles: a three-storey block with blue bands, "190"
+// over the entrance, a rooftop helipad and radio mast, flags on the forecourt, and
+// a car park of patrol cars and vans.
+function policeHQ(B, b) {
+  const blue = '#2f5fa8', fz = 0.35, top = 0.93;
+  B.box('plain', 1.3, 0.012, 0.62, -0.3, 0, 0.67, '#d6d2c8');                      // forecourt
+  B.box('wall', 1.3, top, 0.8, -0.3, 0, -0.05, '#e3e8ee', { cell: 0.2, floorH: 0.31 });
+  for (const y of [0.3, 0.61]) B.box('plain', 1.31, 0.06, 0.81, -0.3, y, -0.05, blue);
+  B.box('plain', 1.34, 0.05, 0.84, -0.3, top, -0.05, '#7d8792');
+  B.box('plain', 0.52, 0.17, 0.012, -0.3, 0.4, fz + 0.006, blue);                // number sign
+  digits(B, '190', -0.3, 0.42, fz + 0.012, 0.12, '#ffffff');
+  B.box('plain', 0.4, 0.04, 0.2, -0.3, 0.27, fz + 0.1, blue);                     // entrance canopy
+  for (const s of [-1, 1]) B.box('plain', 0.02, 0.27, 0.02, -0.3 + s * 0.18, 0, fz + 0.18, '#9aa3ab');
+  B.box('glass', 0.26, 0.24, 0.012, -0.3, 0, fz + 0.006, '#bcd6ea', { cell: 0.13, floorH: 0.24 }); // glass doors
+  for (const s of [-1, 1]) B.box('plain', 0.05, 0.05, 0.05, -0.3 + s * 0.24, 0.22, fz + 0.03, '#3f7df0'); // blue lamps
+  // Helipad and radio mast on the roof.
+  B.cyl(0.27, 0.27, 0.012, -0.15, top + 0.05, -0.05, '#4a4f56', 20);
+  const hy = top + 0.062;
+  for (const x of [-0.23, -0.07]) B.box('plain', 0.03, 0.006, 0.2, x, hy, -0.05, '#f4f4f4');
+  B.box('plain', 0.13, 0.006, 0.03, -0.15, hy, -0.05, '#f4f4f4');
+  B.box('plain', 0.03, 0.55, 0.03, -0.82, top + 0.05, -0.35, '#9aa3ab');
+  for (const y of [0.2, 0.33, 0.45]) B.box('plain', 0.12, 0.01, 0.01, -0.82, top + 0.05 + y, -0.35, '#9aa3ab');
+  // Three flags on the forecourt.
+  [-0.7, -0.3, 0.1].forEach((x, k) => {
+    B.box('plain', 0.012, 0.55, 0.012, x, 0.012, 0.9, '#888');
+    B.box('plain', 0.12, 0.08, 0.01, x + 0.06, 0.46, 0.9, k === 1 ? '#f4f4f4' : '#3a78c2');
+  });
+  B.box('wall', 1.3, 0.3, 0.42, -0.3, 0, -0.74, '#cfd5dc', { cell: 0.2, floorH: 0.3 }); // garages behind
+  B.box('plain', 1.32, 0.03, 0.44, -0.3, 0.3, -0.74, '#7d8792');
+  // Car park: patrol cars and two vans, a low wall to the street.
+  B.box('plain', 0.6, 0.012, 1.96, 0.69, 0, 0, '#5a5f66');
+  for (const z of [-0.7, -0.35, 0, 0.35]) {
+    for (const x of [0.54, 0.84]) B.box('plain', 0.012, 0.004, 0.3, x - 0.15, 0.012, z, '#f2f2ee');
+    car(B, 0.54, z, '#f4f4f4', 0, 0.012, { stripe: blue, bar: ['#ff3b30', '#3f7df0'] });
+    if (z < 0.3) car(B, 0.84, z, '#f4f4f4', 0, 0.012, { stripe: blue, bar: ['#ff3b30', '#3f7df0'] });
+    else van(B, 0.84, z, '#f4f4f4', 0, 0.012, { stripe: blue, beacon: '#3f7df0' });
+  }
+  van(B, 0.69, 0.72, '#f4f4f4', Math.PI / 2, 0.012, { stripe: blue, beacon: '#3f7df0' });
+  B.box('plain', 0.6, 0.06, 0.02, 0.69, 0, 0.97, '#9aa3ab');
+}
+
+// Post office on 2x1 tiles: a cream hall with a red band and an envelope sign over
+// the door, post boxes on the pavement, and a sorting depot with a loading dock
+// and a mail van.
+function postoffice(B, b) {
+  const red = '#c8312a', fz = 0.18;
+  B.box('plain', 1.96, 0.012, 0.3, 0, 0, 0.34, '#d6d2c8');                         // pavement
+  B.box('wall', 1.2, 0.6, 0.6, -0.25, 0, -0.12, '#efe3c8', { cell: 0.2, floorH: 0.3 });
+  B.box('plain', 1.21, 0.06, 0.61, -0.25, 0.3, -0.12, red);
+  B.box('plain', 1.24, 0.05, 0.64, -0.25, 0.6, -0.12, '#8a3a32');
+  B.box('plain', 0.56, 0.16, 0.012, -0.25, 0.4, fz + 0.006, red);                 // sign with an envelope
+  B.box('plain', 0.18, 0.1, 0.012, -0.25, 0.43, fz + 0.018, '#f4f1ea');
+  B.beam(-0.33, 0.525, fz + 0.026, -0.25, 0.475, fz + 0.026, 0.005, red, 4);
+  B.beam(-0.25, 0.475, fz + 0.026, -0.17, 0.525, fz + 0.026, 0.005, red, 4);
+  B.box('glass', 0.22, 0.26, 0.012, -0.25, 0, fz + 0.006, '#bcd6ea', { cell: 0.11, floorH: 0.26 }); // doors
+  B.box('plain', 0.36, 0.03, 0.08, -0.25, 0.012, fz + 0.04, '#bdb6a8');           // step
+  for (const x of [-0.62, 0.1]) {                                                // post boxes
+    B.cyl(0.03, 0.03, 0.1, x, 0.012, 0.36, red, 10);
+    B.sphere(0.03, x, 0.112, 0.36, red);
+    B.box('plain', 0.03, 0.006, 0.012, x, 0.08, 0.393, '#2a1c18');
+  }
+  B.box('plain', 0.012, 0.5, 0.012, -0.92, 0.012, 0.32, '#888');                   // flagpole
+  B.box('plain', 0.11, 0.07, 0.01, -0.86, 0.43, 0.32, red);
+  // Sorting depot with a loading dock.
+  B.box('wall', 0.6, 0.42, 0.7, 0.66, 0, -0.1, '#d9d2c4', { cell: 0.2, floorH: 0.42 });
+  B.box('plain', 0.62, 0.03, 0.72, 0.66, 0.42, -0.1, '#8a3a32');
+  for (const x of [0.52, 0.8]) {
+    B.box('plain', 0.22, 0.26, 0.012, x, 0, 0.256, '#eae4da');
+    for (let k = 1; k < 4; k++) B.box('plain', 0.22, 0.006, 0.014, x, k * 0.065, 0.257, '#c9c1b4');
+  }
+  B.box('plain', 0.62, 0.05, 0.1, 0.66, 0.012, 0.3, '#a9a39a');                    // dock
+  van(B, 0.66, 0.42, '#f2f2ee', Math.PI / 2, 0.012, { stripe: red });
+  person(B, -0.4, 0.3, 3, 0.012);
+  person(B, 0.0, 0.42, 8, 0.012);
+}
 
 // The one car model: a body and a cabin, 0.24 long (along z, or along x with
 // rot = PI / 2) and 0.13 wide, standing on y.
@@ -5364,7 +5469,7 @@ export function getModel(b) {
   } else {
     ({
       farm, well, church, store, plaza, townhall, school, park, bigpark, factory, station, hospital,
-      stadium, ballpark, tvtower, firestation, police, clinic, mall, port, airport, powerplant, university, industry,
+      stadium, ballpark, tvtower, firestation, police, postoffice, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
       ferriswheel, amusementpark, busstation, waterpark, cathedral, zoo, racecourse, soccer, baseball, circuit, karttrack, bigstadium, club, forestpark, lakepark, botanicgarden, circus, mansion, tennis, railterminal, carplant, aircraftfactory, launchsite, observatory, pumpjack, oilrefinery, oilrig, marina, seaport, skiresort, icerink, ship, house2, lhouse, cruise, supermarket, spahotel, athletics, restaurant, bar, clothes, cardealer, gym, lumbercamp, sawmill, suspensionbridge,
