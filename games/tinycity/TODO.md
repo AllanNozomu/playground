@@ -156,7 +156,7 @@ Developer tooling and code structure: nothing in the game changes.
   - A sandbox mode for the game, e.g. `?place=zoo@40,40`, to drop a landmark onto
     a real map without growing the city first.
 
-- [ ] **Test tools in the repo.** Move the checks Claude runs from the scratchpad
+- [x] **Test tools in the repo.** Done: `tools/`, quick and heavy tiers, see CLAUDE.md → Testing. Move the checks Claude runs from the scratchpad
   (which gets wiped) into `games/tinycity/tools/`:
   - growth: same states up and down, no population drops, no dead-end bridges,
     every landmark placed;
@@ -194,4 +194,21 @@ Developer tooling and code structure: nothing in the game changes.
 
 - [ ] **Prove refactors change nothing.** Before and after any of the above,
   compare the same-states fingerprints (growth) and a hash of every model's
-  geometry (kind × size × variant × biome).
+  geometry (kind × size × variant × biome). The geometry hash exists now:
+  `node tools/test.mjs heavy` compares it with the last heavy run.
+
+- [ ] **Declared model options.** `opts(b, { pool: 1/3, fence: 1/2, wall: HOUSE_WALLS })`
+  instead of `hashN(v, k) % n` dice rolls: an even spread (`hashN` is skewed), a
+  `modelKey` built from the options (no missed cache keys, as the deep house
+  almost had), and a list the workbench can step through. Changes how existing
+  variants look.
+
+- [ ] **Lot layout helpers.** `layout(b)` gives the lot's edges, the street side
+  and grid slots, so models stop branching by hand on 2x1/7x3/7x7.
+
+- [ ] **Orientation-safe roofs.** `roof(B, {w, d, h, ridge: 'x' | 'z'})` instead of
+  `B.gable` plus a rotation and swapped sizes. This bug class came up twice
+  (11 crosswise gables, then the deep house).
+
+- [ ] **Grown cities cached on disk for the heavy tests**, keyed by a hash of
+  `growth.js` + `tiers.js`, so repeated heavy runs skip regrowing.

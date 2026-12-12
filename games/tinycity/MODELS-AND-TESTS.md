@@ -1,7 +1,8 @@
 # TinyCity: parameterised models, and what the tests do
 
-Analysis notes, written 2026-12-12. Nothing here is implemented yet. The related
-work items are in `TODO.md` under "Improvements (P3)".
+Notes, written 2026-12-12. Section 1 is analysis, not built yet (the work items
+are in `TODO.md` → "Improvements (P3)"). Sections 2–3 describe the tests in
+`tools/`, which exist. Section 4 rates each proposal.
 
 ## 1. Making new models more parameterised
 
@@ -68,44 +69,95 @@ wide house would have shared one cached model.
 workbench useful), then 3 and 4 as models get touched. Doing 1 first makes every
 later step smaller.
 
-## 2. The tests, and why the CPU runs hot
+## 2. The tests (`tools/`)
 
-The scripts currently live in the session scratchpad, outside the repo, so they
-can get wiped (see "Test tools in the repo" in `TODO.md`).
+The checks live in `tools/` (see `CLAUDE.md` → Testing for the commands). Until
+2026-12-12 they lived in the session scratchpad and got wiped twice.
 
-### Growth tests
+### Two tiers
 
-These run in Node and use pure CPU. They are usually run five at once, so five
-cores are busy, and each one grows whole cities up to 1,000,000 people.
-
-| Test | What it does | Catches |
+| | Quick: `node tools/test.mjs` | Heavy: `node tools/test.mjs heavy` |
 |---|---|---|
-| `same-states` | For 4 terrains × 5 seeds, drags the population randomly up and down. Each state is compared with a fresh city grown straight to that population: 800 states in total. This is the heaviest test. | Shrinking giving a different city than growing |
-| `test-new-landmarks` | 5 seeds grown to 3k, 100k and 1M, then back down, with fingerprints compared | Landmarks missing, or different on the way down |
-| `deadbridge` | 4 terrains × 4 seeds at 4 populations | Roads cut off at a bridge |
-| `align` | 5 cities at 1M, checking every building | Buildings off the street grid, or on the railway |
-| `newkinds` | 4 cities stepped ×1.3 at a time from 30 to 1M (about 45 checkpoints) | Population dropping; markets growing in place; lumber camps retiring |
+| When | after every change | before a push, or when asked |
+| Growth | only if `growth.js`/`tiers.js` changed: 4 cities (one seed per terrain) | 20 cities (5 seeds × 4 terrains) |
+| Models | only the kinds whose code changed, 4 variants | every kind, 12 variants, plus a geometry hash per kind |
+| Time (12-core machine, measured) | about 10 s with everything; a second or two for a few kinds | about 80 s |
 
-### Model and page tests
+Each city is grown once (a ×1.3 sweep to 1M) and every growth check runs on the
+states it passes through:
 
-These run in headless Chrome (never Firefox). There's no GPU there, so drawing
-is done in software (SwiftShader) on the CPU, across all cores.
+| Check | Catches |
+|---|---|
+| pop never drops | the population going down in **any step** (a hook sees every step, not only each slider target) |
+| same state up and down | a different city when you arrive shrinking, or from a fresh city (heavy: a 40-step random walk, each state against a fresh city) |
+| no dead-end bridges | a road bridge stopping in the water |
+| lots line up with blocks | big lots off the street grid, or covering more road than allowed |
+| landmark count | the landmark list and the statistics disagreeing; more than 3 stations |
+| landmarks placed by 1M (WARN) | a landmark that never found a lot |
 
-| Test | What it does | Catches |
+Model checks, for each kind × the lot sizes it really gets × variants × 4 terrains:
+
+| Check | Catches |
+|---|---|
+| build | a model that throws for some size, variant or terrain |
+| no z-fighting | overlapping flat faces of different colours at the same height (flicker) |
+| inside the lot (WARN) | parts reaching past the lot edge; kinds that do it on purpose are listed in `OVERHANG_OK` |
+| geometry hash (heavy) | any change in any model since the last heavy run: run it before and after a refactor |
+
+Each check was proved to catch its fault by injecting one into a copy of `src/`:
+a coplanar decal (z-fighting), a throwing model (build), a `Math.random` in growth
+(same state), and a step that loses people (pop never drops).
+
+## 3. Do the expensive tests need to draw?
+
+**No.** Only the screenshots do.
+
+| Check | Draws? | Why |
 |---|---|---|
-| `all-models` | Builds every kind × 12 variants × up to 6 lot sizes × 4 terrains: about 23,800 models | Crashes for some size, variant or terrain |
-| `zfight` | Builds about 16,000 models. For each, it takes every flat upward face, samples it on a 0.025-tile grid, and flags points where two different colours sit at the same height. That's millions of point-in-triangle checks. | Flickering faces (two surfaces in the same plane) |
-| `model-shots`, `closeup` | Turntable and close-up renders of single models | How it looks, checked by eye |
-| `dirs` (bug links) | Loads the real page, grows the city in the browser (up to 1M), builds every block, then renders in software | Whether a fix looks right where it was reported |
+| growth checks | no | `growth.js` is pure data; always ran in Node |
+| model checks | **no** | `getModel` only builds triangles. It ran in Chrome only because `models.js` imports `three` by a bare name that only the page's import map resolves. In Node, `tools/lib/node-hooks.mjs` resolves it from `tools/node_modules` (same version). The only browser code in `models.js` is `canvasTexture`/`makeMaterials`, which the renderer calls, never `getModel`. |
+| `tools/shot.mjs` | yes | looking at the result is the point |
 
-### How to make it lighter
+Node and Chrome were checked to build byte-identical geometry (72 models across
+3 terrains). Chrome here renders in software (SwiftShader, no GPU), so leaving it
+out saves its start-up, a page load and a city grown in the page, and lets the
+model checks spread over worker threads.
 
-- **Run only what the change touches.** A drawing-only change (like the
-  roundabout) needs screenshots only. A model change needs `all-models` and
-  `zfight` for the touched kinds only (the `KINDS` filter). A growth change needs
-  the growth suite.
-- **Run tests one at a time, at low priority (`nice`).** It takes longer but
-  keeps the machine usable.
-- **Save the grown 1M cities to disk** so every test reuses them instead of
-  regrowing.
-- **Move the scripts into the repo** with a quick and a full mode.
+## 4. What each further change would gain
+
+Estimates per typical task (add one model, or fix one bug from a link).
+
+| # | Change | Speed / CPU | Tokens | Maintainability | Effort | Risk |
+|---|---|---|---|---|---|---|
+| 1 | Tests in the repo, one command | no rebuilding scripts after a wipe | High | anyone can rerun the checks | Small | none |
+| 2 | Quick tier | seconds instead of minutes | High | run after every change | Small | rare seeds only in heavy |
+| 3 | Heavy tier sharing one growth per city | roughly 2–4× less CPU than separate tests | — | before a push only | Small | none |
+| 4 | Model checks in Node | no browser start-up; parallel | Medium | simpler | Small | checked identical to Chrome |
+| 5 | Touched-kinds detection from the diff | a few hundred models instead of ~24k | Medium | automatic | Small | shared helpers fall back to more kinds |
+| 6 | Terse PASS/FAIL output | — | High | easier to read | Tiny | none |
+| 7 | `tools/shot.mjs` with its own server and a contact sheet | no server to manage | Medium | same command every time | Small | none |
+| 8 | Geometry hash | — | — | proves refactors change nothing | Small | none |
+| 9 | One registry entry per kind (P3) | — | Medium | 1 place to edit instead of ~7 | Medium | low with #8 |
+| 10 | Split `models.js` by family + parts library (P3) | — | **High** | easier to find and reuse parts | Medium | low with #8 |
+| 11 | Declared model options (P3) | — | Small | even spread, automatic cache key | Medium | variants look different |
+| 12 | `roof(ridge)` and `layout(b)` helpers (P3) | — | Small | ends the crosswise-gable bugs | Small–medium | low |
+| 13 | `DECISIONS.md` | — | Medium | settled questions stay settled | Tiny | stale if not kept up |
+
+1–8 and 13 are done (2026-12-12). 9 and 10 are the next best step: they save the
+most per new model, and #8 makes them provable.
+
+**What "Tokens" means.** Tokens are what Claude reads and writes:
+- **High**: 10,000 or more saved per task. `models.js` is about 340 KB, roughly
+  90,000 tokens; one 20–60 KB family file is 5,000–15,000. Rebuilding wiped test
+  scripts from old transcripts cost tens of thousands each time.
+- **Medium**: about 2,000–10,000 saved, e.g. a few PASS lines instead of pages of
+  per-seed output, or not working out which kinds to test.
+- **Small**: under 2,000 saved.
+- For scale: `CLAUDE.md` (about 16 KB, 4,000 tokens) is read at the start of every
+  session, so it holds rules and a map, never history.
+
+**Changelog or decisions log?** No changelog: git already is one, and
+`git log --oneline -- games/tinycity` lists it in a few hundred tokens. A decisions
+log, yes (`DECISIONS.md`): one line per decision with its reason, read on demand,
+so settled questions aren't re-derived or re-asked, and nothing deliberate gets
+undone by accident.

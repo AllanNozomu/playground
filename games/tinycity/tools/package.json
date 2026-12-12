@@ -1,0 +1,14 @@
+{
+  "name": "tinycity-tools",
+  "private": true,
+  "type": "module",
+  "description": "Checks for TinyCity: node test.mjs [quick|heavy], node shot.mjs <link>",
+  "scripts": {
+    "quick": "node test.mjs quick",
+    "heavy": "node test.mjs heavy"
+  },
+  "devDependencies": {
+    "puppeteer": "26.1.0",
+    "three": "0.170.0"
+  }
+}

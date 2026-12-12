@@ -27,8 +27,8 @@ export const BIOMES = ['plains', 'desert', 'snow', 'beach'];
 const SEA_DEPTH = 17;          // beach maps: tiles of sea along one edge
 const HIGHWAY_AT = 100000;     // population at which the highway starts being built
 const POWER_AT = 45000;        // population at which the power line starts being built
-const POWER_OFF = 30;
-export const HW_ACROSS = [-1, 0, 1];  // highway tiles across its line: carriageway, median, carriageway          // the power corridor runs this far from the centre, through the suburbs
+const POWER_OFF = 30;          // the power corridor runs this far from the centre, through the suburbs
+export const HW_ACROSS = [-1, 0, 1];  // highway tiles across its line: carriageway, median, carriageway
 
 const SNAP_EVERY = 400;
 const MAX_SNAPS = 24;

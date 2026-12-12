@@ -19,6 +19,10 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 - **Build what was asked.** Offer extras in one line instead of adding them.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Ideas the user wants later go in `TODO.md`, one checkbox item each.
+- **Tests**: `node tools/test.mjs` after every change; `node tools/test.mjs heavy`
+  only before a push or when asked (see Testing).
+- **Decisions** go in `DECISIONS.md`, one line each, in the same commit. Read it
+  before changing something that looks deliberate.
 
 ## Files
 
@@ -33,6 +37,8 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `src/preview.js` | `ModelPreview`: the turntable in the landmark dialog. |
 | `src/rng.js` | `Rng` (seeded), `hash01(x, y, salt)`, `hashString`, `valueNoise`. |
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
+| `tools/` | Checks and screenshots (see Testing). Not part of the game. |
+| `DECISIONS.md`, `TODO.md`, `MODELS-AND-TESTS.md` | Why things are as they are; work to do; notes on models and tests. |
 
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
 (plains|desert|snow|beach), `pop`, `x`, `y` (tile), `zoom`, plus a view direction.
@@ -218,20 +224,23 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
 - `growTo` must give the same state whether you arrive growing or shrinking.
   Never keep state outside `st` that steps depend on.
 
-## Testing
+## Testing (`tools/`)
 
-Test scripts live outside the repo, in the session scratchpad (they get wiped;
-rebuild them from earlier transcripts if needed). What they check:
+Setup once: `npm ci --prefix tools` (three, pinned to the CDN version, and
+puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 
-- **Growth (Node)**: import `src/growth.js` directly. Check that the same states
-  come back up and down (`growTo` 3k → 100k → 1M → 100k → 3k, fingerprints equal),
-  that the population never drops (12 cities, 500 → 1M ×1.3), that no road is
-  dead-ended at a bridge, that landmarks are placed in every seed, and that rail
-  and roads line up.
-- **Models (headless Chrome + puppeteer)**: build every kind × sizes × variants
-  with no errors (`all-models`) and no coplanar faces (`zfight`). Render turntable
-  shots (`model-shots`) and close-ups.
-- **Page**: serve with `python3 -m http.server 8766 --bind 127.0.0.1` from
-  `games/tinycity`, then open bug-report URLs and screenshot them. Close the
-  "Startup took" dialog first: it hides the top right. Check the mobile layout at
-  390×844.
+| Command | When | What |
+|---|---|---|
+| `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
+| `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind against the last heavy run (proves a refactor changed nothing). |
+| `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |
+
+Options: `--kinds=a,b`, `--only=growth|models`, `--all`, `--since=REF`, `-v`.
+Output is one line per check; `WARN` lines don't fail. What the checks catch:
+population dropping in any step, different states up and down, dead-end bridges,
+lots off the street grid, model errors, z-fighting, parts outside the lot (allowed
+for `OVERHANG_OK` kinds in `tools/lib/kinds.mjs`), landmarks never placed.
+
+Model checks run in Node, not Chrome: `getModel` builds geometry and draws
+nothing; `tools/lib/node-hooks.mjs` resolves `three` and adds test hooks in memory
+(the game code on disk is never changed). Never Firefox.
