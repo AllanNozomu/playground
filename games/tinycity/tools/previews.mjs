@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Thumbnails of every model kind for CATALOG.md: previews/<kind>.jpg (240×180).
+// Thumbnails of every model kind for CATALOG.md: previews/<kind>.jpg (400×300).
 // From games/tinycity:  node tools/previews.mjs [--all]
 //
 // Headless Chrome (never Firefox) on a tiny generated page that imports
@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
 import { serve, browser as launch, importMap } from './lib/serve.mjs';
 
-const DIR = ROOT + 'previews', INDEX = DIR + '/index.json', W = 240, H = 180;
+const DIR = ROOT + 'previews', INDEX = DIR + '/index.json', W = 400, H = 300;
 const all = process.argv.includes('--all');
 mkdirSync(DIR, { recursive: true });
 const prev = existsSync(INDEX) && !all ? JSON.parse(readFileSync(INDEX, 'utf8')) : {};

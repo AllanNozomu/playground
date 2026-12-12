@@ -83,7 +83,7 @@ const row = (kind) => {
   const due = real.length && real.some((s) => s.at <= 1e6);
   const missing = due && isLandmark({ kind }) ? CITIES.filter(([, b]) => allowedIn(real, b) && !placedIn.get(kind)?.has(b)).map(([s, b]) => `${s}/${b}`) : [];
   return {
-    preview: existsSync(`${ROOT}previews/${kind}.jpg`) ? `<img src="previews/${kind}.jpg" width="96" alt="${kind}">` : '',
+    preview: existsSync(`${ROOT}previews/${kind}.jpg`) ? `<img src="previews/${kind}.jpg" width="160" alt="${kind}">` : '',
     kind, name: NAMES[kind] || kind.charAt(0).toUpperCase() + kind.slice(1), first, stages: stages || sizes.join(', ') || '–', place: [...new Set(real.map((s) => s.place).filter(Boolean))].join(', ') || '–',
     terrain: terrain(real), flags: flags.join(', ') || '–', counts: POPS.map((_, i) => avg(kind, i, real)).join(' / '),
     spacing: sp ? (sp.reduce((s, d) => s + d, 0) / sp.length).toFixed(1) : '–', missing: missing.join(', '),
