@@ -9,12 +9,17 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **New**
 - Bug reports include the game version.
 
+**Changed**
+- Map name, terrain and New map moved into a Map button in the right-hand toolbar.
+  The landmark and statistics lists now use the full height of the screen.
+
 **For developers**
 - `CATALOG.md`: every kind, when it appears, sizes, counts and spacing, generated
   by `node tools/catalog.mjs`, with a picture of every model (`node tools/previews.mjs`,
   about 3 s; only changed models are redrawn). A recipe for adding a model in `CLAUDE.md`.
   The catalogue explains landmarks, spread and grown buildings, and lists the reusable
-  parts (people, vehicles, animals, plants, furniture, fences) with pictures.
+  parts (people, vehicles, animals, plants, furniture, fences) and every road and
+  bridge type with pictures.
 
 ## v5 — 2026-12-12
 

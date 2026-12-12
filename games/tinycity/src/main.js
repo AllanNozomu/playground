@@ -291,7 +291,6 @@ async function share() {
   toast((await copyText(url)) ? 'Link copied: anyone opening it sees this city' : 'Could not copy the link');
 }
 $('shareBtn').addEventListener('click', share);
-$('shareLink').addEventListener('click', share);
 $('bugBtn').addEventListener('click', async () => {
   const { x, y, dir, zoom, url } = viewLink();
   const b = selected !== null && view.st ? view.st.buildings.find((o) => o.id === selected) : null;
@@ -373,9 +372,14 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-// Keep the map seed row above the population card on narrow screens.
+// The map card (name, terrain, new map) opens beside the tools.
+const mapCard = $('mapCard'), mapBtn = $('mapBtn');
+const showMapCard = (on) => { mapCard.hidden = !on; mapBtn.setAttribute('aria-expanded', on); };
+mapBtn.addEventListener('click', () => showMapCard(mapCard.hidden));
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mapCard.hidden) showMapCard(false); });
+// Narrow screens keep the side panels above the population card (--panel-h).
 const panel = document.querySelector('.panel');
-// Phones: the hamburger shows the tools and map row; the pill shows the population panel.
+// Phones: the hamburger shows the tools (and the map card if open); the pill shows the population panel.
 for (const [btn, cls] of [['menuBtn', 'menu-open'], ['popBtn', 'pop-open']]) $(btn).addEventListener('click', () => {
   const on = document.body.classList.toggle(cls);
   $(btn).setAttribute('aria-expanded', on);

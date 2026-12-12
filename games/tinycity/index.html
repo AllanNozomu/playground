@@ -55,6 +55,9 @@
     <button id="statsBtn" class="tool" title="Town statistics" aria-label="Town statistics" aria-pressed="false" aria-controls="stats">
       <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-10"/></svg>
     </button>
+    <button id="mapBtn" class="tool" title="Map: new map, name, terrain" aria-label="Map options" aria-expanded="false" aria-controls="mapCard">
+      <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+    </button>
     <button id="shareBtn" class="tool" title="Share this city: copy a link to it" aria-label="Share this city">
       <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
     </button>
@@ -101,18 +104,17 @@
     </dl>
   </section>
 
-  <footer class="seed">
+  <div id="mapCard" class="map-card" hidden role="group" aria-label="Map">
     <label>Map <input id="seed" type="text" spellcheck="false" autocomplete="off"></label>
-    <button id="newSeed">New map</button>
-    <button id="shareLink" class="share-link" title="Copy a link to this city">Share</button>
     <label>Terrain <select id="biome">
       <option value="plains">Plains</option>
       <option value="desert">Desert</option>
       <option value="snow">Snow</option>
       <option value="beach">Beach</option>
     </select></label>
+    <button id="newSeed">New map</button>
     <span class="hint">Drag to pan · scroll to zoom · Q/E to rotate</span>
-  </footer>
+  </div>
 
   <button id="bugBtn" class="tool bug-corner" title="Report a bug: copy the map, terrain, inhabitants and view" aria-label="Copy bug report details">
       <svg viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M9.5 7a2.5 2.5 0 0 1 5 0M12 11v8M4 11h4M16 11h4M4 17l4-1.5M20 17l-4-1.5M5 6l3 2.5M19 6l-3 2.5"/></svg>
