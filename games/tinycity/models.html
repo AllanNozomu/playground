@@ -37,6 +37,7 @@
         <button id="vPrev" type="button" aria-label="Previous variant">−</button>
         <output id="vOut">0</output>
         <button id="vNext" type="button" aria-label="Next variant">+</button>
+        <small id="vStyle" class="v-style"></small>
       </span>
       <label id="floorsBox" hidden>Floors <input id="floors" type="range" min="1" max="80" value="1"> <output id="fOut">1</output></label>
       <label>Terrain <select id="biome">
@@ -48,6 +49,10 @@
       <button id="spin" type="button" aria-pressed="true">Rotating</button>
       <button id="reset" type="button">Reset view</button>
     </div>
+    <section id="styles" class="styles" aria-live="polite" hidden>
+      <p id="stylesHead" class="styles-head"></p>
+      <div id="styleList" class="style-list"></div>
+    </section>
   </main>
 
   <aside id="info" class="info" aria-live="polite"></aside>

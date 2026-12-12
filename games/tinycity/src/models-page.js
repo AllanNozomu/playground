@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as M from './models.js';
 import * as F from './figures.js';
+import { groupStyles } from './model-styles.js';
 
 const $ = (id) => document.getElementById(id);
 const CATS = [['all', 'All'], ['landmark', 'Landmarks'], ['spread', 'Spread'], ['grown', 'Grown'], ['part', 'Parts']];
@@ -67,11 +68,15 @@ const canvas = $('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.NeutralToneMapping;
-const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight('#dff1ff', '#7a6a4f', 0.9));
-const sun = new THREE.DirectionalLight('#fff1d6', 2);
-sun.position.set(-3, 5, 4);
-scene.add(sun);
+// The game's light (as src/preview.js).
+function lit(scene) {
+  scene.add(new THREE.HemisphereLight('#dff1ff', '#7a6a4f', 0.9));
+  const sun = new THREE.DirectionalLight('#fff1d6', 2);
+  sun.position.set(-3, 5, 4);
+  scene.add(sun);
+  return scene;
+}
+const scene = lit(new THREE.Scene());
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 500);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -85,11 +90,11 @@ function clearModel() {
   for (const g of owned) g.dispose();
   shown = null; owned = [];
 }
-// Puts model geometry ({plain, wall, glass}) in the scene. Kinds keep their lot
-// centred on the origin, with a plate of w×h tiles under them; parts are centred.
-function showGeometry(model, lot) {
-  clearModel();
-  const g = new THREE.Group(), box = new THREE.Box3();
+// A group for model geometry ({plain, wall, glass}). Kinds keep their lot centred
+// on the origin, with a plate of w×h tiles under them; parts are centred.
+// Returns the group, the geometry it made (to dispose) and its framing.
+function makeGroup(model, lot) {
+  const g = new THREE.Group(), box = new THREE.Box3(), owned = [];
   for (const k of ['plain', 'wall', 'glass']) {
     if (!model[k]) continue;
     model[k].computeBoundingBox();
@@ -117,16 +122,25 @@ function showGeometry(model, lot) {
     for (const m of g.children) m.position.set(-c.x, -box.min.y, -c.z);
     box.translate(new THREE.Vector3(-c.x, -box.min.y, -c.z));
   }
-  scene.add(g);
-  shown = g;
   const size = box.getSize(new THREE.Vector3());
-  frame = { radius: Math.max(0.06, size.length() / 2), midY: size.y / 2 };
+  return { g, owned, frame: { radius: Math.max(0.06, size.length() / 2), midY: size.y / 2 } };
+}
+function showGeometry(model, lot) {
+  clearModel();
+  const made = makeGroup(model, lot);
+  scene.add(made.g);
+  shown = made.g; owned = made.owned; frame = made.frame;
 }
 // Same framing as the landmark turntable (src/preview.js): the whole thing, looking slightly down.
+function aim(cam, fr) {
+  const dist = fr.radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05;
+  cam.position.set(dist * 0.55, fr.midY + dist * 0.45, dist * 0.8);
+  cam.lookAt(0, fr.midY, 0);
+  return dist;
+}
 function resetView() {
   if (!frame) return;
-  const dist = frame.radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05;
-  camera.position.set(dist * 0.55, frame.midY + dist * 0.45, dist * 0.8);
+  const dist = aim(camera, frame);
   controls.target.set(0, frame.midY, 0);
   controls.minDistance = frame.radius * 0.3;
   controls.maxDistance = dist * 4;
@@ -162,6 +176,87 @@ function draw(keepView) {
   }
   if (!keepView) resetView();
 }
+// ---- styles: the variants grouped by shape (src/model-styles.js), one thumbnail each
+const styleCache = new Map();
+let styleRun = 0, styleGroups = null, thumbR = null;
+const lotOf = (it) => {
+  const [w, h] = it.k.sizes[opt.size] || [1, 1];
+  return { w, h, floors: it.k.kind === 'house' || it.k.kind === 'big' ? opt.floors : 1 };
+};
+const specOf = (it, v) => { const { w, h, floors } = lotOf(it); return { kind: it.k.kind, w, h, v, floors, x: 10, y: 10, rot: 0, cut: v % 4, comm: false }; };
+// A small picture of one model, with its own renderer (kept, made on first use).
+function thumb(model, lot) {
+  if (!thumbR) {
+    const c = Object.assign(document.createElement('canvas'), { width: 224, height: 168 });
+    const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.toneMapping = THREE.NeutralToneMapping;
+    thumbR = { c, r, scene: lit(new THREE.Scene()), cam: new THREE.PerspectiveCamera(30, 4 / 3, 0.01, 500) };
+  }
+  const made = makeGroup(model, lot), { c, r, scene: s, cam } = thumbR;
+  s.add(made.g);
+  aim(cam, made.frame);
+  cam.near = Math.max(0.002, made.frame.radius / 200);
+  cam.updateProjectionMatrix();
+  r.render(s, cam);
+  const url = c.toDataURL('image/png');
+  s.remove(made.g);
+  made.owned.forEach((g) => g.dispose());
+  return url;
+}
+async function findStyles() {
+  const it = current, run = ++styleRun;
+  styleGroups = null;
+  $('styles').hidden = !it.k;
+  if (!it.k) return;
+  const { w, h, floors } = lotOf(it), key = `${it.k.kind}|${w}x${h}|${floors}|${opt.biome}`;
+  let found = styleCache.get(key);
+  if (!found) {
+    $('stylesHead').textContent = 'Finding its styles…';
+    $('styleList').replaceChildren();
+    const cancelled = () => run !== styleRun;
+    const groups = await groupStyles({
+      build: (v) => M.getModel(specOf(it, v)),
+      done: (v) => { if (v !== opt.v) M.forgetModel(specOf(it, v)); },
+      lot: Math.max(w, h), cancelled,
+      progress: (i, n) => { $('stylesHead').textContent = `Finding its styles… ${i} of ${n} variants`; },
+    });
+    if (!groups) return;
+    const pics = [];
+    for (const g of groups) {
+      const spec = specOf(it, g[0]), m = M.getModel(spec);
+      pics.push(thumb(m, { w, h }));
+      if (g[0] !== opt.v) { M.forgetModel(spec); Object.values(m).forEach((x) => x?.dispose()); }
+      await new Promise((r) => setTimeout(r));
+      if (cancelled()) return;
+    }
+    found = { groups, pics };
+    styleCache.set(key, found);
+  }
+  styleGroups = found.groups;
+  const n = found.groups.length;
+  const head = $('stylesHead');
+  head.replaceChildren(Object.assign(document.createElement('b'), { textContent: `${n} style${n === 1 ? '' : 's'}` }),
+    Object.assign(document.createElement('span'), { textContent: n === 1
+      ? ' · the 64 variants only change colours and small details.'
+      : ' · variants grouped by shape; colours and small details change inside each. Pick one:' }));
+  $('styleList').replaceChildren(...(n === 1 ? [] : found.groups.map((g, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'style' });
+    b.dataset.style = String(i);
+    b.append(Object.assign(document.createElement('img'), { src: found.pics[i], alt: '' }),
+      Object.assign(document.createElement('span'), { textContent: `Style ${i + 1}` }),
+      Object.assign(document.createElement('small'), { textContent: `${g.length} variant${g.length === 1 ? '' : 's'}` }));
+    b.addEventListener('click', () => { opt.v = g.includes(opt.v) ? g[(g.indexOf(opt.v) + 1) % g.length] : g[0]; $('vOut').value = opt.v; draw(true); markStyle(); });
+    return b;
+  })));
+  markStyle();
+}
+// Highlights the style of the variant on show, and names it next to the variant number.
+function markStyle() {
+  const k = styleGroups ? styleGroups.findIndex((g) => g.includes(opt.v)) : -1;
+  for (const b of $('styleList').children) b.setAttribute('aria-current', String(+b.dataset.style === k));
+  $('vStyle').textContent = k >= 0 && styleGroups.length > 1 ? `style ${k + 1} of ${styleGroups.length}` : '';
+}
+
 function controlsFor(it) {
   const isKind = !!it.k;
   $('sizeBox').hidden = !isKind || it.k.sizes.length < 2;
@@ -231,6 +326,7 @@ function select(it, fromUrl) {
   current = it;
   controlsFor(it);
   draw(false);
+  findStyles();
   renderInfo(it);
   renderList();
   const [type, name] = it.id.split(':');
@@ -242,12 +338,12 @@ function select(it, fromUrl) {
 }
 
 // ---- controls
-$('size').addEventListener('change', () => { opt.size = +$('size').value; draw(false); });
-const variant = (d) => { opt.v = (opt.v + d + 64) % 64; $('vOut').value = opt.v; draw(true); };
+$('size').addEventListener('change', () => { opt.size = +$('size').value; draw(false); findStyles(); });
+const variant = (d) => { opt.v = (opt.v + d + 64) % 64; $('vOut').value = opt.v; draw(true); markStyle(); };
 $('vPrev').addEventListener('click', () => variant(-1));
 $('vNext').addEventListener('click', () => variant(1));
-$('floors').addEventListener('input', () => { opt.floors = +$('floors').value; $('fOut').value = opt.floors; draw(false); });
-$('biome').addEventListener('change', () => { opt.biome = $('biome').value; draw(true); });
+$('floors').addEventListener('input', () => { opt.floors = +$('floors').value; $('fOut').value = opt.floors; draw(false); findStyles(); });
+$('biome').addEventListener('change', () => { opt.biome = $('biome').value; draw(true); findStyles(); });
 $('spin').addEventListener('click', () => {
   controls.autoRotate = !controls.autoRotate;
   $('spin').setAttribute('aria-pressed', String(controls.autoRotate));

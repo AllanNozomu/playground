@@ -9,7 +9,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **New**
 - `models.html`: every building and shared part, with search, when and
   where each appears, and a 3D view that turns by itself; drag to orbit, scroll or
-  pinch to zoom, and try other sizes, variants and terrains.
+  pinch to zoom, and try other sizes, variants and terrains. It groups the variants
+  into styles by shape (the water tower has 2, towers 6), with a picture of each, so
+  you can jump between real differences instead of colour changes.
 - Gas stations (1x1, and 2x1 with a car wash) from 1,500 inhabitants, kombini
   (convenience stores) from 3,500 and drugstores from 2,800, spread over town.
 - Kiosks, outdoor gyms and trash cans: on the beach, in parks (gyms too), at the

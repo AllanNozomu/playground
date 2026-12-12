@@ -5399,6 +5399,9 @@ export function modelKey(b) {
 const cache = new Map();
 let biome = 'plains';
 
+// Drops one model from the cache (models.html builds all 64 variants to compare them).
+export function forgetModel(b) { cache.delete(modelKey(b)); }
+
 // The map type: on snow maps every model gets snow on its roofs and tops.
 export function setBiome(name) {
   if (name === biome) return;
