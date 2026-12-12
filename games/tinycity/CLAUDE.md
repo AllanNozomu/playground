@@ -168,6 +168,12 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   color, seg)`, `B.sphere`, `B.beam(x1, y1, z1, x2, y2, z2, r, color, sides)`,
   `B.pyramid`, `B.gable`, `B.drum`. `mat` is `plain`, `wall` (windows from
   `cell`/`floorH`) or `glass`.
+- **Houses face a street** (`growth.js` → `buildHome`, `sideRoad`, `facing`). A 2x1
+  house faces a long side if a street runs along one; otherwise a short end, and
+  `models.js` → `house2Deep(b)` (the lot's long axis runs away from the front) picks
+  the deep model `house2Long`. The deep/wide choice is part of `modelKey`. An L house
+  turns its full row (the garage wing) to the street when it can; if the missing
+  corner ends up in front, `lhouse` moves the garage to the front of the other wing.
 - `placed(B, ox, oz, rot, fn)` draws `fn` moved and turned. Figures from
   `figures.js` are wrapped by `fig()`: `person(B, x, z, n, y, shirt)`, `car`,
   `horse`, …
