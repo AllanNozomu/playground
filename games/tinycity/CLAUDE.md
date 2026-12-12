@@ -46,7 +46,6 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `src/rng.js` | `Rng` (seeded), `hash01(x, y, salt)`, `hashString`, `valueNoise`. |
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
 | `models.html`, `src/models-page.js`, `src/models-page.css` | Model viewer, not linked from the game: every kind and part with search, the catalogue's facts (`previews/catalog.json`) and an orbit/zoom 3D view. `?kind=zoo`, `?part=kiosk`. |
-| `src/model-styles.js` | For `models.html`: groups a kind's 64 variants into styles by shape, ignoring colour (`GRID`, `SAME` tuned by hand). Uses `models.js` → `forgetModel` to free each variant after comparing. |
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
 | `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts; road and bridge types; farm fields by crop. Read it instead of `tiers.js` for "what's where". |
 | `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
@@ -203,6 +202,11 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   `trashCan`): the `AMENITIES` table says how many per kind; `amenities` puts them
   on open, flat, dry floor before the visitors (`paved: true` keeps them off
   pitches). The renderer also puts them on the beach and at bus stops.
+- **Styles and variants.** A *style* is a different design (the water tower's
+  concrete or steel tower, the skyscraper shapes); a *variant* only recolours, moves
+  or turns things. When a kind picks a design from `b.v`, each branch calls
+  `look(B, 'Name')`; `models.html` groups the 64 variants by it (`drawModel` draws
+  one without caching). New design branches need a `look` too.
 - Ads: `adverts` (roof and wall boards on houses with ≥ 3 floors); `pixelText`
   and `GLYPHS` draw `SITE` text (allannozomu.com.br).
 
@@ -213,7 +217,8 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    for more copies or bigger stages (`replaces: kind` or `growsIn`). Check
    `CATALOG.md` for what already sits at that population and place.
 2. **The model**: `function kind(B, b)` in `models.js`. Front faces +z, stay inside
-   the lot (±w/2, ±h/2), lift touching flat parts by ≥ 0.002. Reuse the shared
+   the lot (±w/2, ±h/2), lift touching flat parts by ≥ 0.002. Designs picked by
+   the variant name themselves with `look(B, 'Name')`. Reuse the shared
    parts in `CATALOG.md` → Reusable parts. Add it to the `getModel` table
    `({ farm, well, … })[b.kind]`. A new helper or figure that other models should
    reuse: add it with a sample call to `tools/lib/parts.mjs`.

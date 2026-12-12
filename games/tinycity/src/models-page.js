@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as M from './models.js';
 import * as F from './figures.js';
-import { groupStyles } from './model-styles.js';
 
 const $ = (id) => document.getElementById(id);
 const CATS = [['all', 'All'], ['landmark', 'Landmarks'], ['spread', 'Spread'], ['grown', 'Grown'], ['part', 'Parts']];
@@ -176,9 +175,10 @@ function draw(keepView) {
   }
   if (!keepView) resetView();
 }
-// ---- styles: the variants grouped by shape (src/model-styles.js), one thumbnail each
+// ---- styles: the variants grouped by the design they draw (models.js → look), one
+// thumbnail each. Kinds that never call look only change colours, positions and angles.
 const styleCache = new Map();
-let styleRun = 0, styleGroups = null, thumbR = null;
+let styleRun = 0, styleGroups = null, styleNames = [], thumbR = null;
 const lotOf = (it) => {
   const [w, h] = it.k.sizes[opt.size] || [1, 1];
   return { w, h, floors: it.k.kind === 'house' || it.k.kind === 'big' ? opt.floors : 1 };
@@ -213,37 +213,43 @@ async function findStyles() {
   if (!found) {
     $('stylesHead').textContent = 'Finding its styles…';
     $('styleList').replaceChildren();
-    const cancelled = () => run !== styleRun;
-    const groups = await groupStyles({
-      build: (v) => M.getModel(specOf(it, v)),
-      done: (v) => { if (v !== opt.v) M.forgetModel(specOf(it, v)); },
-      lot: Math.max(w, h), cancelled,
-      progress: (i, n) => { $('stylesHead').textContent = `Finding its styles… ${i} of ${n} variants`; },
-    });
-    if (!groups) return;
-    const pics = [];
-    for (const g of groups) {
-      const spec = specOf(it, g[0]), m = M.getModel(spec);
-      pics.push(thumb(m, { w, h }));
-      if (g[0] !== opt.v) { M.forgetModel(spec); Object.values(m).forEach((x) => x?.dispose()); }
+    const cancelled = () => run !== styleRun, lookOf = (v) => M.drawModel(new M.Builder(), specOf(it, v)).look;
+    const byLook = new Map();
+    if (lookOf(0)) {
+      let t = performance.now();
+      for (let v = 0; v < 64; v++) {
+        const name = lookOf(v);
+        (byLook.get(name) || byLook.set(name, []).get(name)).push(v);
+        if (performance.now() - t > 30) {
+          $('stylesHead').textContent = `Finding its styles… ${v + 1} of 64 variants`;
+          await new Promise((r) => setTimeout(r));
+          if (cancelled()) return;
+          t = performance.now();
+        }
+      }
+    }
+    if (cancelled()) return;
+    const names = [...byLook.keys()], groups = [...byLook.values()], pics = [];
+    if (groups.length > 1) for (const g of groups) {
+      pics.push(thumb(M.getModel(specOf(it, g[0])), { w, h }));
       await new Promise((r) => setTimeout(r));
       if (cancelled()) return;
     }
-    found = { groups, pics };
+    found = { groups: groups.length ? groups : [[...Array(64).keys()]], names, pics };
     styleCache.set(key, found);
   }
-  styleGroups = found.groups;
+  styleGroups = found.groups; styleNames = found.names;
   const n = found.groups.length;
   const head = $('stylesHead');
   head.replaceChildren(Object.assign(document.createElement('b'), { textContent: `${n} style${n === 1 ? '' : 's'}` }),
     Object.assign(document.createElement('span'), { textContent: n === 1
-      ? ' · the 64 variants only change colours and small details.'
-      : ' · variants grouped by shape; colours and small details change inside each. Pick one:' }));
+      ? ' · its 64 variants only change colours, and move or turn things (people, cars, trees).'
+      : ' · each has variants that change colours and move or turn things. Pick one:' }));
   $('styleList').replaceChildren(...(n === 1 ? [] : found.groups.map((g, i) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'style' });
     b.dataset.style = String(i);
     b.append(Object.assign(document.createElement('img'), { src: found.pics[i], alt: '' }),
-      Object.assign(document.createElement('span'), { textContent: `Style ${i + 1}` }),
+      Object.assign(document.createElement('span'), { textContent: found.names[i] }),
       Object.assign(document.createElement('small'), { textContent: `${g.length} variant${g.length === 1 ? '' : 's'}` }));
     b.addEventListener('click', () => { opt.v = g.includes(opt.v) ? g[(g.indexOf(opt.v) + 1) % g.length] : g[0]; $('vOut').value = opt.v; draw(true); markStyle(); });
     return b;
@@ -254,7 +260,7 @@ async function findStyles() {
 function markStyle() {
   const k = styleGroups ? styleGroups.findIndex((g) => g.includes(opt.v)) : -1;
   for (const b of $('styleList').children) b.setAttribute('aria-current', String(+b.dataset.style === k));
-  $('vStyle').textContent = k >= 0 && styleGroups.length > 1 ? `style ${k + 1} of ${styleGroups.length}` : '';
+  $('vStyle').textContent = k >= 0 && styleGroups.length > 1 ? `${styleNames[k]} (style ${k + 1} of ${styleGroups.length})` : '';
 }
 
 function controlsFor(it) {

@@ -81,7 +81,7 @@ function crowd(B, n, v, cx, cz, w, h, y = 0, shirt) {
 }
 
 class Builder {
-  constructor() { this.parts = { plain: [], wall: [], glass: [] }; this.turn = 0; this.dz = 0; this.sc = 1; } // turn: rotates every part added about the lot centre; dz shifts them
+  constructor() { this.parts = { plain: [], wall: [], glass: [] }; this.turn = 0; this.dz = 0; this.sc = 1; this.look = ''; } // turn: rotates every part added about the lot centre; dz shifts them
 
   add(mat, geo, color, x, y, z, rotY = 0) {
     let g = geo.index ? geo.toNonIndexed() : geo;
@@ -209,11 +209,17 @@ class Builder {
   }
 }
 
+// Names the design a variant draws, when a kind has several (the water tower's
+// concrete or steel tower, the skyscraper shapes): models.html groups the variants
+// by it. Not for colours, or for things that only move or turn.
+const look = (B, name) => { B.look = name; };
+
 // ------------------------------------------------------------- models
 
 function house(B, b) {
   if (b.comm) return shopHouse(B, b);
-  if ((b.v >>> 13) % 5 === 0) return bigHouse(B, b);
+  if ((b.v >>> 13) % 5 === 0) { look(B, 'L-shaped house with a garage'); return bigHouse(B, b); }
+  look(B, 'Gabled house');
   const v = b.v, f = b.floors;
   const w = 0.56 + ((v >>> 3) % 4) * 0.04, d = 0.46 + ((v >>> 5) % 3) * 0.04;
   const jx = (((v >>> 7) % 5) - 2) * 0.02, jz = -0.06;
@@ -295,8 +301,8 @@ function block(B, b) {
   }
   B.box('wall', w, h - y, d, 0, y, 0, wall, { cell: 0.2 });
   B.box('plain', w + 0.04, 0.05, d + 0.04, 0, h, 0, '#8d8a86');
-  if (f <= 4 && (v >>> 8) % 2) B.gable(w + 0.04, 0.2, d + 0.04, 0, h + 0.05, 0, pick(ROOFS, v, 4));
-  else B.box('plain', 0.24, 0.16, 0.2, 0.18, h + 0.05, -0.15, '#a7a39d');
+  if (f <= 4 && (v >>> 8) % 2) look(B, 'Gable roof'), B.gable(w + 0.04, 0.2, d + 0.04, 0, h + 0.05, 0, pick(ROOFS, v, 4));
+  else look(B, 'Flat roof'), B.box('plain', 0.24, 0.16, 0.2, 0.18, h + 0.05, -0.15, '#a7a39d');
 }
 
 function apartment(B, b) {
@@ -328,6 +334,7 @@ function tower(B, b) {
   B.box('plain', 0.94, 0.05, 0.94, 0, podium, 0, '#7a7d82');
   const s1 = podium + 0.05;
   if (style <= 2) {                                                              // setback box
+    look(B, 'Setback box');
     const s2 = s1 + (H - s1) * (style === 0 ? 0.7 : 0.82);
     const w1 = style === 2 ? 0.7 : 0.78;
     B.box(mat, w1, s2 - s1, w1, 0, s1, 0, col, { cell: 0.18 });
@@ -338,12 +345,14 @@ function tower(B, b) {
     else B.box('plain', w2 * 0.5, 0.25, w2 * 0.5, 0, H + 0.08, 0, '#8d9196');
     if (f >= 35) spire(B, 0, H + 0.3, 0);
   } else if (style === 3) {                                                      // round tower
+    look(B, 'Round tower');
     B.drum(mat, 0.4, H - s1, 0, s1, 0, col, { cell: 0.16 });
     B.cyl(0.42, 0.42, 0.06, 0, H, 0, '#6f7378', 18);
     B.drum(mat, 0.22, 0.3, 0, H + 0.06, 0, col, { cell: 0.16 });
     B.cyl(0.24, 0.24, 0.04, 0, H + 0.36, 0, '#6f7378', 14);
     if (f >= 25) spire(B, 0, H + 0.4, 0);
   } else if (style === 4) {                                                      // art deco: stone setbacks and a spire
+    look(B, 'Art deco');
     const stone = pick(STONE, v, 2), top = H - 0.6;
     let y = s1;
     for (const [w, y2] of [[0.8, s1 + (top - s1) * 0.55], [0.62, top - (top - s1) * 0.2], [0.46, top]]) {
@@ -356,6 +365,7 @@ function tower(B, b) {
     B.pyramid(0.24, 0.45, 0, H, 0, '#b49a5c');
     spire(B, 0, H + 0.4, 0, 0.9);
   } else if (style === 5) {                                                      // twisting stack
+    look(B, 'Twisting stack');
     const n = Math.max(3, Math.round((H - s1) / (3 * FLOOR_H))), sh = (H - s1) / n;
     for (let i = 0; i < n; i++) {
       B.box(mat, 0.66, sh - 0.02, 0.66, 0, s1 + i * sh, 0, col, { cell: 0.17, rot: i * 0.07 });
@@ -363,6 +373,7 @@ function tower(B, b) {
     }
     B.box('plain', 0.3, 0.2, 0.3, 0, H, 0, '#8d9196', { rot: n * 0.07 });
   } else if (style === 6) {                                                      // tapering obelisk
+    look(B, 'Tapering obelisk');
     const n = 5;
     let y = s1;
     for (let i = 0; i < n; i++) {
@@ -373,12 +384,14 @@ function tower(B, b) {
     B.pyramid(0.36, 0.7, 0, H, 0, b.comm ? '#5d6670' : '#8a7e70');
     if (f >= 30) spire(B, 0, H + 0.65, 0, 0.8);
   } else if (style === 7) {                                                      // balconies on every floor
+    look(B, 'Balconies on every floor');
     B.box('wall', 0.7, H - s1, 0.7, 0, s1, 0, pick(BLOCK_WALLS, v, 1), { cell: 0.17 });
     for (let y = s1 + FLOOR_H; y < H - 0.05; y += FLOOR_H) B.box('plain', 0.82, 0.025, 0.82, 0, y, 0, '#f1efe9');
     B.box('plain', 0.74, 0.06, 0.74, 0, H, 0, '#7d7a77');
     B.cyl(0.1, 0.1, 0.22, 0.18, H + 0.06, 0.18, '#8a6b52', 8);
     B.box('plain', 0.22, 0.16, 0.2, -0.18, H + 0.06, -0.15, '#a19d97');
   } else {                                                                       // slab with fins and a slanted top
+    look(B, 'Slab with fins');
     B.box(mat, 0.86, H - s1, 0.52, 0, s1, 0, col, { cell: 0.18 });
     for (let k = 0; k < 5; k++) {
       for (const z of [-0.27, 0.27]) B.box('plain', 0.025, H - s1, 0.04, -0.36 + k * 0.18, s1, z, '#eef1f3');
@@ -754,6 +767,7 @@ function big(B, b) {
     const k = (v >>> 3) % 3;
     const type = b.comm ? ['office', 'round', 'lslab'][k] : ['hotel', 'pair', 'terraces'][k];
     if (type === 'hotel') {
+      look(B, 'Hotel');
       const pod = 2 * FLOOR_H;
       B.box('glass', 1.9, pod, 1.9, 0, 0, 0, '#d7e6ee', { cell: 0.3 });
       B.box('plain', 1.94, 0.05, 1.94, 0, pod, 0, '#8d8a86');
@@ -765,6 +779,7 @@ function big(B, b) {
       B.box('plain', 0.7, 0.02, 0.5, 0.3, pod + 0.05, 0.55, '#4fb6e0');         // pool deck
       B.box('plain', 0.8, 0.015, 0.6, 0.3, pod + 0.05, 0.55, '#e9e4da');
     } else if (type === 'office') {
+      look(B, 'Office tower');
       const pod = 3 * FLOOR_H;
       B.box('glass', 1.9, pod, 1.9, 0, 0, 0, '#d7e3ea', { cell: 0.3 });
       B.box('plain', 1.94, 0.05, 1.94, 0, pod, 0, '#7a7d82');
@@ -775,6 +790,7 @@ function big(B, b) {
       B.cyl(0.4, 0.4, 0.03, 0, H + 0.08, 0, '#5a6066', 16);                     // helipad
       B.box('plain', 0.3, 0.005, 0.05, 0, H + 0.11, 0, '#f4f4f4');
     } else if (type === 'round') {                                               // round office tower with a crown
+      look(B, 'Round office tower');
       const pod = 2 * FLOOR_H;
       B.box('glass', 1.9, pod, 1.9, 0, 0, 0, '#d3e2ea', { cell: 0.3 });
       B.box('plain', 1.94, 0.05, 1.94, 0, pod, 0, '#7a7d82');
@@ -787,6 +803,7 @@ function big(B, b) {
       }
       spire(B, 0, H + 0.06, 0, 1.0);
     } else if (type === 'lslab') {                                               // L-shaped slabs around a glass atrium
+      look(B, 'L-shaped slabs');
       const pod = 2 * FLOOR_H, h2 = Math.max(pod + 0.6, H * 0.72);
       B.box('glass', 1.9, pod, 1.9, 0, 0, 0, '#d7e3ea', { cell: 0.3 });
       B.box('plain', 1.94, 0.05, 1.94, 0, pod, 0, '#7a7d82');
@@ -797,6 +814,7 @@ function big(B, b) {
       B.box('glass', 1.0, 0.5, 0.9, 0.4, pod + 0.05, 0.4, '#d6ecf5', { cell: 0.25 }); // atrium
       B.gable(1.04, 0.2, 0.94, 0.4, pod + 0.55, 0.4, '#a9c9d8');
     } else if (type === 'pair') {                                                // two apartment towers on a garden podium
+      look(B, 'Twin apartment towers');
       const pod = 2 * FLOOR_H, h2 = Math.max(pod + 1, H * 0.78);
       B.box('wall', 1.9, pod, 1.9, 0, 0, 0, '#cfc6b6', { cell: 0.22 });
       B.box('plain', 1.92, 0.04, 1.92, 0, pod, 0, '#8fbf62');                    // roof garden
@@ -807,6 +825,7 @@ function big(B, b) {
       }
       for (const [x, z] of [[0.5, -0.55], [-0.55, 0.5]]) B.sphere(0.14, x, pod + 0.16, z, '#5f9a3a');
     } else {                                                                     // terraces stepping down to the front, roof gardens
+      look(B, 'Terraces');
       const wall = pick(HOTEL_WALLS, v, 2);
       for (let i = 0; i < 4; i++) {
         const z = -0.95 + i * 0.45 + 0.225, h = H * (1 - i * 0.22);
@@ -825,6 +844,7 @@ function big(B, b) {
   B.cyl(0.3, 0.3, 0.02, 0.6, 0.05, 1.15, '#5aa6d6', 16);
   const type = (v >>> 4) % 5;
   if (type === 0) {                                                             // twin towers + skybridge
+    look(B, 'Twin towers with a skybridge');
     const h2 = H * 0.86;
     for (const [x, hh] of [[-0.7, H], [0.7, h2]]) {
       B.box('glass', 0.95, hh - pod, 0.95, x, pod + 0.06, -0.4, glass, { cell: 0.18 });
@@ -834,6 +854,7 @@ function big(B, b) {
     }
     B.box('plain', 0.5, 0.2, 0.3, 0, H * 0.55, -0.4, '#5d6f80');
   } else if (type === 1) {                                                      // stepped mega tower
+    look(B, 'Stepped mega tower');
     const t1 = pod + (H - pod) * 0.45, t2 = pod + (H - pod) * 0.78;
     B.box('glass', 1.9, t1 - pod, 1.7, 0, pod + 0.06, -0.4, glass, { cell: 0.2 });
     B.box('glass', 1.45, t2 - t1, 1.3, 0, t1 + 0.06, -0.4, glass, { cell: 0.2 });
@@ -841,6 +862,7 @@ function big(B, b) {
     B.box('plain', 1.03, 0.1, 0.93, 0, H + 0.06, -0.4, '#6f7378');
     B.cyl(0.03, 0.06, 2.2, 0, H + 0.16, -0.4, '#c9ced4', 8);
   } else if (type === 2) {                                                      // three towers of different heights
+    look(B, 'Three towers');
     for (const [x, z, k] of [[-0.75, -0.8, 1], [0.75, -0.8, 0.8], [0, 0.25, 0.62]]) {
       const hh = pod + (H - pod) * k;
       B.box('glass', 0.85, hh - pod, 0.85, x, pod + 0.06, z, pick(GLASS, v, Math.round(k * 10)), { cell: 0.18 });
@@ -849,6 +871,7 @@ function big(B, b) {
     }
     spire(B, -0.75, H + 0.34, -0.8);
   } else if (type === 3) {                                                      // round mega tower with a tapering crown
+    look(B, 'Round mega tower');
     const r = 0.95, top = H - 1.2;
     B.drum('glass', r, top - pod, 0, pod + 0.06, -0.4, glass, { cell: 0.2 });
     for (let y = pod + 0.06 + 8 * FLOOR_H; y < top; y += 8 * FLOOR_H) B.cyl(r + 0.03, r + 0.03, 0.05, 0, y, -0.4, '#e8ecef', 28);
@@ -857,6 +880,7 @@ function big(B, b) {
     B.cyl(r * 0.47, r * 0.47, 0.05, 0, H + 0.06, -0.4, '#6f7378', 18);
     B.cyl(0.03, 0.06, 1.8, 0, H + 0.11, -0.4, '#c9ced4', 8);
   } else {                                                                      // gate: two slabs joined at the top
+    look(B, 'Gate');
     const leg = 0.75, gap = 0.5, topH = 4 * FLOOR_H;
     for (const x of [-(gap / 2 + leg / 2), gap / 2 + leg / 2]) {
       B.box('glass', leg, H - pod - topH, 1.4, x, pod + 0.06, -0.4, glass, { cell: 0.2 });
@@ -2061,6 +2085,7 @@ function solarRows(B, x0, z0, w, d, rows) {
 function industry2(B, b) {
   const v = b.v, t16 = (v >>> 3) % 16, type = t16 === 6 ? 6 : t16 % 6;          // 1 in 16 is a solar farm
   if (type === 6) {                                                               // solar farm
+    look(B, 'Solar farm');
     B.box('plain', 1.9, 0.01, 1.9, 0, 0, 0, '#a9b59a');
     solarRows(B, 0, -0.15, 1.8, 1.5, 6);
     B.box('plain', 0.3, 0.2, 0.2, 0.7, 0, 0.8, '#d8d6d0');
@@ -2068,19 +2093,23 @@ function industry2(B, b) {
     return;
   }
   if (type === 7) {                                                               // pair of big wind turbines
+    look(B, 'Wind turbines');
     windTurbine(B, -0.45, -0.35, 2.6, 0.9, (v & 7) * 0.4);
     windTurbine(B, 0.5, 0.4, 2.3, 0.8, (v & 7) * 0.4 + 1);
     B.box('plain', 0.3, 0.2, 0.25, 0.6, 0, -0.6, '#d8d6d0');
     return;
   }
   if (type === 0) {                                                               // one giant oil tank
+    look(B, 'Giant oil tank');
     bigTank(B, -0.1, -0.1, 0.78, 0.6);
     B.box('plain', 1.9, 0.08, 0.08, 0, 0.04, 0.85, '#9aa3ab');
     pipeRack(B, 0.7, 0.6, 0.85, -0.8, 0.2);
   } else if (type === 1) {                                                        // tank farm
+    look(B, 'Tank farm');
     for (const [x, z] of [[-0.48, -0.5], [0.48, -0.5], [-0.48, 0.5], [0.48, 0.5]]) bigTank(B, x, z, 0.36, 0.45, (v >> 5) & 1 ? '#eceae4' : '#d9dcd2');
     pipeRack(B, -0.95, 0.0, 0.95, 0.0, 0.18);
   } else if (type === 2) {                                                        // distribution warehouse
+    look(B, 'Distribution warehouse');
     B.box('plain', 1.8, 0.5, 1.2, 0, 0, -0.3, pick(['#a8b0b8', '#b9a99a', '#9fb0a6', '#c4c0b6'], v, 3));
     B.box('plain', 1.84, 0.04, 1.24, 0, 0.5, -0.3, '#6d7780');
     for (let k = 0; k < 6; k++) {
@@ -2089,6 +2118,7 @@ function industry2(B, b) {
     }
     B.box('plain', 0.5, 0.06, 0.3, 0.6, 0.54, -0.5, '#8d949b');                      // roof plant
   } else if (type === 3) {                                                        // steel mill
+    look(B, 'Steel mill');
     B.box('plain', 1.5, 0.6, 0.9, -0.2, 0, 0.0, '#7c6f66');
     B.gable(1.54, 0.2, 0.94, -0.2, 0.6, 0.0, '#5a4f48');
     B.box('plain', 1.1, 0.08, 0.18, -0.2, 0.78, 0.0, '#c9a24a');                      // roof lantern on the ridge
@@ -2097,6 +2127,7 @@ function industry2(B, b) {
     chimney(B, 0.75, 0.15, 1.8, 0.1);
     B.box('plain', 0.5, 0.25, 0.4, -0.5, 0, 0.7, '#8a7a70');
   } else if (type === 4) {                                                        // chemical plant
+    look(B, 'Chemical plant');
     for (const [x, z, h] of [[-0.6, -0.5, 1.6], [-0.3, -0.6, 2.0], [0.0, -0.5, 1.3]]) {
       B.cyl(0.09, 0.09, h, x, 0, z, '#e2e2dc', 10);
       for (let k = 1; k < 4; k++) B.cyl(0.11, 0.11, 0.02, x, h * k / 4, z, '#8d949b', 10);
@@ -2106,6 +2137,7 @@ function industry2(B, b) {
     pipeRack(B, -0.1, 0.05, -0.1, 0.8, 0.3);
     B.box('plain', 0.6, 0.3, 0.45, -0.55, 0, 0.55, '#c4c0b6');
   } else {                                                                        // cement works
+    look(B, 'Cement works');
     for (let i = 0; i < 4; i++) { B.cyl(0.16, 0.16, 1.4, -0.65 + i * 0.36, 0, -0.55, '#cfccc4', 14); B.pyramid(0.16, 0.12, -0.65 + i * 0.36, 1.4, -0.55, '#a3a099', 14); }
     B.box('plain', 1.5, 0.12, 0.2, -0.1, 1.45, -0.55, '#8d949b');
     B.beam(0.65, 1.45, -0.55, 0.6, 0.1, 0.55, 0.05, '#7a7f84');                       // conveyor
@@ -2118,6 +2150,7 @@ function industry2(B, b) {
 function industry3(B, b) {
   const v = b.v, type = (v >>> 3) % 4;
   if (type === 0) {                                                               // refinery
+    look(B, 'Refinery');
     for (const [x, z, h] of [[-1.0, -0.9, 2.6], [-0.6, -1.0, 2.1], [-0.2, -0.9, 2.9], [-1.0, -0.4, 1.7]]) {
       B.cyl(0.12, 0.13, h, x, 0, z, '#e2e2dc', 12);
       for (let k = 1; k < 5; k++) B.cyl(0.15, 0.15, 0.025, x, h * k / 5, z, '#8d949b', 12);
@@ -2130,6 +2163,7 @@ function industry3(B, b) {
     pipeRack(B, -0.2, -0.3, -0.2, 1.2, 0.3);
     B.box('plain', 0.8, 0.3, 0.5, -0.8, 0, 0.8, '#c4c0b6');
   } else if (type === 1) {                                                        // logistics centre
+    look(B, 'Logistics centre');
     B.box('plain', 2.7, 0.6, 1.9, 0, 0, -0.4, pick(['#a8b0b8', '#c4c0b6', '#9fb0a6'], v, 3));
     B.box('plain', 2.74, 0.04, 1.94, 0, 0.6, -0.4, '#6d7780');
     for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) B.box('plain', 0.36, 0.02, 0.3, -1.05 + c * 0.42, 0.64, -1.1 + r * 0.42, '#2b3f5c'); // solar
@@ -2139,6 +2173,7 @@ function industry3(B, b) {
     }
     B.box('plain', 2.7, 0.012, 0.6, 0, 0, 1.15, '#8d9198');
   } else if (type === 2) {                                                        // steelworks
+    look(B, 'Steelworks');
     B.cyl(0.32, 0.4, 1.2, -0.9, 0, -0.8, '#6f6259', 14);                              // blast furnace
     B.cyl(0.22, 0.32, 1.0, -0.9, 1.2, -0.8, '#5a4f48', 14);
     B.cyl(0.08, 0.1, 0.9, -0.9, 2.2, -0.8, '#5a4f48', 8);
@@ -2149,6 +2184,7 @@ function industry3(B, b) {
     chimney(B, 1.1, -0.7, 2.8, 0.14);
     chimney(B, 1.1, -0.2, 2.3, 0.12);
   } else {                                                                        // car factory
+    look(B, 'Car factory');
     for (let k = 0; k < 2; k++) {
       const z = -0.95 + k * 0.85;
       B.box('plain', 2.6, 0.45, 0.75, 0, 0, z, '#d8d6d0');
@@ -2293,29 +2329,35 @@ function industry(B, b) {
   if (b.w >= 2) return industry2(B, b);
   const v = b.v, type = v % 24 === 0 ? 4 : v % 4;                             // 1 in 24 small lots is solar
   if (type === 4) {                                                             // solar panels
+    look(B, 'Solar panels');
     solarRows(B, 0, -0.05, 0.84, 0.8, 3);
     B.box('plain', 0.14, 0.12, 0.1, 0.33, 0, 0.42, '#d8d6d0');
     return;
   }
   if (type === 5) {                                                             // a wind turbine
+    look(B, 'Wind turbine');
     windTurbine(B, 0, 0, 1.9, 0.62, (v >> 3 & 7) * 0.5);
     B.box('plain', 0.18, 0.12, 0.14, 0.28, 0, 0.32, '#d8d6d0');
     return;
   }
   if (type === 0) {                                                             // warehouse
+    look(B, 'Warehouse');
     B.box('plain', 0.86, 0.38, 0.62, 0, 0, -0.06, pick(['#a8b0b8', '#b9a99a', '#9fb0a6'], v, 3));
     B.gable(0.88, 0.1, 0.64, 0, 0.38, -0.06, '#6d7780');
     for (const x of [-0.25, 0, 0.25]) B.box('plain', 0.16, 0.22, 0.02, x, 0, 0.26, '#5d646b');
     truck(B, -0.3, 0.42, Math.PI / 2, '#f2f2f2');
   } else if (type === 1) {
+    look(B, 'Factory');
     factory(B, b);
   } else if (type === 2) {                                                      // tank farm
+    look(B, 'Tank farm');
     for (const [x, z] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.22], [0.22, 0.22]]) {
       B.cyl(0.17, 0.17, 0.28, x, 0, z, '#eceae4', 14);
       B.cyl(0.17, 0.15, 0.04, x, 0.28, z, '#c9c6bf', 14);
     }
     B.box('plain', 0.8, 0.03, 0.03, 0, 0.18, 0.01, '#d1a043');
   } else {                                                                      // silos and shed
+    look(B, 'Silos and shed');
     for (let i = 0; i < 3; i++) B.cyl(0.11, 0.11, 0.75, -0.25 + i * 0.25, 0, -0.2, '#d6d2c8', 12);
     for (let i = 0; i < 3; i++) B.pyramid(0.11, 0.1, -0.25 + i * 0.25, 0.75, -0.2, '#a3a099', 12);
     B.box('plain', 0.8, 0.3, 0.3, 0, 0, 0.25, '#b57a4f');
@@ -2594,6 +2636,7 @@ function playground2(B, b) {
 
 function watertower(B, b) {
   if ((b.v >>> 4) % 3 === 0) {                                                  // modern concrete tower
+    look(B, 'Concrete tower');
     B.cyl(0.08, 0.1, 0.95, 0, 0, 0, '#d4d0c8', 12);
     B.cyl(0.33, 0.1, 0.26, 0, 0.95, 0, '#d4d0c8', 18);
     B.cyl(0.33, 0.33, 0.12, 0, 1.21, 0, pick(['#d4d0c8', '#7fa7c9', '#e1d5b8'], b.v), 18);
@@ -2601,6 +2644,7 @@ function watertower(B, b) {
     return;
   }
   const leg = '#8c8f94';
+  look(B, 'Steel tower on legs');
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const at = (k, y) => { const t = y / 0.72; return [corners[k][0] * (0.25 - 0.08 * t), corners[k][1] * (0.25 - 0.08 * t)]; };
   for (let k = 0; k < 4; k++) {
@@ -5301,6 +5345,7 @@ function seaport(B, b) {
 // containers, bridge at the stern) or an oil tanker (red deck, pipes, domes).
 function ship(B, b) {
   const v = b.v, tanker = (v & 1) === 1, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
+  look(B, tanker ? 'Tanker' : 'Container ship');
   const hull = tanker ? pick(['#2b2f35', '#7a2a2a', '#2f4f6f'], v, 2) : pick(['#2f4f6f', '#3a3f45', '#6a2a2a'], v, 2);
   B.box('plain', 2.5, 0.16, 0.5, -0.1, -0.12, 0, hull);                                  // hull
   B.box('plain', 2.5, 0.05, 0.5, -0.1, -0.17, 0, '#a3322a');                              // red below the waterline
@@ -5398,9 +5443,6 @@ export function modelKey(b) {
 
 const cache = new Map();
 let biome = 'plains';
-
-// Drops one model from the cache (models.html builds all 64 variants to compare them).
-export function forgetModel(b) { cache.delete(modelKey(b)); }
 
 // The map type: on snow maps every model gets snow on its roofs and tops.
 export function setBiome(name) {
@@ -5597,6 +5639,18 @@ export function getModel(b) {
   let m = cache.get(key);
   if (m) return m;
   const B = new Builder();
+  drawModel(B, b);
+  B.liftCoplanar();
+  m = B.build();
+  if (biome === 'snow') snowOn(m);
+  if (biome === 'desert' && (b.kind === 'house' || b.kind === 'mansion' || b.kind === 'big')) dryYards(m);
+  cache.set(key, m);
+  return m;
+}
+
+// Draws building b into B, piece by piece (not merged, not cached). models.html
+// reads B.look from it to group the variants into styles (see look).
+export function drawModel(B, b) {
   const vb = { ...b, v: b.v % 64 * 2654435761 >>> 0 }; // variant drawn from the key, so cached models match
   if (b.kind === 'house') {
     const f = b.floors;
@@ -5624,12 +5678,7 @@ export function getModel(b) {
     if (ns) swimmers(B, probe, ns, vb.v + 7, [0, 0, big, big]);
   }
   if (biome === 'snow' && SNOWMEN[b.kind]) snowmen(B, vb, SNOWMEN[b.kind]);
-  B.liftCoplanar();
-  m = B.build();
-  if (biome === 'snow') snowOn(m);
-  if (biome === 'desert' && (b.kind === 'house' || b.kind === 'mansion' || b.kind === 'big')) dryYards(m);
-  cache.set(key, m);
-  return m;
+  return B;
 }
 
 // Height of a building, for the grow-in animation.
