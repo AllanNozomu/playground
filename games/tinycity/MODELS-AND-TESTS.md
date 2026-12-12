@@ -161,3 +161,34 @@ most per new model, and #8 makes them provable.
 log, yes (`DECISIONS.md`): one line per decision with its reason, read on demand,
 so settled questions aren't re-derived or re-asked, and nothing deliberate gets
 undone by accident.
+
+## 5. Before vs after (measured)
+
+Measured 2026-12-12 on a 12-core machine: the old scratchpad scripts against
+`tools/`. Token numbers are estimates.
+
+| What you're doing | Before | After | Gain |
+|---|---|---|---|
+| Check one changed model (e.g. gym) | ~2.5 min (Chrome, all 86 kinds) | **0.2 s** | ~700× faster |
+| Check all models (quick) | ~2.5 min (Chrome) | **6 s** | ~25× faster |
+| Check a growth change (quick) | ~3 min, 5 cores busy | **7 s** | ~25× faster |
+| Full check before a push (heavy) | ~5.5 min (3 min growth + 2.5 min models) | **~1.5 min** | ~4× faster |
+| Tests lost after a scratchpad wipe | rebuilt from old transcripts (happened twice) | **in the repo, never lost** | no rework |
+| Tokens per check (estimate) | ~2,000–4,000 (long outputs, picking commands) | **~200–600** (one line per check) | ~5–10× fewer |
+| Tokens after a wipe (estimate) | ~30,000–60,000 to rebuild the scripts | **0** | all saved |
+
+Where the time came from:
+
+| | Before | After |
+|---|---|---|
+| Growth checks | 5 scripts, each regrowing its own cities: 191 s wall, 355 s CPU | each city grown once, shared by all checks: 7 s (quick) or 73 s (heavy) |
+| Model checks | Chrome with software graphics, one thread: 70 s (build) + 73 s (z-fight) | Node, 6 worker threads, build and z-fight in one pass: 0.2–6 s (quick) or 14 s (heavy) |
+
+Caveats:
+- Heavy growth uses more CPU in total (510 s vs 355 s), though it finishes 2.6×
+  sooner: it checks more (a full sweep for all 20 cities, and the population after
+  every step). Quick runs, used all day, take 43 s of CPU instead of 355 s.
+- The old model check built every kind at 6 made-up sizes (23,808 models); the new
+  one uses only the sizes each kind really gets (5,760 in heavy).
+- Day to day: before, every change paid ~5.5 minutes; now a change pays seconds,
+  and ~1.5 minutes only before a push.
