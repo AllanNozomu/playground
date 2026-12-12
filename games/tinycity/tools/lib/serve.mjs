@@ -7,11 +7,11 @@ import { ROOT } from './kinds.mjs';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
-// Serves ROOT on a free local port. `pages` adds generated pages: { '/path': html }.
+// Serves ROOT on a free local port. `pages` adds generated files: { '/path.html': text }.
 export async function serve(pages = {}) {
   const server = http.createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (pages[path]) { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(pages[path]); }
+    if (pages[path]) { res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'text/html' }); return res.end(pages[path]); }
     const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
     if (!file.startsWith(ROOT) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });

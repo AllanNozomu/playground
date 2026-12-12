@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Thumbnails of every model kind for CATALOG.md: previews/<kind>.jpg (400×300).
+// Pictures for CATALOG.md (400×300): every model kind, previews/<kind>.jpg, and every
+// reusable part (tools/lib/parts.mjs: people, vehicles, animals, plants, furniture),
+// previews/parts/<name>.jpg.
 // From games/tinycity:  node tools/previews.mjs [--all]
 //
 // Headless Chrome (never Firefox) on a tiny generated page that imports
@@ -10,10 +12,11 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
 import { serve, browser as launch, importMap } from './lib/serve.mjs';
+import { PARTS } from './lib/parts.mjs';
 
 const DIR = ROOT + 'previews', INDEX = DIR + '/index.json', W = 400, H = 300;
 const all = process.argv.includes('--all');
-mkdirSync(DIR, { recursive: true });
+mkdirSync(DIR + '/parts', { recursive: true });
 const prev = existsSync(INDEX) && !all ? JSON.parse(readFileSync(INDEX, 'utf8')) : {};
 
 // One model per kind: its largest real lot, variant 0, plains.
@@ -22,10 +25,19 @@ const specs = allKinds().map((kind) => {
   return { kind, w, h, v: 0, x: 10, y: 10, rot: 0, cut: 0, comm: false, floors: kind === 'big' ? 20 : 1 };
 });
 
+// models.js keeps its helpers private: serve a copy that also exports the ones the
+// parts list draws (in memory only; the file on disk is never changed).
+const modelsSrc = readFileSync(ROOT + 'src/models.js', 'utf8');
+const exposed = ['Builder', 'figD', ...new Set(PARTS.filter((p) => p.file === 'models.js').map((p) => p.name))];
+const exposeJs = modelsSrc + `\nexport { ${exposed.join(', ')} };\n`;
+const parts = PARTS.map((p) => ({ key: 'part:' + p.name, name: p.name, draw: p.draw }));
+
 const page = `<!DOCTYPE html><html><body style="margin:0">${importMap()}
 <script type="module">
 import * as THREE from 'three';
-import { getModel, makeMaterials, setBiome } from '/src/models.js';
+import * as M from '/src/models-expose.js';
+import * as F from '/src/figures.js';
+const { getModel, makeMaterials, setBiome } = M;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 renderer.setSize(${W}, ${H});
@@ -38,14 +50,20 @@ const sha = async (parts) => {
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
 };
 // Same scene and framing as ModelPreview.show (src/preview.js), at a fixed angle.
+// Items are model kinds ({ kind, ... }) or parts ({ key, draw }): a part is drawn
+// with a fresh Builder from its sample call. Small things get a closer camera.
 window.__render = async (specs, prev) => {
   setBiome('plains');
   const out = [];
   for (const b of specs) {
-    const model = getModel(b), parts = [];
+    const key = b.key || b.kind;
+    let model;
+    if (b.draw) { const B = new M.Builder(); new Function('B', 'D', 'F', 'M', b.draw)(B, M.figD(B), F, M); model = B.build(); }
+    else model = getModel(b);
+    const parts = [];
     for (const k of ['plain', 'wall', 'glass']) if (model[k]) parts.push(model[k].attributes.position.array, model[k].attributes.color.array);
     const hash = await sha(parts);
-    if (prev[b.kind] === hash) { out.push({ kind: b.kind, hash }); continue; }
+    if (prev[key] === hash) { out.push({ key, hash }); continue; }
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight('#dff1ff', '#7a6a4f', 0.9));
     const sun = new THREE.DirectionalLight('#fff1d6', 2);
@@ -62,13 +80,13 @@ window.__render = async (specs, prev) => {
     for (const m of spin.children) m.position.set(-center.x, -box.min.y, -center.z);
     spin.rotation.y = 0.6;                                 // a 3/4 view
     scene.add(spin);
-    const radius = Math.max(0.5, size.length() / 2), midY = size.y / 2;
+    const radius = Math.max(b.draw ? 0.05 : 0.5, size.length() / 2), midY = size.y / 2;
     const camera = new THREE.PerspectiveCamera(30, ${W} / ${H}, 0.05, 500);
     const dist = radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05;
     camera.position.set(0, midY + dist * 0.45, dist);
     camera.lookAt(0, midY, 0);
     renderer.render(scene, camera);
-    out.push({ kind: b.kind, hash, jpg: renderer.domElement.toDataURL('image/jpeg', 0.82) });
+    out.push({ key, hash, jpg: renderer.domElement.toDataURL('image/jpeg', 0.82) });
   }
   return out;
 };
@@ -76,22 +94,23 @@ window.__ready = true;
 </script></body></html>`;
 
 const t0 = performance.now();
-const server = await serve({ '/__previews.html': page });
+const server = await serve({ '/__previews.html': page, '/src/models-expose.js': exposeJs });
 const browser = await launch();
 const tab = await browser.newPage();
 const errors = [];
 tab.on('pageerror', (e) => errors.push(e.message));
 await tab.goto(`${server.base}/__previews.html`, { waitUntil: 'networkidle0' });
 await tab.waitForFunction(() => window.__ready, { timeout: 120000 });
-const results = await tab.evaluate((s, p) => window.__render(s, p), specs, prev);
+const results = await tab.evaluate((s, p) => window.__render(s, p), [...specs, ...parts], prev);
 await browser.close();
 server.close();
 
 const index = {};
 let drawn = 0;
 for (const r of results) {
-  index[r.kind] = r.hash;
-  if (r.jpg) { writeFileSync(`${DIR}/${r.kind}.jpg`, Buffer.from(r.jpg.split(',')[1], 'base64')); drawn++; }
+  index[r.key] = r.hash;
+  const file = r.key.startsWith('part:') ? `${DIR}/parts/${r.key.slice(5)}.jpg` : `${DIR}/${r.key}.jpg`;
+  if (r.jpg) { writeFileSync(file, Buffer.from(r.jpg.split(',')[1], 'base64')); drawn++; }
 }
 writeFileSync(INDEX, JSON.stringify(index, null, 1) + '\n');
 for (const e of errors) console.log('PAGE ERROR', e);

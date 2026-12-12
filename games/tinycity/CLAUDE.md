@@ -193,7 +193,8 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
 - **Adding a kind**: follow "Recipe: add a landmark or building" below.
 - Shared helpers: `perimeterFence` with the `FENCED` table (fences open at the
   front gate), `meshFence`, `hedgeMaze`, `bench`, `crowd`, `carPark`,
-  `drawPath`, `shopFront`, `cafeTable`, `bowlFans`, `zooTree`.
+  `drawPath`, `shopFront`, `cafeTable`, `bowlFans`, `zooTree`. All reusable parts,
+  with pictures and who uses them: `CATALOG.md` → Reusable parts.
 - People in big parks: the `VISITORS`/`SWIMMERS` tables, with `KEEP_OUT`
   predicates for places people must not stand.
 - Ads: `adverts` (roof and wall boards on houses with ≥ 3 floors); `pixelText`
@@ -207,7 +208,9 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    `CATALOG.md` for what already sits at that population and place.
 2. **The model**: `function kind(B, b)` in `models.js`. Front faces +z, stay inside
    the lot (±w/2, ±h/2), lift touching flat parts by ≥ 0.002. Reuse the shared
-   helpers above. Add it to the `getModel` table `({ farm, well, … })[b.kind]`.
+   parts in `CATALOG.md` → Reusable parts. Add it to the `getModel` table
+   `({ farm, well, … })[b.kind]`. A new helper or figure that other models should
+   reuse: add it with a sample call to `tools/lib/parts.mjs`.
 3. **Only if needed**: `modelKey` if the shape depends on more than size and
    variant; `FENCED`, `VISITORS`/`SWIMMERS`/`KEEP_OUT` for fences and people;
    `SNOWMEN` for snow maps.
