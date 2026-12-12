@@ -1178,33 +1178,39 @@ export class CityView {
     // slip road from it to each carriageway, joining where the highway is back down.
     const J = st.hwJunction;
     if (J >= 0 && built(J - 6) && built(J + 6)) {
-      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), R = 2.9, RW = 0.5;    // the ring fills the lots beside the carriageways and meets the cross street
+      const c0 = J + 0.5 - HALF, [cx, cz] = wpos(c0, 0), RW = 0.5;
       const strip = (al1, ac1, al2, ac2, w, y, col) => {                          // a flat strip between two points
         const [x1, z1] = wpos(c0 + al1, ac1), [x2, z2] = wpos(c0 + al2, ac2), dx = x2 - x1, dz = z2 - z1;
         props.put((x1 + x2) / 2, y, (z1 + z2) / 2, Math.hypot(dx, dz) + 0.02, 0.03, w, col, Math.atan2(-dz, dx));
       };
-      for (let i = 0; i < 40; i++) {                                               // the ring
-        const t = (i + 0.5) / 40 * Math.PI * 2;
-        props.put(cx + Math.cos(t) * R, 0.02, cz + Math.sin(t) * R, R * Math.PI * 2 / 40 + 0.06, 0.03, RW, '#3f434a', -(t + Math.PI / 2));
-        if (i % 2 === 0) props.put(cx + Math.cos(t) * R, 0.036, cz + Math.sin(t) * R, 0.12, 0.004, 0.02, '#f2f2ee', -(t + Math.PI / 2));
+      // A hexagonal roundabout: flat sides along the highway (the cross street meets
+      // them square on), corners where the highway passes over. A = apothem, R = corner.
+      const A = 2.5, R = A / Math.cos(Math.PI / 6);
+      const hex = [0, 1, 2, 3, 4, 5].map((i) => [R * Math.cos(i * Math.PI / 3), R * Math.sin(i * Math.PI / 3)]); // [along, across]
+      for (let i = 0; i < 6; i++) {
+        const [a1, c1] = hex[i], [a2, c2] = hex[(i + 1) % 6], l = Math.hypot(a2 - a1, c2 - c1), ex = RW * 0.3 / l;
+        strip(a1 - (a2 - a1) * ex, c1 - (c2 - c1) * ex, a2 + (a2 - a1) * ex, c2 + (c2 - c1) * ex, RW, 0.02, '#3f434a');
+        for (const f of [0.3, 0.6]) strip(a1 + (a2 - a1) * f, c1 + (c2 - c1) * f, a1 + (a2 - a1) * (f + 0.12), c1 + (c2 - c1) * (f + 0.12), 0.03, 0.026, '#f2f2ee');
       }
-      const ir = R - RW / 2 + 0.06, n = 32;                                        // the island: a disc of strips, reaching
-      for (let i = 0; i < n; i++) {                                                // under the ring so its edge stays round
-        const v0 = -ir + i * (2 * ir / n), v1 = v0 + 2 * ir / n, vi = Math.min(Math.abs(v0), Math.abs(v1)) * (v0 * v1 < 0 ? 0 : 1);
-        props.put(cx, 0.018, cz + (v0 + v1) / 2, 2 * Math.sqrt(ir * ir - vi * vi), 0.03, 2 * ir / n + 0.002, '#7fae4f');
+      const ia = A - RW / 2 + 0.06, ir = ia / Math.cos(Math.PI / 6), n = 20;      // the island: a hexagon of strips across,
+      for (let i = 0; i < n; i++) {                                                // reaching under the ring
+        const v0 = -ia + i * (2 * ia / n), v1 = v0 + 2 * ia / n, vi = v0 * v1 < 0 ? 0 : Math.min(Math.abs(v0), Math.abs(v1));
+        const half = ir - vi / Math.sqrt(3), [ix, iz] = wpos(c0, (v0 + v1) / 2);
+        props.put(ix, 0.018, iz, alongZ ? 2 * ia / n + 0.002 : 2 * half, 0.03, alongZ ? 2 * half : 2 * ia / n + 0.002, '#7fae4f');
       }
       for (const sa of [-1, 1]) for (const sc of [-1, 1]) {
-        const SL = 2.5, SW = 0.5, a0 = Math.sqrt(R * R - SL * SL) - 0.15;          // the slip road leaves the ring here
-        strip(sa * a0, sc * SL, sa * 4.2, sc * SL, SW, 0.02, '#3f434a');           // slip road, on the lots beside
-        strip(sa * 4.2, sc * SL, sa * 5.95, sc * 1.4, SW, 0.021, '#3f434a');       // a long taper onto the carriageway
-        strip(sa * 3.2, sc * (SL + 0.1), sa * 4.8, sc * 1.9, SW, 0.0205, '#3f434a'); // a wide mouth where it turns
-        for (let f = 0; f < 4; f++) strip(sa * (a0 + 0.3 + f * 0.7), sc * SL, sa * (a0 + 0.62 + f * 0.7), sc * SL, 0.03, 0.026, '#f2f2ee'); // centre dashes
-        const [px, pz] = wpos(c0 + sa * 3.4, sc * 3.25);                           // exit sign by the slip road
+        // The access: a street beside the carriageway from the hexagon's slanted side,
+        // then one diagonal onto the highway where it is back down.
+        const SL = 1.9, a0 = R - (SL / A) * (R / 2) - 0.1;
+        strip(sa * a0, sc * SL, sa * 4.3, sc * SL, RW, 0.02, '#3f434a');
+        strip(sa * 4.3, sc * SL, sa * 5.5, sc * 1.15, RW, 0.021, '#3f434a');
+        for (let f = 0; f < 3; f++) strip(sa * (a0 + 0.35 + f * 0.7), sc * SL, sa * (a0 + 0.67 + f * 0.7), sc * SL, 0.03, 0.026, '#f2f2ee'); // centre dashes
+        const [px, pz] = wpos(c0 + sa * 3.6, sc * 2.5);                            // exit sign by the access street
         props.put(px, 0.15, pz, 0.025, 0.3, 0.025, '#6b737b');
         props.put(px, 0.3, pz, alongZ ? 0.3 : 0.015, 0.14, alongZ ? 0.015 : 0.3, '#2f6db5');
         props.put(px, 0.31, pz, alongZ ? 0.2 : 0.02, 0.025, alongZ ? 0.02 : 0.2, '#f2f2ee');
         const n = (J * 7 + sa * 3 + sc) >>> 0;                                      // a car on its way
-        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3.2, sc * SL), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
+        if (n % 2) { F.car(D, ...wpos(c0 + sa * 3.3, sc * SL), pick3(F.CAR_COLS, n), heading(sa * (n % 4 === 1 ? 1 : -1)), 0.035); hw.cars++; }
       }
       for (const sa of [-1, 1]) if (built(J + sa * 8) && built(J + sa * 8 + 1)) gantry(J + sa * 8, true);
     }
