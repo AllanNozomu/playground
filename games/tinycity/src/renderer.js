@@ -291,11 +291,12 @@ export class CityView {
   // Marks a set of buildings (a statistics row): each glows, with an outline and a
   // pin above it that show through other buildings. The view stays where it is.
   // null or [] removes them.
+  // Statistics picks: highlights, outlines and pins (not this.marks, the road markings).
   setMarks(list) {
-    if (this.marks) {
-      this.scene.remove(this.marks);
-      this.marks.traverse((o) => { if (o.isLineSegments) o.geometry.dispose(); });
-      this.marks = null;
+    if (this.statMarks) {
+      this.scene.remove(this.statMarks);
+      this.statMarks.traverse((o) => { if (o.isLineSegments) o.geometry.dispose(); });
+      this.statMarks = null;
     }
     this.needsRender = true;
     if (!list?.length) return;
@@ -328,7 +329,7 @@ export class CityView {
       all.add(g);
     }
     this.scene.add(all);
-    this.marks = all;
+    this.statMarks = all;
   }
 
   // ------------------------------------------------------------ camera & input

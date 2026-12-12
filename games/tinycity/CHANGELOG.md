@@ -13,6 +13,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   with a rooftop helipad and a car park of patrol cars.
 - Bug reports include the game version.
 
+**Fixed**
+- Picking a row in the town statistics (churches, schools…) stopped new buildings
+  from being drawn when the population changed; only roads kept growing.
+
 **Changed**
 - Map name, terrain and New map moved into a Map button in the right-hand toolbar.
   The landmark and statistics lists now use the full height of the screen.
