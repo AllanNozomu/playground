@@ -245,7 +245,8 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    changed); `models.html?kind=kind` (turn it, zoom, try sizes, variants, terrains)
    or `node tools/shot.mjs --model=kind:w:h:0`; then a city link at its
    population; `node tools/previews.mjs` and `node tools/catalog.mjs` to refresh
-   the catalogue and its pictures.
+   the catalogue and its pictures (`where.mjs` sees the new kind at once; only its
+   counts wait for the catalogue).
 
 ## Renderer (`renderer.js`)
 
@@ -288,7 +289,7 @@ puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 |---|---|---|
 | `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
 | `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind against the last heavy run (proves a refactor changed nothing). |
-| `node tools/where.mjs <name…> [-d2]`, `--list <file>` | before reading code | A function, const or kind: its file:line range, the helpers it calls (with ranges), who uses it, and for a kind or part its catalogue facts. `--list`: every top-level declaration in a file. |
+| `node tools/where.mjs <name…> [-d2]`, `--list <file>` | before reading code | A function, const or kind: its file:line range, the helpers it calls (with ranges), who uses it, and for a kind or part its facts. Reads the code and `SPECIALS` on every run, so it needs no refresh; only counts and spacing come from `previews/catalog.json` (marked when older than `tiers.js`/`growth.js`). `--list`: every top-level declaration in a file. |
 | `node tools/why.mjs <seed> <biome> <kind> [pop]` | a landmark never placed | Counts why each candidate lot was turned down, at its first and last try. |
 | `node tools/release.mjs [--push]` | making a version | Everything in "One version per push" above. |
 | `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |
