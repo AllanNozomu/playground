@@ -4610,7 +4610,8 @@ function karttrack(B, b) {
   // Grandstands along the front.
   for (const [x, w] of [[-1.5, 1.6], [1.5, 1.6]]) {
     for (let k = 0; k < 4; k++) B.box('plain', w, 0.06 + k * 0.06, 0.06, x, 0, 1.2 + k * 0.06, k % 2 ? '#cfd3d8' : '#bfc4ca');
-    for (let k = 0; k < 18; k++) B.box('plain', 0.03, 0.03, 0.03, x - w / 2 + 0.06 + k * (w - 0.12) / 17, 0.07 + (k % 4) * 0.06, 1.2 + (k % 4) * 0.06, pick(BRIGHT, v + k, 1));
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 14; k++)                       // seated fans on every step, like the stadiums
+      if (mix(v + k * 3 + r * 71 + (x > 0 ? 7 : 0)) % 3) seated(B, x - w / 2 + 0.08 + k * (w - 0.16) / 13, 1.2 + r * 0.06, v + k * 5 + r, 0.06 + r * 0.06);
     B.box('plain', w + 0.06, 0.025, 0.3, x, 0.4, 1.3, pick(['#d9302a', '#3a78c2', '#2b3440'], v, 2));
     for (const s of [-1, 1]) B.box('plain', 0.025, 0.4, 0.025, x + s * w / 2, 0, 1.42, '#9aa3ab');
   }

@@ -44,11 +44,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   Models: `station` branches by size (`station5`, `bigStation`). Changes cities
   from 3k on: note it in `DECISIONS.md`.
 
-- [ ] **Kart track: spectators don't follow the standard.** 
-  `models.html?kind=karttrack&size=7x3&v=28`: the people watching stand anywhere.
-  Seat or stand them like other venues (`crowd`/`seated` on stands or behind the
-  barrier, facing the track), not on the track.
-
 - [ ] **Ski resort: part of the mountain floats.**
   `models.html?kind=skiresort&size=7x7&v=28` (seen from low, the west side): a
   piece of the mountain hangs in the air. Find which part (`skiresort` in
