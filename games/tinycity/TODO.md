@@ -35,14 +35,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   Models: `station` branches by size (`station5`, `bigStation`). Changes cities
   from 3k on: note it in `DECISIONS.md`.
 
-- [ ] **Rail terminal 11x7 is never built.** `growth.js` → `placeTerminal` only
-  places a 7x7; the 11x7 size comes from `tools/lib/kinds.mjs` → `EXTRA`
-  (`railterminal: [[7, 7], [11, 7]]`), so `models.html` and the catalogue offer a
-  size no city has (`models.html?kind=railterminal&size=11x7&v=62`). Either drop it
-  from `EXTRA` (and any 11x7-only drawing in `models.js` → `railterminal`), or make
-  the terminal grow to 11x7 at a later stage (e.g. 600k) along the line, with
-  room reserved when it opens. Dropping it is the small fix.
-
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).

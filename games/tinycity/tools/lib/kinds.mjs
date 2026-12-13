@@ -18,7 +18,7 @@ export function allKinds() {
 const EXTRA = {
   house: [[1, 1]], big: [[2, 2], [3, 3]], industry: [[1, 1], [2, 2], [3, 3]], farm: [[1, 1]],
   mansion: [[2, 2]], house2: [[2, 1]], lhouse: [[2, 2]], station: [[3, 1]],
-  railterminal: [[7, 7], [11, 7]], suspensionbridge: [[5, 1], [9, 1]], icerink: [[2, 1]],
+  railterminal: [[7, 7]], suspensionbridge: [[5, 1], [9, 1]], icerink: [[2, 1]],
 };
 export function sizesOf(kind) {
   const seen = new Map();
