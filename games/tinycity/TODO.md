@@ -5,12 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **A second style for 2x1 houses.** `models.js` → `house2` (and
-  `house2Long` for the deep lots) draws one design today. Add another, picked from
-  part of the variants with `look(B, …)` on both (e.g. "Gabled house" and a
-  "Bungalow": one low storey under a hipped roof, a porch along the front, a
-  carport instead of the garage). Check on `models.html?kind=house2`, wide and deep.
-
 - [ ] **A 2x2 school.** Today one school, 2x1 (650 people). Add a 2x2 size:
   a bigger school with a sports court and a schoolyard, following the "another
   size of an existing kind" recipe in `CLAUDE.md` (`school` branches to a

@@ -4034,6 +4034,8 @@ function yardLife(B, v, x0, x1, z0, z1) {
 const house2Deep = (b) => (b.w > b.h) === (b.rot % 2 === 1);   // the lot's long side runs away from the front
 function house2(B, b) {
   const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05, wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4);
+  if (mix(v + 6007) % 3 === 0) { look(B, 'Bungalow'); return bungalow(B, b, v, wall, roof); }
+  look(B, 'Family house');
   if (house2Deep(b)) return house2Long(B, b, v, h, wall, roof);
   const s = (v >>> 3) & 1 ? 1 : -1;                                                   // garage side
   B.box('plain', 2, 0.01, 1, 0, 0, 0, '#79b45a');                                     // lawn
@@ -4082,6 +4084,47 @@ function house2Long(B, b, v, h, wall, roof) {
     yardLife(B, v, s > 0 ? -0.45 : 0.05, s > 0 ? -0.05 : 0.45, -0.95, -0.78);
   } else yardLife(B, v, s > 0 ? -0.45 : 0.05, s > 0 ? -0.05 : 0.45, -0.95, -0.1);
   if (hashN(v, 13) % 2) lowFence(B, s > 0 ? -0.47 : -0.12, 0.97, s > 0 ? 0.12 : 0.47, 0.97); // fence along the street, open at the drive
+}
+
+// A pavilion roof: four slopes up to one point over a w x d footprint, eaves at y.
+function hipRoof(B, w, d, rise, x, y, z, color) {
+  const g = new THREE.ConeGeometry(Math.SQRT1_2, rise, 4);
+  g.rotateY(Math.PI / 4);
+  g.scale(w, 1, d);
+  B.add('plain', g, color, x, y + rise / 2, z);
+}
+// The 2x1 "Bungalow" style: one low storey under a hipped roof, a porch along the
+// front, a carport (posts and a flat roof) instead of a garage. Wide or deep, like
+// house2 (front +z on the street).
+function bungalow(B, b, v, wall, roof) {
+  const deep = house2Deep(b), s = (v >>> 3) & 1 ? 1 : -1, h = FLOOR_H + 0.03;
+  const W = deep ? 1 : 2, D = deep ? 2 : 1;
+  B.box('plain', W, 0.01, D, 0, 0, 0, '#79b45a');                                     // lawn
+  // The house: along the street when wide, gable-less block at the front when deep.
+  const [hw, hd, hx, hz] = deep ? [0.62, 0.95, -s * 0.16, 0.2] : [1.25, 0.5, -s * 0.3, -0.15];
+  B.box('wall', hw, h, hd, hx, 0, hz, wall, { cell: 0.24 });
+  hipRoof(B, hw + 0.12, hd + 0.12, 0.2, hx, h, hz, roof);
+  // Porch along the front: a deck, three posts and a lean-to roof.
+  const pz = hz + hd / 2, pw = deep ? hw - 0.04 : hw * 0.7;
+  B.box('plain', pw, 0.025, 0.16, hx, 0, pz + 0.08, '#b08a62');
+  for (const k of [-1, 0, 1]) B.box('plain', 0.02, h - 0.03, 0.02, hx + k * (pw / 2 - 0.02), 0.025, pz + 0.15, '#f2efe8');
+  B.box('plain', pw + 0.04, 0.02, 0.2, hx, h - 0.01, pz + 0.08, roof);
+  B.box('plain', 0.1, 0.16, 0.012, hx, 0.025, pz + 0.006, '#6b4a33');                 // front door
+  for (const k of [-1, 1]) B.sphere(0.035, hx + k * (pw / 2 + 0.06), 0.03, pz + 0.12, '#4f8f3e'); // shrubs by the porch
+  // Carport beside the house (wide) or behind it down the side (deep), with the drive.
+  const [cx, cz, cw, cd] = deep ? [s * 0.3, -0.55, 0.32, 0.42] : [s * 0.62, -0.15, 0.34, 0.46];
+  for (const a of [-1, 1]) for (const c of [-1, 1]) B.box('plain', 0.02, 0.22, 0.02, cx + a * (cw / 2 - 0.02), 0, cz + c * (cd / 2 - 0.02), '#9aa0a6');
+  B.box('plain', cw + 0.04, 0.02, cd + 0.04, cx, 0.22, cz, '#7d8287');
+  if (deep) B.box('plain', 0.26, 0.012, 1.55, cx, 0, 0.2, '#c9c4b8');                // drive down the side
+  else B.box('plain', 0.3, 0.012, 0.98, cx, 0, 0, '#c9c4b8');                         // drive under it to the street
+  if (hashN(v, 9) % 3) car(B, cx, cz, pick(CAR_COLS, v, 3));
+  // The yard behind (wide: beside, deep: behind the carport) with a bit of life.
+  if (deep) yardLife(B, v, s > 0 ? -0.45 : 0.05, s > 0 ? -0.05 : 0.45, -0.95, -0.4);
+  else yardLife(B, v, s > 0 ? -0.95 : 0.4, s > 0 ? -0.4 : 0.95, 0.2, 0.45);
+  if (hashN(v, 13) % 2) {                                                            // fence along the street, open at the drive
+    const [a, c] = s > 0 ? [-W / 2 + 0.03, cx - 0.18] : [cx + 0.18, W / 2 - 0.03];
+    lowFence(B, a, D / 2 - 0.03, c, D / 2 - 0.03);
+  }
 }
 
 export function lhouseCut(b) {                       // the missing corner, in the model's own frame (signs)
