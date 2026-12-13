@@ -3,7 +3,7 @@ import { setBiome } from './models.js';
 import { CityView, MAX_ZOOM } from './renderer.js';
 import { ModelPreview } from './preview.js';
 import { VERSION } from './version.js';
-import { TIERS, tierIndex, reach } from './tiers.js';
+import { TIERS, tierIndex, reach, SPECIALS } from './tiers.js';
 
 // Startup timing: the first statement runs once every module has downloaded.
 const T = { scripts: performance.now() };
@@ -16,6 +16,7 @@ const ui = {
   tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
   sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
   landmarks: $('landmarks'), landmarksBtn: $('landmarksBtn'), landmarkList: $('landmarkList'), landmarkNone: $('landmarkNone'),
+  landmarkSoon: $('landmarkSoon'), landmarkSoonHead: $('landmarkSoonHead'),
   lmDialog: $('lmDialog'), lmTitle: $('lmTitle'), lmBuilt: $('lmBuilt'),
 };
 
@@ -97,6 +98,24 @@ function renderLandmarks(st) {
   }
   ui.landmarkList.replaceChildren(...rows);
   ui.landmarkNone.hidden = rows.length > 0;
+  // The next few landmarks still to come on this map type (not the whole list), with
+  // the population each one arrives at. Later stages of a built one don't count.
+  const have = new Set(st.buildings.map((b) => b.kind)), soon = [];
+  for (const s of [...SPECIALS].sort((a, b) => a.at - b.at)) {
+    if (soon.length === 3) break;
+    if (s.at <= st.pop || s.retire || s.dockGrow || !isLandmark(s) || have.has(s.kind) || soon.some((o) => o.kind === s.kind)) continue;
+    if ((s.only && !s.only.includes(st.biome)) || s.not?.includes(st.biome)) continue;
+    soon.push(s);
+  }
+  ui.landmarkSoon.replaceChildren(...soon.map((s) => {
+    const li = document.createElement('li'), name = document.createElement('span'), at = document.createElement('span');
+    name.textContent = landmarkName({ kind: s.kind, w: s.w || 1, h: s.h || 1 });
+    at.className = 'at';
+    at.textContent = fmt(s.at);
+    li.append(name, at);
+    return li;
+  }));
+  ui.landmarkSoon.hidden = ui.landmarkSoonHead.hidden = soon.length === 0;
 }
 
 // The statistics panel: counts of buildings by kind, and of what the street life

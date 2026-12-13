@@ -5,13 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **Landmarks panel: coming next.** Next to the built landmarks, show the
-  next few still to come, with the population at which each unlocks (from
-  `SPECIALS` in `tiers.js`, skipping the other terrains' ones and spread
-  buildings), e.g. "Hospital · at 13,000". Not the whole list: about the next 3,
-  greyed, below the built ones; they move up when built. `main.js` →
-  `renderLandmarks`.
-
 - [ ] **A second style for 2x1 houses.** `models.js` → `house2` (and
   `house2Long` for the deep lots) draws one design today. Add another, picked from
   part of the variants with `look(B, …)` on both (e.g. "Gabled house" and a

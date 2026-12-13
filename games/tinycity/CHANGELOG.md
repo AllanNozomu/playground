@@ -6,6 +6,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v9 at the next push)
 
+**Added**
+- The landmarks panel shows the next three landmarks still to come, with the
+  population each arrives at.
+
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big
   dockyard too, instead of staying small.
