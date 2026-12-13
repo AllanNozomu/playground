@@ -5,16 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **The train station grows with the city: 1x3 → 1x5 → 3x7.** Today
-  `tiers.js` has three separate 3x1 stations (3k, 30k, 150k; `rail: true`,
-  `growth.js` → `placeStation`). Make the first one grow in place instead, like
-  the bus station: 1x3 at 3k, 1x5 (longer platforms) and then 3x7 (a big
-  terminal hall across the tracks, a forecourt) at later stages, e.g. 30k and
-  150k. Reserve the room along the line when it opens, so the next stage fits
-  (as `pickBusSite` does). Decide whether the second and third stations stay.
-  Models: `station` branches by size (`station5`, `bigStation`). Changes cities
-  from 3k on: note it in `DECISIONS.md`.
-
 - [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
   are kinds (`ship`, `cruise`) and already listed. Missing:
   - The water life drawn inline in `renderer.js` → `syncGround` ("Life on the

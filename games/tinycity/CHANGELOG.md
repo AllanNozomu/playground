@@ -24,6 +24,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   big ones, a pool. A "Hotels" row in the statistics.
 - The school grows to a 2x2 at 20,000 people: classroom blocks round a
   schoolyard, a sports court and two buses. Pupils in the yard at both sizes.
+- The main train station grows: 5 tiles of platforms with a clock tower at
+  30,000 people, then a 7x3 terminal with a glass train hall, a station building,
+  a car park and a bus bay at 150,000 (it moves along the line if downtown is
+  too crowded to grow in place).
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big

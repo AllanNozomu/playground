@@ -575,6 +575,7 @@ function placeSpecial(st, spec, n) {
   const sw = SWAP[st.biome]?.[spec.kind];
   if (sw) spec = { ...spec, kind: sw };
   if (spec.offshore) return placeOffshore(st, spec, n);
+  if (spec.stationGrow) return growStation(st, spec);
   if (spec.rail) return placeStation(st, spec, n);
   if (spec.airport) return placeAirport(st, spec);
   if (spec.dockGrow) return growDock(st, spec);
@@ -1232,10 +1233,77 @@ function placeStation(st, spec, n) {
   }
   if (best < 0) return false;
   const h = st.railAxis === 'h';
-  addBuilding(st, {
+  const b = {
     id: 0, kind: 'station', x: h ? best : st.railLine, y: h ? st.railLine : best, w: h ? 3 : 1, h: h ? 1 : 3,
     floors: 1, rot: h ? 0 : 1, d: Math.hypot(best + 1 - C, st.railLine - C), v: hash01(best, n) * (1 << 30) | 0, amb: 1, comm: false,
-  });
+  };
+  if (!stations.length) b.main = 1;                    // the first one is the town's main station, which grows
+  addBuilding(st, b);
+  return true;
+}
+
+// The main station grows in place along the line: 3 -> 5 tiles of platforms (over
+// the cross street next to it), then a 7x3 terminal on the whole block row the rail
+// runs through. It may clear houses, industry and small shops on the way (rehoused,
+// so the population never drops), and the street across the line inside it.
+function growStation(st, spec) {
+  const old = st.buildings.find((b) => b.kind === 'station' && b.main);
+  if (!old) return false;                               // not opened yet: wait for it
+  const hAx = st.railAxis === 'h', L = spec.stationGrow, len = hAx ? old.w : old.h, s0 = hAx ? old.x : old.y;
+  if (len >= L) return true;
+  const across = L >= 7 ? 3 : 1, c0 = st.railLine - (across - 1) / 2;
+  const small = (o, x, y, w, h) => NOT_LANDMARK.has(o.kind) && !PLAIN_KINDS.has(o.kind) && o.w * o.h <= 4 &&
+    o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
+  let best = null;
+  const moveOk = L >= 7 && st.pop >= spec.at;            // the terminal may move along the line if it can't grow in place
+  for (let pass = 0; pass < (moveOk ? 2 : 1) && !best; pass++)
+  for (let a = pass ? 1 : s0 + len - L; a <= (pass ? N - L : s0); a++) {
+    if (L >= 7 && a % S !== 1) continue;                // whole blocks
+    const [x, y, w, h] = hAx ? [a, c0, L, across] : [c0, a, across, L];
+    if (x < 0 || y < 0 || x + w > N || y + h > N) continue;
+    let ok = true, cost = 0;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+      const X = x + dx, Y = y + dy, t = idx(X, Y), onLine = (hAx ? Y : X) === st.railLine;
+      const bridgeEnd = st.road[t] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => inside(X + ex, Y + ey) && st.water[idx(X + ex, Y + ey)]);
+      if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && !(onLine && st.reserved[t] === RESERVED_RAIL)) || bridgeEnd || (onLine && !st.rail[t])) { ok = false; break; }
+      if (st.road[t] && !onLattice(X, Y)) { ok = false; break; }
+      const o = st.owner[t];
+      if (o < 0 || o === old.id) continue;
+      const ob = st.buildings[o];
+      if (['house', 'big', 'farm', 'industry'].includes(ob.kind) || HOMES.has(ob.kind) || small(ob, x, y, w, h)) cost++;
+      else { ok = false; break; }
+    }
+    if (!ok) continue;
+    const score = -cost - (pass ? Math.abs(a + (L - 1) / 2 - C) * 0.5 : 0) + hash01(a, L, st.seed) * 0.5;
+    if (!best || score > best.score) best = { x, y, w, h, score };
+  }
+  if (!best) return false;
+  const { x, y, w, h } = best, popBefore = st.pop;
+  let rehoused = demolishFor(st, '-', x, y, w, h);
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {          // small shops left on the site
+    const o = st.owner[idx(x + dx, y + dy)];
+    if (o < 0 || o === old.id) continue;
+    const ob = st.buildings[o];
+    if (ob.kind === 'gone' || !small(ob, x, y, w, h)) continue;
+    rehoused += capacity(ob); st.pop -= capacity(ob); ob.kind = 'gone';
+  }
+  rehoused += old.rehoused || 0;
+  old.kind = 'gone';
+  for (let dy = 0; dy < old.h; dy++) for (let dx = 0; dx < old.w; dx++) {   // moved: free what the old station left behind
+    const X = old.x + dx, Y = old.y + dy, t = idx(X, Y);
+    if (X >= x && Y >= y && X < x + w && Y < y + h) continue;
+    st.owner[t] = -1;
+    st.ground[t] = G_GRASS;
+  }
+  clearStreets(st, x, y, w, h);
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) st.ground[idx(x + dx, y + dy)] = G_PLAZA;
+  const b = {
+    id: 0, kind: 'station', x, y, w, h, floors: 1, rot: hAx ? 0 : 1, main: 1,
+    d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5), v: old.v, amb: 1, comm: false,
+  };
+  if (rehoused) b.rehoused = rehoused;
+  addBuilding(st, b);
+  b.builtAt = popBefore;
   return true;
 }
 

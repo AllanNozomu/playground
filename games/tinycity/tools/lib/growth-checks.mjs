@@ -45,6 +45,7 @@ function misaligned(st) {
     for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) if ((b.x + dx) % S === 0 || (b.y + dy) % S === 0) lat++;
     let allowed = (b.w === 7 ? b.h : 0) + (b.h === 7 ? b.w : 0) - (b.w === 7 && b.h === 7 ? 1 : 0);
     if (b.offGrid) allowed += b.offGrid === 'x' ? b.h : b.w;   // a water landmark shifted onto the shore's road line
+    if (b.kind === 'station' && Math.max(b.w, b.h) === 5) allowed += 1;   // the 5-tile station spans the street across the line
     if (lat > allowed) out.push(`${b.kind} ${b.w}x${b.h}@${b.x},${b.y} covers ${lat} road-line tiles (max ${allowed})`);
   }
   return out;

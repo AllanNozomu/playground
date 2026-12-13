@@ -728,9 +728,71 @@ function factoryShed(B, b) {                          // the industry "Factory" 
   if ((v >>> 4) % 2) B.cyl(0.12, 0.12, 0.3, -0.3, 0, -0.32, '#c0c4c8', 12);
 }
 
+// The main station's second stage (5 x 1, track along x): longer platforms and
+// canopies, the station hall over the line at one end, a footbridge at the other.
+function station5(B, b) {
+  for (const z of [-0.37, 0.37]) {
+    B.box('plain', 4.9, 0.07, 0.22, 0, 0, z, '#cbc4b6');
+    B.box('plain', 4.9, 0.005, 0.03, 0, 0.07, z - Math.sign(z) * 0.09, '#f0d34a');
+    B.box('plain', 3.6, 0.03, 0.28, -0.45, 0.42, z, '#5f6b77');
+    for (let k = 0; k < 5; k++) B.box('plain', 0.03, 0.35, 0.03, -2.1 + k * 0.9, 0.07, z, '#4b5560');
+    for (let k = 0; k < 3; k++) B.box('plain', 0.18, 0.04, 0.05, -1.8 + k * 1.2, 0.08, z, '#8a6a48');   // benches
+  }
+  B.box('wall', 0.6, 0.34, 1.0, 2.1, 0.36, 0, '#b8664a', { cell: 0.2, floorH: 0.34 });       // hall over the line
+  for (const z of [-0.42, 0.42]) B.box('plain', 0.6, 0.36, 0.12, 2.1, 0, z, '#a35a40');
+  B.box('plain', 0.64, 0.04, 1.04, 2.1, 0.7, 0, '#4b5560');
+  B.box('wall', 0.2, 0.5, 0.2, 2.1, 0.74, 0, '#b8664a', { cell: 0.2, floorH: 0.5 });           // clock tower
+  B.pyramid(0.16, 0.2, 2.1, 1.24, 0, '#4b5560');
+  B.cyl(0.05, 0.05, 0.01, 2.1, 1.05, 0.105, '#fafafa', 12);
+  for (const z of [-0.4, 0.4]) B.box('plain', 0.12, 0.42, 0.12, -2.3, 0, z, '#8c939a');          // footbridge
+  B.box('plain', 0.14, 0.05, 0.92, -2.3, 0.42, 0, '#8c939a');
+}
+
+// The main station's last stage (7 x 3, track along x in the middle row): an arched
+// glass train hall over the platforms, the station building with its clock tower on
+// the street side (+z), a car park and a bus bay at the back.
+function bigStation(B, b) {
+  const v = b.v, brick = pick(['#b8664a', '#c9b79a', '#a8705a'], v);
+  B.box('plain', 7, 0.01, 3, 0, 0, 0, '#bdb7ab');
+  for (const z of [-0.37, 0.37]) {                                                    // platforms
+    B.box('plain', 6.7, 0.07, 0.22, 0, 0, z, '#cbc4b6');
+    B.box('plain', 6.7, 0.005, 0.03, 0, 0.07, z - Math.sign(z) * 0.09, '#f0d34a');
+  }
+  // The hall: a half-cylinder of glass on ribs, from end to end of the platforms.
+  const R = 0.66, y0 = 0.4, hall = new THREE.CylinderGeometry(R, R, 6.6, 16, 1, true, -Math.PI / 2, Math.PI);
+  hall.rotateZ(Math.PI / 2);
+  B.add('glass', hall, '#bcd6ea', 0, y0, 0);
+  for (let k = 0; k <= 11; k++) {
+    const x = -3.3 + k * 0.6;
+    for (let i = 0; i < 8; i++) {
+      const a1 = (i / 8) * Math.PI, a2 = ((i + 1) / 8) * Math.PI;
+      B.beam(x, y0 + Math.sin(a1) * R, Math.cos(a1) * R, x, y0 + Math.sin(a2) * R, Math.cos(a2) * R, 0.02, '#5d6b78', 4);
+    }
+    for (const s of [-1, 1]) B.box('plain', 0.04, y0, 0.04, x, 0, s * R, '#5d6b78');
+  }
+  // Station building along the street, a taller entrance hall in the middle.
+  B.box('wall', 5.2, 0.6, 0.62, -0.4, 0, 1.05, brick, { cell: 0.2, floorH: 0.3 });
+  B.box('plain', 5.24, 0.04, 0.66, -0.4, 0.6, 1.05, '#4b5560');
+  B.box('wall', 1.2, 0.95, 0.7, -0.4, 0, 1.05, brick, { cell: 0.22, floorH: 0.95 / 2 });
+  B.gable(1.24, 0.3, 0.74, -0.4, 0.95, 1.05, '#4b5560');
+  B.add('glass', new THREE.CircleGeometry(0.28, 16, 0, Math.PI), '#bcd6ea', -0.4, 0.62, 1.405); // arched window over the doors
+  B.box('plain', 0.6, 0.36, 0.01, -0.4, 0, 1.405, '#3a2a20');
+  B.box('wall', 0.4, 1.7, 0.4, 2.6, 0, 1.05, brick, { cell: 0.2, floorH: 0.34 });         // clock tower
+  B.pyramid(0.32, 0.4, 2.6, 1.7, 1.05, '#4b5560');
+  for (const [dx, dz, r] of [[0, 0.205, 0], [0.205, 0, Math.PI / 2]]) B.add('plain', new THREE.CircleGeometry(0.11, 14), '#fafafa', 2.6 + dx, 1.4, 1.05 + dz, r);
+  // At the back: a car park and a bus bay with a shelter.
+  carPark(B, -1.2, -1.05, 3.8, 0.8, v);
+  B.box('plain', 2.0, 0.012, 0.8, 2.3, 0, -1.05, '#5a5f66');
+  B.box('plain', 1.4, 0.03, 0.2, 2.3, 0.32, -1.32, '#5f6b77');
+  for (const x of [1.7, 2.9]) B.box('plain', 0.03, 0.32, 0.03, x, 0, -1.32, '#4b5560');
+  for (const x of [1.9, 2.75]) bus(B, x, -0.95, pick(['#2f6db5', '#d9302a', '#2e8b57'], v, 5), Math.PI / 2);
+}
+
 // Railway station on the track (3 x 1 tiles, track along x): two platforms with
 // canopies, a footbridge hall over the line, and often a train waiting.
 function station(B, b) {
+  if (b.w * b.h >= 21) return bigStation(B, b);
+  if (Math.max(b.w, b.h) === 5) return station5(B, b);
   for (const z of [-0.37, 0.37]) {
     B.box('plain', 2.9, 0.07, 0.22, 0, 0, z, '#cbc4b6');
     B.box('plain', 2.9, 0.005, 0.03, 0, 0.07, z - Math.sign(z) * 0.09, '#f0d34a');
