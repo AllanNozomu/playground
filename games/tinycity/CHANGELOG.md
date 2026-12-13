@@ -4,7 +4,13 @@ One version per push, newest first. Each entry says what changed for the player;
 for every commit behind it, run the `git log` line under the heading. The version
 in the game is `src/version.js` (it also appears in copied bug reports).
 
-## Unreleased (becomes v7 at the next push)
+## Unreleased (becomes v8 at the next push)
+
+Nothing yet.
+
+## v7 — 2026-12-13
+
+`git log tinycity-v6..tinycity-v7 -- games/tinycity`
 
 **New**
 - Signs that say what a shop sells: dumbbells on gyms (and a big one on the roof),
