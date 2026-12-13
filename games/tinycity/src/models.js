@@ -1335,7 +1335,7 @@ function gasstation(B, b) {
 }
 
 // Kombini (convenience store) on one tile: a glass front under a coloured band and
-// sign, posters, a trash can by the door, two parking spaces and a customer.
+// sign, posters, two parking spaces and a customer.
 function kombini(B, b) {
   const v = b.v, band = pick(['#2e9bd6', '#3aa776', '#7a5bd1', '#e2574c'], v), H = FLOOR_H * 1.1;
   B.box('plain', 1, 0.01, 1, 0, 0, 0, '#c9c4ba');
@@ -1348,7 +1348,6 @@ function kombini(B, b) {
   for (const x of [-0.26, 0.26]) B.box('plain', 0.1, 0.12, 0.004, x, 0.06, 0.095, pick(['#f2c43d', '#e2574c', '#3a78c2'], v, x > 0 ? 5 : 7)); // posters
   for (const x of [-0.3, 0.3]) B.box('plain', 0.012, 0.004, 0.3, x, 0.01, 0.3, '#f2f2ee'); // parking lines
   car(B, -0.15, 0.3, pick(['#f4f4f4', '#2b2b2b', '#e2574c', '#3a78c2'], v, 9));
-  trashCan(B, 0.36, 0.14, v, 0.01);
   person(B, 0.2, 0.22, v + 5, 0.01);
 }
 
@@ -1739,7 +1738,7 @@ function figD(B) {
 const fig = (f) => (B, ...a) => f(figD(B), ...a);
 const person = fig(F.person), seated = fig(F.seated), car = fig(F.car), van = fig(F.van), bus = fig(F.bus), truck = fig(F.truck);
 const fireEngine = fig(F.fireEngine), raceCar = fig(F.raceCar), kart = fig(F.kart);
-const kiosk = fig(F.kiosk), outdoorGym = fig(F.outdoorGym), trashCan = fig(F.trashCan);
+const kiosk = fig(F.kiosk), outdoorGym = fig(F.outdoorGym);
 const dog = fig(F.dog), cat = fig(F.cat), elephant = fig(F.elephant), giraffe = fig(F.giraffe), zebra = fig(F.zebra), lion = fig(F.lion);
 const alligator = fig(F.alligator), monkey = fig(F.monkey), gorilla = fig(F.gorilla), rhino = fig(F.rhino), leopard = fig(F.leopard);
 const seaLion = fig(F.seaLion), penguin = fig(F.penguin), horse = fig(F.horse);
@@ -3915,19 +3914,18 @@ function visitors(B, probe, n, v, [cx, cz, w, h], keepOut) {
     k++;
   }
 }
-// Kiosks, outdoor gyms and trash cans where the floor is open, dry and flat under
+// Kiosks and outdoor gyms where the floor is open, dry and flat under
 // the whole footprint, apart from each other and inside the lot [cx, cz, w, h].
 const AMENITY = {
   gym: [0.25, (B, x, z, r, n, y) => outdoorGym(B, x, z, r, n, y)],
   kiosk: [0.1, (B, x, z, r, n, y) => kiosk(B, x, z, r, n, y)],
-  bin: [0.025, (B, x, z, r, n, y) => trashCan(B, x, z, n, y)],
 };
 const GROUND = { y: 0, r: 0.5, g: 0.5, b: 0.5 };
 const isGreen = (t) => t.g > 1.2 * t.r && t.g > 1.2 * t.b;
 function amenities(B, probe, want, v, [cx, cz, w, h], keepOut) {
   const spots = [];
   let tries = 0;
-  for (const name of ['gym', 'kiosk', 'bin']) {
+  for (const name of ['gym', 'kiosk']) {
     const n = want[name], [R, draw] = AMENITY[name];
     for (let k = 0, t = 0; k < (n || 0) && t < n * 40; t++, tries++) {
       const x = cx + (rnd01(v, tries * 2 + 301) - 0.5) * (w - 2 * R - 0.1), z = cz + (rnd01(v, tries * 2 + 302) - 0.5) * (h - 2 * R - 0.1);
@@ -5633,14 +5631,13 @@ const KEEP_OUT = {                                     // in model coordinates, 
   amusementpark: (x, z) => (z < -0.75 && x < 1.35) || (x < -0.7 && z > 1.95 && z < 2.75) || (x < -2.9 && z > 1.9),  // under the coasters
 };
 const SWIMMERS = { waterpark: 18, club: 4, spahotel: 5 };
-// Kiosks, outdoor gyms and trash cans (figures.js) on open floor, by kind. `paved`:
+// Kiosks and outdoor gyms (figures.js) on open floor, by kind. `paved`:
 // only on paving, not on grass (keeps them off stadium pitches).
 const AMENITIES = {
-  park: { gym: 1, bin: 2 }, bigpark: { kiosk: 1, gym: 1, bin: 4 }, centralpark: { kiosk: 2, gym: 1, bin: 6 },
-  forestpark: { kiosk: 1, gym: 1, bin: 3 }, lakepark: { kiosk: 2, gym: 1, bin: 4 }, botanicgarden: { kiosk: 1, bin: 3 },
-  playground: { bin: 1 }, plaza: { kiosk: 1, bin: 2 }, market: { bin: 2 }, busstation: { bin: 2 },
-  amusementpark: { kiosk: 4, bin: 6 }, waterpark: { kiosk: 2, bin: 4 }, zoo: { kiosk: 2, bin: 4 },
-  stadium: { kiosk: 2, bin: 3, paved: true }, bigstadium: { kiosk: 3, bin: 4, paved: true }, ballpark: { kiosk: 3, bin: 4, paved: true },
+  park: { gym: 1 }, bigpark: { kiosk: 1, gym: 1 }, centralpark: { kiosk: 2, gym: 1 },
+  forestpark: { kiosk: 1, gym: 1 }, lakepark: { kiosk: 2, gym: 1 }, botanicgarden: { kiosk: 1 }, plaza: { kiosk: 1 },
+  amusementpark: { kiosk: 4 }, waterpark: { kiosk: 2 }, zoo: { kiosk: 2 },
+  stadium: { kiosk: 2, paved: true }, bigstadium: { kiosk: 3, paved: true }, ballpark: { kiosk: 3, paved: true },
 };
 
 // Snow maps: parks get snowmen (how many, by kind).

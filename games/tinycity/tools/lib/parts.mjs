@@ -20,7 +20,6 @@ export const PARTS = [
   // Street furniture (figures.js: placed in parks and stadiums, on the beach, at bus stops)
   { name: 'kiosk', group: 'Street and park furniture', file: 'figures.js', draw: 'F.kiosk(D, -0.12, 0, 0, 1); F.kiosk(D, 0.12, 0, 0, 2)' },
   { name: 'outdoorGym', group: 'Street and park furniture', file: 'figures.js', draw: 'F.outdoorGym(D, 0, 0, 0, 1)' },
-  { name: 'trashCan', group: 'Street and park furniture', file: 'figures.js', draw: 'for (let i = 0; i < 3; i++) F.trashCan(D, (i - 1) * 0.05, 0, i)' },
   // Animals (figures.js)
   ...['cow', 'horse', 'dog', 'cat', 'elephant', 'giraffe', 'zebra', 'lion', 'rhino', 'leopard', 'gorilla', 'seaLion'].map((n) => ({
     name: n, group: 'Animals', file: 'figures.js',

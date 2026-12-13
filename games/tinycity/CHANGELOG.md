@@ -11,6 +11,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   dockyard too, instead of staying small.
 - The mansion's car is parked on the drive, not on the fountain.
 
+**Changed**
+- No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
+  and the convenience store.
+
 ## v8 — 2026-12-13
 
 `git log tinycity-v7..tinycity-v8 -- games/tinycity`

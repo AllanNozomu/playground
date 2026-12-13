@@ -201,10 +201,10 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   with pictures and who uses them: `CATALOG.md` → Reusable parts.
 - People in big parks: the `VISITORS`/`SWIMMERS` tables, with `KEEP_OUT`
   predicates for places people must not stand.
-- Kiosks, outdoor gyms and trash cans (`figures.js` → `kiosk`, `outdoorGym`,
-  `trashCan`): the `AMENITIES` table says how many per kind; `amenities` puts them
-  on open, flat, dry floor before the visitors (`paved: true` keeps them off
-  pitches). The renderer also puts them on the beach and at bus stops.
+- Kiosks and outdoor gyms (`figures.js` → `kiosk`, `outdoorGym`): the
+  `AMENITIES` table says how many per kind; `amenities` puts them on open, flat,
+  dry floor before the visitors (`paved: true` keeps them off pitches). The
+  renderer also puts them on the beach. No trash cans: the user doesn't want them.
 - **Styles and variants.** A *style* is a different design (the water tower's
   concrete or steel tower, the skyscraper shapes); a *variant* only recolours, moves
   or turns things. When a kind picks a design from `b.v`, each branch calls
@@ -230,7 +230,7 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    `modelKey` already keys on the size. The catalogue picture shows the largest size.
 3. **Only if needed**: `modelKey` if the shape depends on more than size and
    variant; `FENCED`, `VISITORS`/`SWIMMERS`/`KEEP_OUT` for fences and people;
-   `AMENITIES` for kiosks, outdoor gyms and trash cans;
+   `AMENITIES` for kiosks and outdoor gyms;
    `SNOWMEN` for snow maps; `renderer.js` → `PAVED_LOT` (paved ground under civic
    buildings) or `INDUSTRIAL_LOT`.
 4. **Naming**: a landmark gets a name in `main.js` → `LANDMARK_NAMES` (else it's

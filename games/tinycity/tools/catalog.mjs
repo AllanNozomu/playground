@@ -120,10 +120,10 @@ function partRows() {
   const FENCED = readFileSync(ROOT + 'src/models.js', 'utf8').match(/const FENCED = \{([\s\S]*?)\n\};/)?.[1] ?? '';
   const fenced = [...FENCED.matchAll(/^\s+(\w+):/gm)].map((m) => m[1]);
   const renderer = readFileSync(ROOT + 'src/renderer.js', 'utf8');
-  // Kiosks, outdoor gyms and trash cans come from the AMENITIES table, not calls.
+  // Kiosks and outdoor gyms come from the AMENITIES table, not calls.
   const AM = readFileSync(ROOT + 'src/models.js', 'utf8').match(/const AMENITIES = \{([\s\S]*?)\n\};/)?.[1] ?? '';
   const amUsers = (key) => [...AM.matchAll(/(\w+): \{([^}]*)\}/g)].filter((m) => new RegExp(`\\b${key}:`).test(m[2])).map((m) => m[1]);
-  const AM_KEY = { kiosk: 'kiosk', outdoorGym: 'gym', trashCan: 'bin' };
+  const AM_KEY = { kiosk: 'kiosk', outdoorGym: 'gym' };
   return PARTS.map((p) => {
     const re = new RegExp(`\\b${p.name}\\(`);
     const users = p.name === 'perimeterFence' ? fenced : AM_KEY[p.name] ? amUsers(AM_KEY[p.name]) : kinds.filter((k) => re.test(reached.get(k)));

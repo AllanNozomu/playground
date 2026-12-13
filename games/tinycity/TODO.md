@@ -36,20 +36,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   limit). Remove the bins: `AMENITIES.plaza` → `{ kiosk: 1 }` (check the kiosk still
   fits with the people).
 
-- [ ] **Remove trash cans from the whole project** (not wanted). Every use:
-  - `src/figures.js` → `trashCan` (the figure);
-  - `src/models.js`: `trashCan = fig(F.trashCan)`, the `bin` entry of `AMENITY`,
-    every `bin:` in `AMENITIES` (parks, plaza, playground, market, bus station,
-    amusement park, water park, zoo, stadiums, ballpark…), and the kombini's can
-    by the door;
-  - `src/renderer.js`: the can at every bus stop and the one next to beach kiosks
-    (check the beach amenity hashes still give kiosks and gyms as before);
-  - tools and docs: `tools/lib/parts.mjs` entry, `AM_KEY` in `tools/catalog.mjs`,
-    `previews/parts/trashCan.jpg`, the `CLAUDE.md` Models note, the `CHANGELOG.md`
-    entries that mention trash cans. Then `node tools/previews.mjs`,
-    `node tools/catalog.mjs`, and screenshots of a park, the beach and a bus stop.
-  The plaza item above then only needs its people.
-
 - [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
   are kinds (`ship`, `cruise`) and already listed. Missing:
   - The water life drawn inline in `renderer.js` → `syncGround` ("Life on the

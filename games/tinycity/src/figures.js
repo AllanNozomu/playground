@@ -359,12 +359,6 @@ export function outdoorGym(D, x, z, rot, n, y = 0) {
   });
 }
 
-// A trash can with a lid.
-export function trashCan(D, x, z, n, y = 0) {
-  D.cyl(0.014, 0.012, 0.04, x, y, z, pickN(['#3a6f3a', '#5d646b', '#2f5fa8', '#3a6f3a'], n, 4));
-  D.cyl(0.016, 0.016, 0.006, x, y + 0.04, z, '#2b2b2b');
-}
-
 // ------------------------------------------------------------- trains
 
 // Trains get more modern as the city grows: steam, diesel, electric, fast, then a
