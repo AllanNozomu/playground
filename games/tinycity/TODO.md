@@ -25,6 +25,15 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   variant (`models.html?kind=mansion&size=2x2&v=26`). Put it on the drive ring
   (radius 0.24–0.42), e.g. at (-0.33, 0.35) turned along the curve.
 
+- [ ] **Mansion: two trees grow through the side wings.** `models.js` → `mansion`
+  puts trees at (±0.9, -0.3) with a crown of radius 0.13 (x 0.77–1.03,
+  z -0.43 to -0.17). That is inside the wings (x 0.52–0.92, z -0.63 to -0.21,
+  roof to 0.94), with the trunk in the wall, in every variant
+  (`models.html?kind=mansion&size=2x2&v=4`). The crowns also cross the side hedge
+  and the lot edge (x 1.0). Move them clear of the wings, e.g. between the two front
+  trees on each side (x ±0.75, z 0.15 and 0.65), or drop them. Keep them off the
+  hedges, the drive and the car.
+
 - [ ] **Models reaching past their lot.** 0.05–0.2 tiles over the edge: fire
   station, lattice tower, power plant (3x3, 7x3, 7x7), lake park, forest park,
   water park, botanic garden (probably trees and fences). Shown as a WARN by the
