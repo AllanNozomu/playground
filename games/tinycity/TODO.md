@@ -177,6 +177,21 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     ("Single tower", "Two towers"). Check on `models.html?kind=church`.
   - Appending entries changes cities from about 25k on. About 1–2 hours.
 
+- [ ] **Progress status while the release script runs.** Today the heavy tests
+  and the previews print nothing until they finish. Show one live status line
+  that updates in place, e.g.
+  `[2/5 heavy tests] 12/32 jobs · 0:48 elapsed`:
+  - `tools/release.mjs`: number its steps and print a line as each one starts,
+    e.g. `Step 2/5: running the heavy tests`. The steps are checks and the
+    question, heavy tests, previews, catalog, commit and tag, plus push with
+    `--push` (6 then). These lines replace today's `== heavy tests` headers and
+    print on a terminal or not. The live line adds the total time since the start.
+  - `tools/test.mjs`: jobs done out of the total from the worker pool (20 growth
+    cities plus the model batches), with the time so far.
+  - `tools/previews.mjs`: pictures done out of the total.
+  - Only on a terminal (`process.stdout.isTTY`), so logs and other agents' runs
+    keep the plain one-line-per-check output.
+
 ## Improvements (P3)
 
 Developer tooling and code structure: nothing in the game changes.
@@ -252,18 +267,3 @@ Developer tooling and code structure: nothing in the game changes.
 
 - [ ] **Grown cities cached on disk for the heavy tests**, keyed by a hash of
   `growth.js` + `tiers.js`, so repeated heavy runs skip regrowing.
-
-- [ ] **Progress status while the release script runs.** Today the heavy tests
-  and the previews print nothing until they finish. Show one live status line
-  that updates in place, e.g.
-  `[2/5 heavy tests] 12/32 jobs · 0:48 elapsed`:
-  - `tools/release.mjs`: number its steps and print a line as each one starts,
-    e.g. `Step 2/5: running the heavy tests`. The steps are checks and the
-    question, heavy tests, previews, catalog, commit and tag, plus push with
-    `--push` (6 then). These lines replace today's `== heavy tests` headers and
-    print on a terminal or not. The live line adds the total time since the start.
-  - `tools/test.mjs`: jobs done out of the total from the worker pool (20 growth
-    cities plus the model batches), with the time so far.
-  - `tools/previews.mjs`: pictures done out of the total.
-  - Only on a terminal (`process.stdout.isTTY`), so logs and other agents' runs
-    keep the plain one-line-per-check output.
