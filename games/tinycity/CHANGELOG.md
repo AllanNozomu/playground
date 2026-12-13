@@ -28,6 +28,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   30,000 people, then a 7x3 terminal with a glass train hall, a station building,
   a car park and a bus bay at 150,000 (it moves along the line if downtown is
   too crowded to grow in place).
+- L-shaped houses own their whole 2x2 corner: the fourth tile is their garden,
+  with a hedge, a flower bed and a table and chairs, a dog, a vegetable patch or
+  a little pool. No more small house squeezed into the gap.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big

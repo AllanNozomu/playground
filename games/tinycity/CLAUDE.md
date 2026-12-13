@@ -195,8 +195,9 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   `models.js` → `house2Deep(b)` (the lot's long axis runs away from the front) picks
   the deep model `house2Long`. The deep/wide choice is part of `modelKey`. About a
   third of the variants draw the "Bungalow" style instead (`bungalow`, wide or deep). An L house
-  turns its full row (the garage wing) to the street when it can; if the missing
+  turns its full row (the garage wing) to the street when it can; if the open
   corner ends up in front, `lhouse` moves the garage to the front of the other wing.
+  The house owns all 4 tiles; the corner (`b.cut`) is its garden (`lhouseGarden`).
 - `placed(B, ox, oz, rot, fn)` draws `fn` moved and turned. Figures from
   `figures.js` are wrapped by `fig()`: `person(B, x, z, n, y, shirt)`, `car`,
   `horse`, …

@@ -18,21 +18,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `dog`, `cat`, `scarecrow`, `elephant`, `giraffe`, `zebra`, `lion`, `rhino`,
     `leopard`, `gorilla`, `seaLion` (only sample calls to add). About 1–2 hours.
 
-- [ ] **L-shaped houses own their whole 2x2.** Today an L house takes 3 tiles and
-  leaves its missing corner (`b.cut`) outside the lot, so a separate 1x1 house can
-  stand there (seen in `models.html?kind=lhouse&size=2x2&v=48`). Make it own all 4
-  and use the corner as its garden: a pool, a dog and doghouse, flower beds, a yard
-  table with chairs, a lawn.
-  - `growth.js` → `buildHome`: the corner must be free too, or hold a small house
-    that is cleared and rehoused like the other tiles; `addBuilding` and
-    `splitHome` stop skipping `cut` (split into 4 houses or 3 and a yard).
-  - `models.js` → `lhouse`: draw the garden on the `cut` tile (keep `cut` and
-    `lhouseCut` for which corner it is; reuse `flowerBed`, `dogHouse`, `cafeTable`,
-    the pool from the 2x2 family houses).
-  - Changes every city from the first L house (about 500 people): note it in
-    `DECISIONS.md`; growth checks and the heavy run must pass; screenshots at a few
-    populations. About 2–4 hours.
-
 ## Improvements (P3)
 
 Developer tooling and code structure: nothing in the game changes.

@@ -4326,6 +4326,34 @@ export function lhouseCut(b) {                       // the missing corner, in t
   const ox = (b.cut & 1) - 0.5, oz = (b.cut >> 1) - 0.5, a = (b.rot * Math.PI) / 2;
   return [Math.sign(Math.round((ox * Math.cos(a) - oz * Math.sin(a)) * 2)), Math.sign(Math.round((ox * Math.sin(a) + oz * Math.cos(a)) * 2))];
 }
+// The L house's garden on its fourth tile, centred at (gx, gz): a lawn edged with
+// a hedge on the two outer sides, flower beds, and from the variant a table with
+// chairs, a dog with its house, a vegetable patch or a little pool.
+function lhouseGarden(B, v, gx, gz, pool) {
+  const sx = Math.sign(gx), sz = Math.sign(gz), o = (k) => [gx + sx * k, gz + sz * k];
+  B.box('plain', 1, 0.01, 1, gx, 0, gz, '#79b45a');
+  B.box('plain', 0.96, 0.08, 0.06, gx, 0, gz + sz * 0.45, '#3f7d3a');                       // hedge along the outer edges
+  B.box('plain', 0.06, 0.08, 0.9, gx + sx * 0.45, 0, gz - sz * 0.03, '#3f7d3a');
+  flowerBed(B, ...o(0.3), 0.11, v);
+  B.box('plain', 0.14, 0.012, 0.6, gx - sx * 0.3, 0.01, gz, '#c9c4b8');                       // stepping-stone path
+  const kind = mix(v + 9137) % (pool ? 3 : 4);                                          // one pool per house
+  if (kind === 0) {
+    B.box('plain', 0.34, 0.008, 0.3, gx + sx * 0.05, 0.01, gz - sz * 0.15, '#c9a77a');            // deck, table and chairs
+    cafeTable(B, gx + sx * 0.05, gz - sz * 0.15, v, 2, pick(['#e2574c', '#f2f2ee', '#2f6db5'], v, 9));
+  } else if (kind === 1) {
+    dogHouse(B, gx + sx * 0.25, gz - sz * 0.2, rnd01(v, 91) * 6, pick(['#c9a77a', '#a8452f', '#e8e2d4'], v, 6));
+    dog(B, gx, gz - sz * 0.05, rnd01(v, 92) * 6, pick(['#8a5a3a', '#f2e6cf', '#2b2b2b', '#c9a06a'], v, 5));
+  } else if (kind === 2) {
+    for (let k = 0; k < 3; k++) {                                                            // vegetable rows
+      B.box('plain', 0.36, 0.02, 0.07, gx + sx * 0.05, 0.01, gz - sz * (0.3 - k * 0.12), '#6b4f3a');
+      for (let i = 0; i < 4; i++) B.sphere(0.02, gx + sx * 0.05 + (i - 1.5) * 0.08, 0.035, gz - sz * (0.3 - k * 0.12), '#4f9a3a');
+    }
+  } else {
+    B.box('plain', 0.4, 0.012, 0.32, gx + sx * 0.02, 0.01, gz - sz * 0.15, '#c9a77a');            // a little pool
+    B.box('plain', 0.32, 0.024, 0.22, gx + sx * 0.02, 0.01, gz - sz * 0.15, '#4fc0e8');
+  }
+}
+
 function lhouse(B, b) {
   const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05, wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4);
   const [sx, sz] = lhouseCut(b);                                                      // the empty corner is at (sx/2, sz/2)
@@ -4339,6 +4367,7 @@ function lhouse(B, b) {
   B.gable(1.12, 0.24, 0.56, -sx * 0.55, h, sz * 0.01, roof, Math.PI / 2);
   B.box('plain', 0.07, 0.2, 0.07, -sx * 0.7, h + 0.07, -sz * 0.6, '#8a6f62');         // chimney
   const pool = hashN(v, 11) % 3 === 0;
+  lhouseGarden(B, v, sx * 0.5, sz * 0.5, pool);
   if (sz < 0) {
     // The garage wing is the front row: the garage at its end, the drive out to the
     // street; the garden at the back, beyond the other wing, a pool now and then.

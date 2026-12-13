@@ -398,7 +398,6 @@ function addBuilding(st, b) {
   b.id = st.buildings.length;
   b.builtAt = st.pop; // population when it was placed, shown in the landmarks list
   for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
-    if (b.cut !== undefined && dx === (b.cut & 1) && dy === b.cut >> 1) continue; // an L house leaves one corner
     const t = idx(b.x + dx, b.y + dy);
     st.owner[t] = b.id;
     st.trees[t] = 0;
@@ -1404,8 +1403,8 @@ function mergeIndustry(st, rng, tier) {
 
 // Family houses, out in the suburbs: two or three neighbouring small houses (or
 // empty lots) in one block become one house with a yard. A 2x1 house, or an L
-// house on three tiles of a 2x2 corner of a block (the fourth keeps what stands
-// there). Nobody loses a home: it houses at least the people it replaced.
+// house on a 2x2 corner of a block: three tiles of house, the fourth (`cut`) its
+// garden. Nobody loses a home: it houses at least the people it replaced.
 const HOMES = new Set(['house2', 'lhouse']);
 function buildHome(st, rng) {
   let count = 0;
@@ -1424,8 +1423,7 @@ function buildHome(st, rng) {
     const cut = L ? rng.int(4) : undefined;
     const ids = new Set();
     let ok = true, road = false;
-    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
-      if (L && dx === (cut & 1) && dy === cut >> 1) continue;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {   // an L house owns its garden corner too
       const tx = x + dx, ty = y + dy, t = idx(tx, ty), o = st.owner[t];
       if (st.water[t] || st.road[t] || st.reserved[t] || onLattice(tx, ty)) { ok = false; break; }
       for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]) if (inside(nx, ny) && st.road[idx(nx, ny)]) road = true;
@@ -1518,7 +1516,6 @@ function splitHome(st, rng) {
   st.pop -= capacity(b);
   b.kind = 'gone';
   for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
-    if (b.cut !== undefined && dx === (b.cut & 1) && dy === b.cut >> 1) continue;
     const x = b.x + dx, y = b.y + dy;
     addBuilding(st, { id: 0, kind: 'house', x, y, w: 1, h: 1, floors: 2, d: distC(x, y), rot: facing(st, x, y), v: rng.int(1 << 30), amb: 1, comm: false });
   }
