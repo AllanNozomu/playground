@@ -35,14 +35,16 @@ function deadBridges(st) {
 
 // Lots 3+ on a side line up with the blocks: a 7-wide side may cover one road line,
 // a 7x7 a cross, a 3x3 none. The airport, the suspension bridge (it spans a road on
-// purpose) and buildings at sea are exempt.
+// purpose) and buildings at sea are exempt. A water landmark that found no lot on the
+// grid (b.offGrid) may also cover the road line along its shore edge.
 function misaligned(st) {
   const out = [];
   for (const b of st.buildings) {
     if (b.kind === 'gone' || b.kind === 'airport' || b.kind === 'suspensionbridge' || st.sea[b.x + b.y * N] || Math.max(b.w, b.h) < 3) continue;
     let lat = 0;
     for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) if ((b.x + dx) % S === 0 || (b.y + dy) % S === 0) lat++;
-    const allowed = (b.w === 7 ? b.h : 0) + (b.h === 7 ? b.w : 0) - (b.w === 7 && b.h === 7 ? 1 : 0);
+    let allowed = (b.w === 7 ? b.h : 0) + (b.h === 7 ? b.w : 0) - (b.w === 7 && b.h === 7 ? 1 : 0);
+    if (b.offGrid) allowed += b.offGrid === 'x' ? b.h : b.w;   // a water landmark shifted onto the shore's road line
     if (lat > allowed) out.push(`${b.kind} ${b.w}x${b.h}@${b.x},${b.y} covers ${lat} road-line tiles (max ${allowed})`);
   }
   return out;
@@ -80,7 +82,7 @@ export function checkCity({ seed, biome, heavy }) {
   // At 1M: layout and landmarks.
   const st = c.st;
   for (const m of misaligned(st).slice(0, 3)) fail('lots line up with blocks', m);
-  for (const m of missingSpecials(st)) warn('every landmark placed by 1M', `never placed: ${m}`);
+  for (const m of missingSpecials(st)) fail('landmarks placed by 1M', `never placed: ${m}`);
   const L = st.buildings.filter(isLandmark);
   if (L.length !== cityStats(st).landmarks) fail('landmark count', `list ${L.length} vs stats ${cityStats(st).landmarks}`);
   if (L.filter((b) => b.kind === 'station').length > 3) fail('landmark count', 'more than 3 train stations');

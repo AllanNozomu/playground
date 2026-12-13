@@ -627,7 +627,11 @@ function placeSpecial(st, spec, n) {
       // Lots as long as a block start where a block starts: a 3-tile side fills one
       // block, a 7-tile side spans two blocks and the one road between them (so a
       // 7x3 covers at most 3 road tiles, a 7x7 a cross), never parts of two roads.
-      if ((w >= 3 && x % S !== 1) || (h >= 3 && y % S !== 1)) continue;
+      // Water landmarks whose coast doesn't meet a block (spec.offGrid, a second pass):
+      // one tile off the grid towards the water, taking the unbuilt road line on that edge.
+      const gx = w < 3 || x % S === 1 ? 0 : spec.offGrid && x % S === 2 ? 1 : spec.offGrid && x % S === 0 ? -1 : null;
+      const gy = h < 3 || y % S === 1 ? 0 : spec.offGrid && y % S === 2 ? 1 : spec.offGrid && y % S === 0 ? -1 : null;
+      if (gx === null || gy === null || (spec.offGrid && !gx === !gy)) continue;   // off the grid along one axis only
       if (prev && (prev.x < x || prev.y < y || prev.x + prev.w > x + w || prev.y + prev.h > y + h)) continue;
       if (spec.grows && spec.big && (x % S !== 1 || y % S !== 1)) continue;   // whole blocks
       // A small stage opens only where its final 7x3 lot will fit.
@@ -650,7 +654,8 @@ function placeSpecial(st, spec, n) {
         const bridgeEnd = street && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => inside(X + ex, Y + ey) && st.road[idx(X + ex, Y + ey)] && st.water[idx(X + ex, Y + ey)]);
         if (street && !bridgeEnd && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; } // never cut a bridge off
         const sand = spec.sea && st.reserved[t] === RESERVED_BEACH;              // a seaside building may use the beach
-        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (onLattice(X, Y) && !between)) { ok = false; break; }
+        const shore = (gx > 0 && dx === w - 1) || (gx < 0 && dx === 0) || (gy > 0 && dy === h - 1) || (gy < 0 && dy === 0);
+        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (onLattice(X, Y) && !between && !shore)) { ok = false; break; }
         if (st.owner[t] >= 0) {
           // A replacement may clear small houses and the building it replaces; any
           // landmark may clear small houses and farms outside downtown.
@@ -684,6 +689,7 @@ function placeSpecial(st, spec, n) {
       if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
       if (spec.faceRoad && !nearLong) continue;            // its front (a long side) must be on the street
       const wetSide = wet.indexOf(Math.max(...wet));
+      if (spec.offGrid && (DIRS[wetSide][0] !== gx || DIRS[wetSide][1] !== gy)) continue;  // the shifted edge is the shore
       if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
       if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue; // the river along a long side
       const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
@@ -726,12 +732,13 @@ function placeSpecial(st, spec, n) {
         const rot = spec.water ? wetSide
           : spec.faceRoad ? facing(st, x, y, w, h, w >= h ? [0, 2] : [1, 3]) // front on a long side, towards the street
           : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
-        best = { x, y, w, h, rot, houses };
+        best = { x, y, w, h, rot, houses, off: gx ? 'x' : gy ? 'y' : '' };
       }
     }
   }
   if (!best && (spec.grows || spec.growsIn) && !spec.anywhere) return placeSpecial(st, { ...spec, anywhere: true }, n);
   if (!best && spec.grows && !spec.loose) return placeSpecial(st, { ...spec, anywhere: true, loose: true }, n);
+  if (!best && spec.water && !spec.offGrid) return placeSpecial(st, { ...spec, offGrid: true }, n);
   if (!best) return false;
   if (spec.dock) return openDock(st, spec, best, n);
   const { x, y, w, h, rot } = best;
@@ -744,6 +751,7 @@ function placeSpecial(st, spec, n) {
     v: hash01(x, y, st.seed + n) * (1 << 30) | 0, amb: 1, comm: false,
   };
   if (rehoused) b.rehoused = rehoused;
+  if (best.off) b.offGrid = best.off;                   // covers the road line on its shore edge
   addBuilding(st, b);
   b.builtAt = popBefore;
   const bs = st.busSite;
@@ -1130,7 +1138,7 @@ function openDock(st, spec, site, n) {
     st.reserved[idx(tx, ty)] = RESERVED_DOCK;
     st.trees[idx(tx, ty)] = 0;
   }
-  st.dock = { x, y, w, h, rot };
+  st.dock = { x, y, w, h, rot, off: site.off };
   return addDock(st, bx, by, o, o, rot, n, rehoused, before);
 }
 
@@ -1141,7 +1149,9 @@ function growDock(st, spec) {
   const before = st.pop, lost = demolishFor(st, 'port', D.x, D.y, D.w, D.h);
   for (let dy = 0; dy < D.h; dy++) for (let dx = 0; dx < D.w; dx++) st.reserved[idx(D.x + dx, D.y + dy)] = 0;
   clearStreets(st, D.x, D.y, D.w, D.h);                 // the road between the two blocks it now joins
-  return addDock(st, D.x, D.y, D.w, D.h, D.rot, 1, lost, before);
+  addDock(st, D.x, D.y, D.w, D.h, D.rot, 1, lost, before);
+  if (D.off) st.buildings[st.buildings.length - 1].offGrid = D.off;   // covers the road line on its shore edge
+  return true;
 }
 
 function addDock(st, x, y, w, h, rot, n, rehoused = 0, popBefore = st.pop) {

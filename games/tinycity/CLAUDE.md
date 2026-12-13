@@ -141,6 +141,10 @@ landmarks (`gapTo(marks)`).
   cross.** Only outside downtown (`distC > coreRadius`), unless it `grows` or has
   `clearsCore`. The streets cut off this way are tidied up by `clearStreets`.
   Smaller lots never remove roads.
+- **Off the grid (water landmarks only)**: if a `water` spec finds no lot, a second
+  pass (`spec.offGrid`) lets it start one tile off the block grid towards the
+  water, covering the unbuilt road line on its shore edge (`b.offGrid`, which the
+  "lots line up" check allows). Beaches and wide rivers rarely meet a block.
 - **Buildings**: small houses (1×1, plus family houses, `HOMES`) outside downtown;
   farms in the suburbs; the building it `replaces`; industry for the industrial
   quarter. Spread buildings only clear houses of 3 floors or fewer. Everything it

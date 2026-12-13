@@ -81,13 +81,11 @@ for (const r of results) if (r.crash) line('FAIL', 'worker crashed', '', [r.cras
 
 const G = results.filter((r) => r.job === 'growth' && !r.crash);
 if (G.length) {
-  const checks = ['pop never drops', 'no dead-end bridges', 'lots line up with blocks', 'landmark count', 'same state up and down'];
+  const checks = ['pop never drops', 'no dead-end bridges', 'lots line up with blocks', 'landmark count', 'landmarks placed by 1M', 'same state up and down'];
   for (const c of checks) {
     const items = G.flatMap((r) => r.fails[c] || []);
     line(items.length ? 'FAIL' : 'PASS', `growth: ${c}`, items.length ? `${items.length} problem(s)` : `${G.length} cities`, items);
   }
-  const w = G.flatMap((r) => r.warns['every landmark placed by 1M'] || []);
-  if (w.length) line('WARN', 'growth: landmarks placed by 1M', `${w.length} not placed`, w);
 }
 
 const Mr = results.filter((r) => r.job === 'models' && !r.crash);

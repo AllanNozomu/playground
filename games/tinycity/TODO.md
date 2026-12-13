@@ -5,22 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **Fix the "landmarks placed by 1M" WARN: water landmarks.** Still never
-  placed: marina and seaport (Fieldden, beach), port (Brookden, beach, heavy
-  only). `node tools/why.mjs Fieldden beach marina` shows why: the coast (and in
-  Brookden the wide river) doesn't line up with the block grid. A 3x3 or 7x3 lot
-  must start at a block start, so near the water it either has water inside it or
-  stops one tile short of the water (the beach or a road line between), and needs
-  2–3 water tiles right beside it. Choose one, each changes beach cities from
-  when these landmarks appear:
-  - Let water landmarks (`water`, `sea`) start one tile off the block grid on
-    their water side, so the lot ends at the shore.
-  - Count water one tile further out for them (across the beach or an unbuilt
-    road line); the model would then reach across that tile to the water.
-  - Lay the sea's coast along a road line (`createWorld`), so blocks end at the
-    shore; changes every beach map.
-  - Then turn the WARN into a FAIL in `tools/test.mjs` so a new case is caught.
-
 - [ ] **Planes jitter as the population changes.** The airliners, light planes and
   helicopters "tweak" their position on every slider step. `renderer.js` → the
   "Aircraft standing still in the sky" block: `spot(k, salt)` scales each plane's

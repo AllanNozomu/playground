@@ -14,6 +14,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   parks, cemeteries and the museum: open ground the model leaves to the lot
   counts as floor for them.
 - The small park's outdoor gym no longer stands on its paths.
+- Marinas, seaports and ports now get built on coasts and riverbanks that don't
+  line up with the streets; some beach maps never had them.
 
 **Changed**
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
@@ -22,6 +24,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **For developers**
 - `models.html`: variant − / + walk all variants of one style, then the next
   style ("Gabled house · variant 3 of 44"); links keep the raw `v`.
+- A landmark never placed by 1M is now a test failure, not a warning.
 
 ## v8 — 2026-12-13
 
