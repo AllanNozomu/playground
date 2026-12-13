@@ -30,6 +30,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - The cathedral is about a third taller, with visitors on its square.
 - The spa hotel has a car park for its guests.
 - The kart track's grandstands are filled with seated fans, like the stadiums.
+- Students on the university's quad.
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
   and the convenience store.
 
