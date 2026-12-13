@@ -5929,7 +5929,7 @@ function perimeterFence(B, w, d, o) {
 const VISITORS = {
   park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
   market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
-  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16, university: 18, hotel: 4, school: 10,
+  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16, university: 18, hotel: 4, school: 10, localschool: 10,
 };
 const VISIT_AREA = {
   airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways
@@ -6017,7 +6017,7 @@ export function drawModel(B, b) {
     if (f <= 2) house(B, vb); else if (f <= 5) block(B, vb); else if (f <= 14) apartment(B, vb); else tower(B, vb);
   } else {
     ({
-      farm, well, church, parish: church, hotel, store, plaza, townhall, school, park, bigpark, station, hospital,
+      farm, well, church, parish: church, hotel, store, plaza, townhall, school, localschool: school, park, bigpark, station, hospital,
       stadium, ballpark, tvtower, firestation, police, postoffice, gasstation, kombini, drugstore, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,

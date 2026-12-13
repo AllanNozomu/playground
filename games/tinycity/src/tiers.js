@@ -282,4 +282,20 @@ SPECIALS.push(
   // The main train station grows along the line: 5 tiles, then a 7x3 terminal.
   { kind: 'station',     at: 30000,  stationGrow: 5 },
   { kind: 'station',     at: 150000, stationGrow: 7 },
+  // More public buildings as the city grows. Neighbourhood schools (the school
+  // model, not landmarks): with the landmark school, 3 at 100k and 14 at 1M.
+  ...[5000, 40000, 130000, 200000, 270000, 340000, 420000, 500000, 580000, 660000, 740000, 820000, 900000]
+    .map((at) => ({ kind: 'localschool', at, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true, spread: true, clears: true })),
+  // Second and third university campuses; a clinic per 100k people; branch
+  // libraries and post offices (3 of each by 1M); a second museum and theatre.
+  { kind: 'university',  at: 300000, w: 3, h: 3, place: 'mid', ground: 'lawn' },
+  { kind: 'university',  at: 700000, w: 3, h: 3, place: 'mid', ground: 'lawn' },
+  ...[100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000]
+    .map((at) => ({ kind: 'clinic', at, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true })),
+  { kind: 'library',     at: 150000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'library',     at: 500000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'postoffice',  at: 140000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'postoffice',  at: 450000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
+  { kind: 'museum',      at: 550000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  { kind: 'theatre',     at: 650000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
 );

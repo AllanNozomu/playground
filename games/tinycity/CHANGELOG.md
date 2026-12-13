@@ -6,6 +6,13 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v10 at the next push)
 
+**Added**
+- More public buildings as the city grows: neighbourhood schools from 5,000
+  people (3 schools at 100,000, 14 at 1,000,000), a second and third
+  university campus (300,000 and 700,000), a clinic for every 100,000 people,
+  branch libraries and post offices (3 of each by 1,000,000), and a second
+  museum and theatre. (Cities change from 5,000 people.)
+
 **Changed**
 - The lumber camp and the sawmill stay as the town grows, instead of giving
   way to houses at 6,000 and 20,000 people. The statistics count them.
