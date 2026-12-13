@@ -171,7 +171,7 @@ Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 | <img src="previews/parts/kiosk.jpg" width="160" alt="kiosk"> | kiosk | figures.js | 12: bigpark, centralpark, forestpark, lakepark, botanicgarden, plaza, amusementpark, waterpark… · street life | `F.kiosk(D, -0.12, 0, 0, 1); F.kiosk(D, 0.12, 0, 0, 2)` |
 | <img src="previews/parts/outdoorGym.jpg" width="160" alt="outdoorGym"> | outdoorGym | figures.js | 5: park, bigpark, centralpark, forestpark, lakepark · street life | `F.outdoorGym(D, 0, 0, 0, 1)` |
 | <img src="previews/parts/trashCan.jpg" width="160" alt="trashCan"> | trashCan | figures.js | 16: park, bigpark, centralpark, forestpark, lakepark, botanicgarden, playground, plaza… · street life | `for (let i = 0; i < 3; i++) F.trashCan(D, (i - 1) * 0.05, 0, i)` |
-| <img src="previews/parts/bench.jpg" width="160" alt="bench"> | bench | models.js | 3: drugstore, playground, botanicgarden | `M.bench(B, 0, 0, 0)` |
+| <img src="previews/parts/bench.jpg" width="160" alt="bench"> | bench | models.js | 4: house, drugstore, playground, botanicgarden | `M.bench(B, 0, 0, 0)` |
 | <img src="previews/parts/cafeTable.jpg" width="160" alt="cafeTable"> | cafeTable | models.js | 3: waterpark, restaurant, bar | `M.cafeTable(B, 0, 0, 3, 2, true)` |
 | <img src="previews/parts/parasol.jpg" width="160" alt="parasol"> | parasol | models.js | 1: waterpark | `M.parasol(B, 0, 0, '#e2574c')` |
 | <img src="previews/parts/lounger.jpg" width="160" alt="lounger"> | lounger | models.js | 1: waterpark | `M.lounger(B, -0.06, 0, 0, 1, 0); M.lounger(B, 0.06, 0, 0, 2, 1)` |
@@ -222,7 +222,7 @@ Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 
 | Preview | Part | File | Used by | Sample call |
 |---|---|---|---|---|
-| <img src="previews/parts/shopFront.jpg" width="160" alt="shopFront"> | shopFront | models.js | 3: restaurant, bar, clothes | `M.shopFront(B, 0, 0, 0.8, 0.6, 0.35, '#e8d9c0', '#d9302a')` |
+| <img src="previews/parts/shopFront.jpg" width="160" alt="shopFront"> | shopFront | models.js | 4: house, restaurant, bar, clothes | `M.shopFront(B, 0, 0, 0.8, 0.6, 0.35, '#e8d9c0', '#d9302a')` |
 
 ## Roads and bridges (12)
 

@@ -30,6 +30,12 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   helicopters over police stations, news and sightseeing ones. They now fly just
   above the nearest roofs, so downtown towers no longer hide them.
 
+**Fixed**
+- L-shaped houses: the side wing's roof was turned the wrong way (too wide, too
+  short); it now covers the wing and meets the main roof. Same fix for the
+  airport's cargo hangars.
+- Farms with a grain silo no longer park the tractor inside it.
+
 **For developers**
 - `CATALOG.md` has a Fields section: a close-up of each crop (wheat, greens, corn,
   lavender, orchard, pasture).

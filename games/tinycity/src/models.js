@@ -285,7 +285,8 @@ function farm(B, b) {
     B.box('glass', 0.2, 0.14, 0.36, -0.32, 0, -0.26, '#e4f4ec', { cell: 0.1, floorH: 0.14 });
     B.gable(0.2, 0.08, 0.36, -0.32, 0.14, -0.26, '#cfe8dc');
   }
-  if (mix(v + 3) % 3 !== 2) F.tractor(figD(B), 0.3, 0.3, mix(v + 4) % 2 ? Math.PI / 2 : -0.5, pick(['#c8372d', '#2f7a3a', '#2f5fa8', '#e0a030'], v, 5), 0);
+  const [tx, tz] = extra === 1 ? [0.13, 0.4] : [0.3, 0.3];                    // clear of the silo
+  if (mix(v + 3) % 3 !== 2) F.tractor(figD(B), tx, tz, extra === 1 ? Math.PI / 2 : mix(v + 4) % 2 ? Math.PI / 2 : -0.5, pick(['#c8372d', '#2f7a3a', '#2f5fa8', '#e0a030'], v, 5), 0);
   if (mix(v + 6) % 2) F.scarecrow(figD(B), -0.4, 0.4, 0.4, v, 0);
 }
 
@@ -1845,7 +1846,7 @@ function airportIntl(B, b) {
   ctrlTower(B, 0, 1.25, 1.9);
   for (const z of [-0.2, 0.75]) {                                                 // cargo hangars
     B.box('plain', 0.62, 0.38, 0.8, -3.1, 0, z, '#b8c0c8');
-    B.gable(0.66, 0.2, 0.84, -3.1, 0.38, z, '#8e98a2', Math.PI / 2);
+    B.gable(0.84, 0.2, 0.66, -3.1, 0.38, z, '#8e98a2', Math.PI / 2);
   }
   for (let k = 0; k < 3; k++) { B.cyl(0.15, 0.15, 0.22, 3.15, 0, -0.35 + k * 0.38, '#e8e6e1', 12); B.cyl(0.15, 0.15, 0.015, 3.15, 0.22, -0.35 + k * 0.38, '#c94a3a', 12); } // fuel
   B.box('plain', 6.6, 0.012, 0.28, 0, 0, 2.4, '#5d6168');                        // kerb road
@@ -4019,7 +4020,9 @@ function lhouse(B, b) {
   B.box('wall', 1.3, h, 0.48, -sx * 0.2, 0, -sz * 0.55, wall, { cell: 0.24 });
   B.gable(1.38, 0.26, 0.56, -sx * 0.2, h, -sz * 0.55, roof);
   B.box('wall', 0.48, h, 0.82, -sx * 0.55, 0, sz * 0.12, wall, { cell: 0.24 });
-  B.gable(0.56, 0.24, 0.9, -sx * 0.55, h, sz * 0.12, roof, Math.PI / 2);
+  // Its roof runs from its far end into the main roof, up to the main ridge (lower,
+  // so the overlap hides inside and the two meet in a valley).
+  B.gable(1.12, 0.24, 0.56, -sx * 0.55, h, sz * 0.01, roof, Math.PI / 2);
   B.box('plain', 0.07, 0.2, 0.07, -sx * 0.7, h + 0.07, -sz * 0.6, '#8a6f62');         // chimney
   const pool = hashN(v, 11) % 3 === 0;
   if (sz < 0) {
