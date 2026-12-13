@@ -39,6 +39,21 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   growth stage (`replaces`/`growsIn`, e.g. at 20k) or is added as more schools
   (appended `SPECIALS` entries, e.g. 20k and 120k). Changes cities from then on.
 
+- [ ] **The train station grows with the city: 1x3 → 1x5 → 3x7.** Today
+  `tiers.js` has three separate 3x1 stations (3k, 30k, 150k; `rail: true`,
+  `growth.js` → `placeStation`). Make the first one grow in place instead, like
+  the bus station: 1x3 at 3k, 1x5 (longer platforms) and then 3x7 (a big
+  terminal hall across the tracks, a forecourt) at later stages, e.g. 30k and
+  150k. Reserve the room along the line when it opens, so the next stage fits
+  (as `pickBusSite` does). Decide whether the second and third stations stay.
+  Models: `station` branches by size (`station5`, `bigStation`). Changes cities
+  from 3k on: note it in `DECISIONS.md`.
+
+- [ ] **People at the malls.** `models.js` → `VISITORS` has no `mall`: add
+  shoppers on the forecourt and car park for each size (2x2 → 7x3 → 7x7), with
+  `KEEP_OUT`/`VISIT_AREA` if they land on roofs or roads; maybe a kiosk in
+  `AMENITIES`. Check `models.html?kind=mall` at every size.
+
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
