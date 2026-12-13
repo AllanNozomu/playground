@@ -248,11 +248,9 @@ SPECIALS.push(
   // The market hall grows in place where it can: 2x1, then 2x2, then a 3x3 hall.
   { kind: 'market',     at: 25000,  w: 2, h: 2, place: 'center', ground: 'plaza', growsIn: true, replaces: 'market' },
   { kind: 'market',     at: 150000, w: 3, h: 3, place: 'center', ground: 'plaza', growsIn: true, replaces: 'market' },
-  // Timber in the early days: a lumber camp in the woods, then a sawmill; the town outgrows both.
+  // Timber in the early days: a lumber camp in the woods, then a sawmill. Both stay.
   { kind: 'lumbercamp', at: 40,     w: 2, h: 1, place: 'edge', rotatable: true, woods: true, not: ['desert'] },
   { kind: 'sawmill',    at: 300,    w: 2, h: 1, place: 'edge', rotatable: true, woods: true, not: ['desert'] },
-  { kind: 'lumbercamp', at: 6000,   retire: true },
-  { kind: 'sawmill',    at: 20000,  retire: true },
   // Gyms spread over town, 1x1 and 2x1.
   ...[[2500, 1], [8000, 2], [18000, 1], [35000, 2], [60000, 1], [100000, 2], [180000, 1], [300000, 2]]
     .map(([at, a]) => ({ kind: 'gym', at, ...SHOP_SIZE[a] })),

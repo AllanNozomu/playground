@@ -6,6 +6,11 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v10 at the next push)
 
+**Changed**
+- The lumber camp and the sawmill stay as the town grows, instead of giving
+  way to houses at 6,000 and 20,000 people. The statistics count them.
+  (Cities change from about 6,000 people.)
+
 **Fixed**
 - Beach maps: the seaport stood inland with its ships and quay on land, and the
   marina often only half touched the sea. Each now has a straight stretch of

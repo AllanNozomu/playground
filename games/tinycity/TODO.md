@@ -18,14 +18,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     would add more than 10,000 draw calls. With no limit: one merged geometry, or
     instanced outlines and pins, for the whole list. Measure frame time and memory
     in headless Chrome at 1M with the largest row marked, before and after.
-- [ ] **Sawmill and lumber camp: keep them, and count them in the statistics.**
-  Neither has a row in the statistics (`main.js` → `STAT_GROUPS`). Today the town
-  outgrows them: `tiers.js` retires the lumber camp at 6,000 and the sawmill at
-  20,000 (`retire: true`). Stop retiring these two only: drop their two
-  `retire` entries in `tiers.js` and keep the mechanism itself (the `retire` flag,
-  `growth.js` → `retireKind`, the checks in `placeSpecial` and the landmarks list
-  that skip retired kinds) for the mines below. Changes growth from 6,000: note it
-  in `DECISIONS.md`. Growth checks and the heavy run must pass.
 - [ ] **Early industries that the town outgrows: a coal mine and a stone quarry.**
   Like the lumber camp used to: placed early near the edge, then retired at a
   later population with `retire: true` (`retireKind` puts houses on their tiles).
@@ -48,6 +40,10 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   - Append the new `SPECIALS` at the end of `tiers.js` (growth changes from their
     first `at`; note it in `DECISIONS.md`). Spread copies use `NOT_LANDMARK`, and
     a statistics row for each in `main.js` → `STAT_GROUPS`.
+## Improvements (P3)
+
+Developer tooling and code structure: nothing in the game changes.
+
 - [ ] **Design to revisit: plan every landmark's site at world creation.** In
   `createWorld`, place every `SPECIALS` landmark and its bigger stages on a site
   before the first step; if any doesn't fit, try a new layout from
@@ -62,11 +58,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   - Measured (8 cities): only the port, its growth, the marina and the seaport ever
     failed a try; the seaport and marina now have sites kept since the start
     (`st.harbours`). Extend that to the river port before doing all of them.
-
-## Improvements (P3)
-
-Developer tooling and code structure: nothing in the game changes.
-
 - [ ] **Crops as models** (when it's worth the usage; about half a day to a day).
   Draw each field tile's crop (wheat, greens, corn, lavender, orchard, pasture)
   with a `field` model in `models.js`, with the crops as named styles (`look`),

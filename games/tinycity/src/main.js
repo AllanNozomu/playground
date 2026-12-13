@@ -154,6 +154,7 @@ const STAT_GROUPS = [
     ['Car dealers', (st, n) => n((b) => b.kind === 'cardealer')],
     ['Factories', (st, n) => n((b) => ['industry', 'carplant', 'aircraftfactory', 'oilrefinery'].includes(b.kind))],
     ['Farms', (st, n) => n((b) => b.kind === 'farm')],
+    ['Lumber camps and sawmills', (st, n) => n((b) => b.kind === 'lumbercamp' || b.kind === 'sawmill')],
   ]],
   ['Leisure', [
     ['Parks', (st, n) => n((b) => ['park', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden'].includes(b.kind))],
