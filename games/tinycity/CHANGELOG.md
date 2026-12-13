@@ -10,6 +10,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - A port that opens late (after 70,000 inhabitants) now grows into the big
   dockyard too, instead of staying small.
 - The mansion's car is parked on the drive, not on the fountain.
+- People now stand around the square's fountain, and a few more visit small
+  parks, cemeteries and the museum: open ground the model leaves to the lot
+  counts as floor for them.
 
 **Changed**
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach

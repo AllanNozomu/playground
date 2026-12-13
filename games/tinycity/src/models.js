@@ -3897,6 +3897,7 @@ const isWater = (t) => t.b > 0.15 && t.b > 2 * t.r && t.g > 1.5 * t.r;  // (line
 const rnd01 = (v, k) => (hashN(v, k) % 1000) / 1000;
 // n people standing on open floor inside the box [cx, cz, w, h], kept a step apart.
 // keepOut(x, z): places no one may stand, such as under the rides.
+const GROUND = { y: 0, r: 0.5, g: 0.5, b: 0.5 };
 function visitors(B, probe, n, v, [cx, cz, w, h], keepOut) {
   const spots = [];
   for (let k = 0, tries = 0; k < n && tries < n * 14; tries++) {
@@ -3920,7 +3921,6 @@ const AMENITY = {
   gym: [0.25, (B, x, z, r, n, y) => outdoorGym(B, x, z, r, n, y)],
   kiosk: [0.1, (B, x, z, r, n, y) => kiosk(B, x, z, r, n, y)],
 };
-const GROUND = { y: 0, r: 0.5, g: 0.5, b: 0.5 };
 const isGreen = (t) => t.g > 1.2 * t.r && t.g > 1.2 * t.b;
 function amenities(B, probe, want, v, [cx, cz, w, h], keepOut) {
   const spots = [];
@@ -5635,7 +5635,7 @@ const SWIMMERS = { waterpark: 18, club: 4, spahotel: 5 };
 // only on paving, not on grass (keeps them off stadium pitches).
 const AMENITIES = {
   park: { gym: 1 }, bigpark: { kiosk: 1, gym: 1 }, centralpark: { kiosk: 2, gym: 1 },
-  forestpark: { kiosk: 1, gym: 1 }, lakepark: { kiosk: 2, gym: 1 }, botanicgarden: { kiosk: 1 }, plaza: { kiosk: 1 },
+  forestpark: { kiosk: 1, gym: 1 }, lakepark: { kiosk: 2, gym: 1 }, botanicgarden: { kiosk: 1 },
   amusementpark: { kiosk: 4 }, waterpark: { kiosk: 2 }, zoo: { kiosk: 2 },
   stadium: { kiosk: 2, paved: true }, bigstadium: { kiosk: 3, paved: true }, ballpark: { kiosk: 3, paved: true },
 };
@@ -5725,7 +5725,9 @@ export function drawModel(B, b) {
   const nv = VISITORS[b.kind], ns = SWIMMERS[b.kind];
   if (nv || ns) {                                      // people on open floor only, swimmers in the water
     const probe = floorProbe(B), big = Math.max(b.w, b.h);
-    if (nv) visitors(B, probe, nv, vb.v, VISIT_AREA[b.kind]?.(b) || [0, 0, big, big], KEEP_OUT[b.kind]);
+    const inLot = (x, z) => Math.abs(x) < b.w / 2 - 0.03 && Math.abs(z) < b.h / 2 - 0.03;
+    const onFloor = (x, z) => probe(x, z) || (inLot(x, z) ? GROUND : null);   // nothing drawn: the lot's own ground
+    if (nv) visitors(B, onFloor, nv, vb.v, VISIT_AREA[b.kind]?.(b) || [0, 0, big, big], KEEP_OUT[b.kind]);
     if (ns) swimmers(B, probe, ns, vb.v + 7, [0, 0, big, big]);
   }
   if (biome === 'snow' && SNOWMEN[b.kind]) snowmen(B, vb, SNOWMEN[b.kind]);

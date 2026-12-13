@@ -29,13 +29,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   benches along the paths, flower pots, and small street stalls (a food or
   ice-cream cart). Shared parts first if they're new (`tools/lib/parts.mjs`).
 
-- [ ] **Plaza: people, no trash cans.** The 1x1 plaza
-  (`models.html?kind=plaza&size=1x1&v=7`) shows its trash cans but nobody, though
-  `VISITORS.plaza` asks for 6: find why `visitors` places none (the fountain and
-  the amenities may take the open floor, or the paving sits above the 0.04 floor
-  limit). Remove the bins: `AMENITIES.plaza` → `{ kiosk: 1 }` (check the kiosk still
-  fits with the people).
-
 - [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
   are kinds (`ship`, `cruise`) and already listed. Missing:
   - The water life drawn inline in `renderer.js` → `syncGround` ("Life on the
