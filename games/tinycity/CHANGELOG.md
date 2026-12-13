@@ -6,7 +6,25 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v8 at the next push)
 
-Nothing yet.
+**Changed**
+- The two stand-alone factories (from 2,500 and 3,200 inhabitants) are gone; the
+  industrial zone keeps its own factories, warehouses and tank farms. Cities from
+  2,500 inhabitants on are laid out a little differently.
+
+**Fixed**
+- The L-shaped house's garage and tree no longer go into its walls.
+- The mansion's two back trees no longer grow through its side wings.
+- The bar's beer garden: tables and benches have legs, and the string lights
+  hang from poles.
+- Nothing is drawn past the lot any more: the fire station's apron, the power
+  plant's cooling tower and transformer yard, the lattice tower's legs, and the
+  paths and trees at the edges of the forest park, lake park, botanic garden and
+  water park.
+
+**For developers**
+- `node tools/why.mjs <seed> <biome> <kind>` says why a landmark never finds a
+  lot: what turned each candidate lot down, at its first and last try.
+- The model check says how far a model draws past its lot edge, in tiles.
 
 ## v7 — 2026-12-13
 
@@ -30,9 +48,6 @@ Nothing yet.
   and a trash can at every bus stop.
 
 **Changed**
-- The two stand-alone factories (from 2,500 and 3,200 inhabitants) are gone; the
-  industrial zone keeps its own factories, warehouses and tank farms. Cities from
-  2,500 inhabitants on are laid out a little differently.
 - Bars and clothes shops no longer come in the big 2x2 size; those are 2x1 now.
 - Small houses counted as shops now look like shops: a shop window with a sign
   and a striped awning on the ground floor, goods or a bench outside.
@@ -44,14 +59,6 @@ Nothing yet.
   above the nearest roofs, so downtown towers no longer hide them.
 
 **Fixed**
-- The L-shaped house's garage and tree no longer go into its walls.
-- The mansion's two back trees no longer grow through its side wings.
-- The bar's beer garden: tables and benches have legs, and the string lights
-  hang from poles.
-- Nothing is drawn past the lot any more: the fire station's apron, the power
-  plant's cooling tower and transformer yard, the lattice tower's legs, and the
-  paths and trees at the edges of the forest park, lake park, botanic garden and
-  water park.
 - Roofs turned the wrong way on factories, the botanic garden's glasshouses, the
   mansion's portico and the well.
 - The catalogue and models page show the port's real stages: a 2x2 dockyard at
@@ -64,9 +71,6 @@ Nothing yet.
 - Farms with a grain silo no longer park the tractor inside it.
 
 **For developers**
-- `node tools/why.mjs <seed> <biome> <kind>` says why a landmark never finds a
-  lot: what turned each candidate lot down, at its first and last try.
-- The model check says how far a model draws past its lot edge, in tiles.
 - `node tools/release.mjs [--push]` makes a version: heavy tests, previews,
   catalog, version bump, changelog, commit and tag.
 - `CATALOG.md` has a Fields section: a close-up of each crop (wheat, greens, corn,
