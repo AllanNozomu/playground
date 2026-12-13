@@ -891,8 +891,8 @@ function big(B, b) {
   }
 }
 
-function hospital(B) {
-  const H = 6 * FLOOR_H;
+function hospital(B, b) {
+  const H = 6 * FLOOR_H, v = b ? b.v : 1;
   B.box('wall', 1.3, H, 0.9, 0, 0, -0.2, '#f4f6f7', { cell: 0.2 });
   B.box('wall', 0.6, 3 * FLOOR_H, 0.7, -0.55, 0, 0.45, '#e6eef2', { cell: 0.2 });
   B.box('plain', 1.34, 0.06, 0.94, 0, H, -0.2, '#9aa3a8');
@@ -901,6 +901,12 @@ function hospital(B) {
   B.cyl(0.4, 0.4, 0.015, 0.4, 0, 0.55, '#59636b', 16);
   B.box('plain', 0.3, 0.02, 0.05, 0.4, 0.015, 0.55, '#f5f5f5');
   B.box('plain', 0.4, 0.05, 0.25, 0.1, FLOOR_H, 0.37, '#d0d6da');
+  // Ambulance bay beside the main block: two or three ambulances, one leaving.
+  B.box('plain', 0.3, 0.012, 1.0, 0.83, 0, -0.4, '#5a5f66');
+  for (const z of [-0.75, -0.45]) B.box('plain', 0.3, 0.004, 0.012, 0.83, 0.012, z - 0.15, '#f2f2ee');
+  const amb = (x, z, rot) => van(B, x, z, '#f4f4f4', rot, 0.012, { stripe: '#e03b3b', beacon: '#3f7df0' });
+  amb(0.83, -0.75, 0); amb(0.83, -0.45, 0);
+  if (mix(v + 31) % 2) amb(0.83, -0.08, 0);
 }
 
 function stadium(B, b) {
@@ -5621,13 +5627,14 @@ function perimeterFence(B, w, d, o) {
 const VISITORS = {
   park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
   market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
-  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14,
+  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8,
 };
 const VISIT_AREA = {
   airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways
 };
 const KEEP_OUT = {                                     // in model coordinates, before the lot is turned
   amusementpark: (x, z) => (z < -0.75 && x < 1.35) || (x < -0.7 && z > 1.95 && z < 2.75) || (x < -2.9 && z > 1.9),  // under the coasters
+  hospital: (x, z) => Math.hypot(x - 0.4, z - 0.55) < 0.45 || (x > 0.66 && z < 0.12),   // the helipad and the ambulance bay
 };
 const SWIMMERS = { waterpark: 18, club: 4, spahotel: 5 };
 // Kiosks and outdoor gyms (figures.js) on open floor, by kind. `paved`:

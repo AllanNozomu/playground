@@ -21,6 +21,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - The small L-shaped house has no garage any more: a flower bed and bushes
   fill its free corner.
 - Shoppers at the malls, on the forecourt and in the car park.
+- The hospital has an ambulance bay with two or three ambulances, and people
+  outside.
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
   and the convenience store.
 
