@@ -24,6 +24,22 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   20,000 (`retire: true`). Stop retiring them. Removing those two entries changes
   growth from 6,000: note it in `DECISIONS.md`. Growth checks and the heavy run
   must pass.
+- [ ] **More schools, universities and other public buildings as the city grows.**
+  A city has one school and one university all the way to 1M. Counts today at
+  100k / 1M (Fieldden and Brookden, the same in both):
+  - Only 1 even at 1M: school, university, library, clinic, post office, market,
+    cemetery, bus station, museum, theatre.
+  - Already more than one: fire station 3 / 4, police 3 / 4, hospital 1 / 2,
+    train station 2 / 3, mall 2 / 3, stadium 1 / 2, churches 3 / 7, water towers 8 / 13.
+  - Suggested: schools as a spread kind (neighbourhood schools, 2x1, from ~5k,
+    about one per 25-40k people, so ~3 at 100k and ~12-15 at 1M), the first
+    school stays the landmark (a separate kind, as `parish` is for churches).
+    Universities: a 2nd and 3rd campus (e.g. 300k, 700k). Also worth more copies:
+    clinics (one per ~100k), libraries (branch libraries, ~3 by 1M), post offices
+    (~3 by 1M). Museums and theatres can stay single, or a 2nd at 500k+.
+  - Append the new `SPECIALS` at the end of `tiers.js` (growth changes from their
+    first `at`; note it in `DECISIONS.md`). Spread copies use `NOT_LANDMARK`, and
+    a statistics row for each in `main.js` → `STAT_GROUPS`.
 
 ## Improvements (P3)
 

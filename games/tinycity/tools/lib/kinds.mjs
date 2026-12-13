@@ -11,7 +11,7 @@ export function allKinds() {
   const src = readFileSync(MODELS, 'utf8');
   const m = src.match(/\(\{([^}]*)\}\)\[b\.kind\]/);
   if (!m) throw new Error('kinds: getModel table not found in models.js');
-  return ['house', ...m[1].split(',').map((s) => s.trim()).filter(Boolean)];
+  return ['house', ...m[1].split(',').map((s) => s.split(':')[0].trim()).filter(Boolean)];   // `parish: church` is the kind parish
 }
 
 // Lot sizes [w, h] each kind really gets. SPECIALS gives most; the rest come from growth.js.
