@@ -952,7 +952,11 @@ export class CityView {
     // small plane towing a banner for allannozomu.com.br.
     {
       const share = Math.min(1, Math.max(0, Math.log(st.pop / 2000) / Math.log(500)));
-      const R = Math.min(HALF - 6, 8 + Math.sqrt(st.pop) * 0.1);
+      // Places and heights in a few fixed steps, not per population, so a craft
+      // doesn't shift a little on every step of the slider.
+      const rawR = Math.min(HALF - 6, 8 + Math.sqrt(st.pop) * 0.1);
+      const R = [12, 18, 26, 38, HALF - 6].find((r) => r >= rawR) ?? HALF - 6;
+      skyTop = [8, 14, 22, 32, 48].find((h) => h >= skyTop) ?? Math.ceil(skyTop / 16) * 16;   // a few flight levels
       const spot = (k, salt) => [(hash01(k, salt, 601) - 0.5) * 2 * R, (hash01(k, salt, 602) - 0.5) * 2 * R, hash01(k, salt, 603) * Math.PI * 2];
       const craft = (x, y, z, r, fn) => {                                // fn(P): P(lx, ly, lz, sx, sy, sz, color), nose along local +x
         const c = Math.cos(r), sn = Math.sin(r);

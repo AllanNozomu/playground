@@ -5,15 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **Planes jitter as the population changes.** The airliners, light planes and
-  helicopters "tweak" their position on every slider step. `renderer.js` → the
-  "Aircraft standing still in the sky" block: `spot(k, salt)` scales each plane's
-  place by `R = 8 + √pop · 0.1` and the height by `skyTop`, both of which change with
-  every population, so every craft moves a little each time. Fix: give each craft
-  a fixed place (e.g. `R` from the stage, or a fixed radius per `k`, clamped to the
-  map) and a height that only changes when a taller building appears nearby; check
-  by stepping the slider in a screenshot series.
-
 - [ ] **Landmarks panel: coming next.** Next to the built landmarks, show the
   next few still to come, with the population at which each unlocks (from
   `SPECIALS` in `tiers.js`, skipping the other terrains' ones and spread
