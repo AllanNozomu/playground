@@ -28,6 +28,15 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   opens after 70k (Woodwick: about 1M) stays a 2x2 dockyard. Fixing it changes
   those cities from then on.
 
+- [ ] **Bar 2x1: tables, benches and lights float.** `models.js` → `bar`, the
+  beer garden (`models.html?kind=bar&size=2x1&v=18`, every variant):
+  - Table tops at y 0.045 and benches at y 0.025, both 0.012 thick, with no legs.
+    Add legs (or make them solid boxes down to the lawn), as `cafeTable` and
+    `bench` do.
+  - The string lights hang at y 0.25 along the back (z -0.42) with nothing
+    holding them. Add two or three thin poles, or hang them from the bar's wall.
+  - The people seated at y 0.035 then sit on the benches.
+
 - [ ] **Mansion: the car stands on the fountain.** `models.js` → `mansion` puts the
   car at a fixed (-0.2, 0.42), 0.21 from the centre of the circular drive: on the
   lawn island inside it (radius 0.24), against the fountain (radius 0.12), in every
