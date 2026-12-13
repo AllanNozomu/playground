@@ -22,6 +22,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - Hotels: 2x1 from 3,000 people and 2x2 towers from 20,000 (8 by 1M), 4 to 13
   floors, with a glass lobby, balconies, a lit HOTEL sign, a canopy and, on the
   big ones, a pool. A "Hotels" row in the statistics.
+- The school grows to a 2x2 at 20,000 people: classroom blocks round a
+  schoolyard, a sports court and two buses. Pupils in the yard at both sizes.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big

@@ -5,13 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **A 2x2 school.** Today one school, 2x1 (650 people). Add a 2x2 size:
-  a bigger school with a sports court and a schoolyard, following the "another
-  size of an existing kind" recipe in `CLAUDE.md` (`school` branches to a
-  `bigSchool` at the top). Decide with the user whether it replaces the 2x1 as a
-  growth stage (`replaces`/`growsIn`, e.g. at 20k) or is added as more schools
-  (appended `SPECIALS` entries, e.g. 20k and 120k). Changes cities from then on.
-
 - [ ] **The train station grows with the city: 1x3 → 1x5 → 3x7.** Today
   `tiers.js` has three separate 3x1 stations (3k, 30k, 150k; `rail: true`,
   `growth.js` → `placeStation`). Make the first one grow in place instead, like

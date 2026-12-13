@@ -490,7 +490,33 @@ function townhallSmall(B, b) {
 
 // School on 2x1 tiles: a two-storey wing with an entrance, a yard with a
 // basketball hoop and a flag, and a school bus.
+// The school grows to 2x2 (20k): an L of three-storey classroom blocks round a
+// schoolyard, the entrance with its clock, a sports court, two buses at the gate.
+function bigSchool(B, b) {
+  const v = b.v, brick = pick(['#cf7a55', '#c46a4a', '#d48c62'], v), H = 0.9;
+  B.box('plain', 1.96, 0.01, 1.96, 0, 0, 0, '#d9c7a0');                               // schoolyard
+  B.box('wall', 1.7, H, 0.5, 0, 0, -0.68, brick, { cell: 0.18, floorH: 0.3 });          // main block at the back
+  B.box('plain', 1.74, 0.04, 0.54, 0, H, -0.68, '#8d8a86');
+  B.box('wall', 0.5, H * 2 / 3, 0.9, -0.6, 0, 0.0, brick, { cell: 0.18, floorH: 0.3 });   // wing to the street
+  B.box('plain', 0.54, 0.04, 0.94, -0.6, H * 2 / 3, 0.0, '#8d8a86');
+  B.box('plain', 0.36, H + 0.12, 0.14, 0.1, 0, -0.38, '#e8dfcf');                      // entrance block, to the yard
+  B.box('glass', 0.22, 0.26, 0.012, 0.1, 0, -0.305, '#bcd6ea', { cell: 0.11, floorH: 0.26 });
+  B.add('plain', new THREE.CircleGeometry(0.06, 12), '#f4f1ea', 0.1, H - 0.08, -0.308);  // clock
+  // Sports court with lines and two hoops.
+  const cx = 0.42, cz = 0.25;
+  B.box('plain', 1.0, 0.014, 0.78, cx, 0, cz, '#3f7fbf');
+  B.box('plain', 0.004, 0.004, 0.7, cx, 0.014, cz, '#f2f2ee');
+  for (const s of [-1, 1]) B.box('plain', 0.92, 0.004, 0.012, cx, 0.014, cz + s * 0.35, '#f2f2ee');
+  B.cyl(0.1, 0.1, 0.004, cx, 0.014, cz, '#f2f2ee', 14); B.cyl(0.09, 0.09, 0.005, cx, 0.014, cz, '#3f7fbf', 14);
+  for (const s of [-1, 1]) { B.box('plain', 0.02, 0.28, 0.02, cx + s * 0.52, 0, cz, '#888'); B.box('plain', 0.012, 0.08, 0.12, cx + s * 0.5, 0.26, cz, '#f2f2ee'); }
+  B.box('plain', 0.015, 0.8, 0.015, 0.95, 0, -0.3, '#999');                            // flagpole
+  B.box('plain', 0.14, 0.09, 0.01, 1.02 - 0.08, 0.7, -0.3, '#2e9c61');
+  for (const x of [-0.15, 0.5]) bus(B, x, 0.86, '#f2c43d', Math.PI / 2);                  // buses at the gate
+  for (const x of [-0.9, 0.9]) { B.cyl(0.02, 0.025, 0.14, x, 0, 0.88, '#7a5634', 5); B.sphere(0.12, x, 0.24, 0.88, '#5f9a3a'); }
+}
+
 function school(B, b) {
+  if (b.w === 2 && b.h === 2) return bigSchool(B, b);
   const brick = pick(['#cf7a55', '#c46a4a', '#d48c62'], b.v);
   B.box('wall', 1.15, 0.6, 0.5, -0.4, 0, -0.18, brick, { cell: 0.18, floorH: 0.3 });
   B.box('plain', 1.19, 0.04, 0.54, -0.4, 0.6, -0.18, '#8d8a86');
@@ -5812,7 +5838,7 @@ function perimeterFence(B, w, d, o) {
 const VISITORS = {
   park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
   market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
-  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16, university: 18, hotel: 4,
+  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16, university: 18, hotel: 4, school: 10,
 };
 const VISIT_AREA = {
   airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways

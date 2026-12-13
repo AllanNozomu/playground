@@ -279,4 +279,6 @@ SPECIALS.push(
   // Hotels (spread, several floors from the variant): 2x1 from 3k, 2x2 from 20k.
   ...[3000, 12000, 40000, 120000, 300000].map((at) => ({ kind: 'hotel', at, ...SHOP_SIZE[2] })),
   ...[20000, 80000, 200000].map((at) => ({ kind: 'hotel', at, ...SHOP_SIZE[4], rotatable: true, faceRoad: true })),
+  // The school grows in place to a 2x2 (or moves if it can't).
+  { kind: 'school',      at: 20000,  w: 2, h: 2, place: 'mid', growsIn: true, replaces: 'school' },
 );
