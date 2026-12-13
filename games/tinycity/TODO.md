@@ -21,12 +21,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     shore; changes every beach map.
   - Then turn the WARN into a FAIL in `tools/test.mjs` so a new case is caught.
 
-- [ ] **Mansion: the car stands on the fountain.** `models.js` → `mansion` puts the
-  car at a fixed (-0.2, 0.42), 0.21 from the centre of the circular drive: on the
-  lawn island inside it (radius 0.24), against the fountain (radius 0.12), in every
-  variant (`models.html?kind=mansion&size=2x2&v=26`). Put it on the drive ring
-  (radius 0.24–0.42), e.g. at (-0.33, 0.35) turned along the curve.
-
 - [ ] **Small park: outdoor gym on the path, and more to see.** In some variants
   the outdoor gym stands on the park's crossing paths
   (`models.html?kind=park&size=2x2&v=7`): the paths lie flat at ground level, so

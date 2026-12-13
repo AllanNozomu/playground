@@ -4992,7 +4992,7 @@ function mansion(B, b) {
   B.cyl(0.1, 0.12, 0.05, 0, 0.016, 0.35, '#bdb5a6', 12);
   B.cyl(0.08, 0.08, 0.01, 0, 0.06, 0.35, '#5aa6d6', 12);
   B.box('plain', 0.22, 0.012, 0.3, 0, 0, 0.8, '#d8cfbe');
-  car(B, -0.2, 0.42, pick(['#1b2128', '#f2f2ee', '#7a2e2e'], v, 3), Math.PI / 2);   // car
+  car(B, -0.33, 0.35, pick(['#1b2128', '#f2f2ee', '#7a2e2e'], v, 3));   // car, on the drive ring
   // Pool behind the house, with a deck and loungers; tennis court on the side.
   B.box('plain', 0.9, 0.014, 0.42, -0.35, 0, -0.84, '#c9a77a');
   B.box('plain', 0.6, 0.02, 0.26, -0.45, 0, -0.84, '#e4e0d6');
