@@ -22,6 +22,16 @@ export const PARTS = [
   { name: 'outdoorGym', group: 'Street and park furniture', file: 'figures.js', draw: 'F.outdoorGym(D, 0, 0, 0, 1)' },
   { name: 'forklift', group: 'People and vehicles', file: 'figures.js', draw: "F.forklift(D, -0.06, 0, 0, '#e0b13c', '#a07a4a'); F.forklift(D, 0.06, 0, 0, '#d65a3a')" },
   { name: 'foodCart', group: 'Street and park furniture', file: 'figures.js', draw: 'F.foodCart(D, -0.09, 0, 0, 1); F.foodCart(D, 0.09, 0, 0, 2)' },
+  { name: 'scarecrow', group: 'People and vehicles', file: 'figures.js', draw: 'F.scarecrow(D, 0, 0, 0)' },
+  // On the water (figures.js: the renderer floats them on the sea and the river; y is the surface)
+  { name: 'swimmer', group: 'On the water', file: 'figures.js', draw: "for (let i = 0; i < 3; i++) F.swimmer(D, (i - 1) * 0.05, 0, i, 0, F.SKIN[i], i === 1 ? '#e2574c' : F.SKIN[i])" },
+  { name: 'jetSki', group: 'On the water', file: 'figures.js', draw: "F.jetSki(D, 0, 0, 0, 0, '#f2c43d', 3)" },
+  { name: 'sailBoat', group: 'On the water', file: 'figures.js', draw: 'F.sailBoat(D, 0, 0, 0, 0, 2)' },
+  { name: 'fishingBoat', group: 'On the water', file: 'figures.js', draw: "F.fishingBoat(D, 0, 0, 0, 0, '#c23b2f', 4)" },
+  { name: 'motorYacht', group: 'On the water', file: 'figures.js', draw: "F.motorYacht(D, 0, 0, 0, 0, '#2f6db5', 5)" },
+  { name: 'smallFerry', group: 'On the water', file: 'figures.js', draw: 'F.smallFerry(D, 0, 0, 0, 0)' },
+  { name: 'rowingBoat', group: 'On the water', file: 'figures.js', draw: 'F.rowingBoat(D, 0, 0, 0, 0, 1)' },
+  { name: 'motorBoat', group: 'On the water', file: 'figures.js', draw: 'F.motorBoat(D, 0, 0, 0, 0, 6)' },
   // Animals (figures.js)
   ...['cow', 'horse', 'dog', 'cat', 'elephant', 'giraffe', 'zebra', 'lion', 'rhino', 'leopard', 'gorilla', 'seaLion'].map((n) => ({
     name: n, group: 'Animals', file: 'figures.js',

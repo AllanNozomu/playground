@@ -360,6 +360,93 @@ export function kiosk(D, x, z, rot, n, y = 0) {
   });
 }
 
+// ------------------------------------------------------------- on the water
+
+// Boats and swimmers, drawn by the renderer on the sea and the river. y is the
+// water surface; each boat lies along x (bow to +x) and floats a little into it.
+// part(x, cy, z, w, h, d, c): a box centred cy above the surface.
+const afloat = (D, y) => (x, cy, z, w, h, d, c) => D.box(w, h, d, x, y + cy - h / 2, z, c);
+
+// A swimmer: shoulders flat in the water, the head (or a cap) just above it.
+export function swimmer(D, x, z, rot, y, skin, cap = skin) {
+  D.at(x, z, rot, () => { const p = afloat(D, y); p(0, 0.002, 0, 0.03, 0.008, 0.016, skin); p(0, 0.01, 0, 0.017, 0.017, 0.017, cap); });
+}
+// A jet ski with its rider and a wake behind it.
+export function jetSki(D, x, z, rot, y, c, n) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.01, 0, 0.16, 0.03, 0.06, c);
+    p(-0.02, 0.03, 0, 0.05, 0.015, 0.04, '#2b2b2b');
+    seated(D, -0.015, 0, n, y + 0.03);
+    p(-0.15, 0.002, 0, 0.14, 0.004, 0.035, '#e8f4fa');
+  });
+}
+// A small sailing boat: a dinghy, a mast and one sail, a sailor at the back.
+export function sailBoat(D, x, z, rot, y, n) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.015, 0, 0.32, 0.05, 0.1, '#f6f6f2');
+    p(0.03, 0.2, 0, 0.01, 0.34, 0.01, '#d8d8d8');
+    p(-0.03, 0.2, 0, 0.11, 0.26, 0.004, '#fbfaf4');
+    seated(D, -0.11, 0, n, y + 0.04);
+  });
+}
+// A fishing boat: wheelhouse, mast with a boom, the fisherman standing at the bow.
+export function fishingBoat(D, x, z, rot, y, c, n) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.02, 0, 0.42, 0.07, 0.14, c);
+    p(0, 0.056, 0, 0.4, 0.008, 0.12, '#c9a77a');
+    p(-0.1, 0.1, 0, 0.12, 0.08, 0.1, '#f2f2ee');
+    p(-0.04, 0.11, 0, 0.004, 0.025, 0.08, '#2b3440');
+    p(0.08, 0.17, 0, 0.012, 0.22, 0.012, '#5d6b78');
+    p(0.13, 0.22, 0, 0.12, 0.008, 0.008, '#5d6b78');
+    person(D, 0.12, 0, n, y + 0.06);
+  });
+}
+// A motor yacht: white hull with a coloured stripe, two decks of cabins.
+export function motorYacht(D, x, z, rot, y, c, n) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.025, 0, 0.6, 0.07, 0.18, '#f6f6f2');
+    p(0, 0.03, 0, 0.605, 0.015, 0.182, c);
+    p(-0.05, 0.085, 0, 0.28, 0.05, 0.13, '#f6f6f2');
+    p(-0.05, 0.09, 0, 0.284, 0.02, 0.134, '#2b3440');
+    p(-0.08, 0.12, 0, 0.14, 0.02, 0.1, '#f6f6f2');
+    person(D, 0.18, 0, n, y + 0.06);
+  });
+}
+// A small ferry: dark hull, a passenger cabin, the bridge and a red funnel.
+export function smallFerry(D, x, z, rot, y) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.03, 0, 0.8, 0.09, 0.22, '#2f4f6f');
+    p(0.05, 0.11, 0, 0.45, 0.08, 0.19, '#f2f2ee');
+    p(0.05, 0.12, 0, 0.454, 0.02, 0.194, '#2b3440');
+    p(0.2, 0.18, 0, 0.12, 0.06, 0.16, '#f2f2ee');
+    p(-0.1, 0.19, 0, 0.06, 0.08, 0.06, '#d9302a');
+  });
+}
+// A wooden rowing boat with its oars and the rower.
+export function rowingBoat(D, x, z, rot, y, n) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.012, 0, 0.18, 0.03, 0.07, '#9b6b44');
+    p(0, 0.03, 0, 0.012, 0.004, 0.2, '#c9a77a');
+    seated(D, 0, 0, n, y + 0.025);
+  });
+}
+// A small motor boat with a windscreen, its driver and a wake.
+export function motorBoat(D, x, z, rot, y, n) {
+  D.at(x, z, rot, () => {
+    const p = afloat(D, y);
+    p(0, 0.015, 0, 0.24, 0.04, 0.09, '#f6f6f2');
+    p(0.03, 0.045, 0, 0.004, 0.025, 0.08, '#bfe0ef');
+    seated(D, -0.04, 0, n, y + 0.035);
+    p(-0.15, 0.002, 0, 0.1, 0.004, 0.03, '#e8f4fa');
+  });
+}
+
 // A street food or ice-cream cart: a box on two wheels with a handle and a striped
 // parasol. About 0.14 by 0.08, front (serving side) +z.
 export function foodCart(D, x, z, rot, n, y = 0) {

@@ -38,7 +38,7 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `src/growth.js` | The simulation. `City.growTo(pop)` returns the state for that population. Pure, deterministic, also runs in Node. |
 | `src/tiers.js` | Numbers that drive growth: `TIERS`, `tierMaxFloors`, `coreRadius`, `reach`, `UPGRADE_CHANCE`, `capacity`, and `SPECIALS`, the list of every landmark and spread building with its population. |
 | `src/models.js` | Builds one 3D model per building (`getModel(b)`, cached by `modelKey`). About 5,000 lines: one function per kind, named after the kind. |
-| `src/figures.js` | Shared small figures drawn both in models and on the ground: people, cars, buses, animals, tractors, trains (`TRAINS`, `trainFor`). |
+| `src/figures.js` | Shared small figures drawn both in models and on the ground: people, cars, buses, animals, tractors, trains (`TRAINS`, `trainFor`), boats and swimmers (y is the water surface). |
 | `src/renderer.js` | `CityView`: camera, zoom and pan, the ground (instanced and cached per chunk), buildings merged per 16×16 chunk, grow and shrink animations, boats, trains, giant ads. |
 | `src/main.js` | UI: slider, URL parameters, landmark list and dialog, statistics panel, map card (name, terrain, new map), share, bug report, mobile menu. |
 | `src/preview.js` | `ModelPreview`: the turntable in the landmark dialog. |

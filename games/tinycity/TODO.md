@@ -5,19 +5,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
-  are kinds (`ship`, `cruise`) and already listed. Missing:
-  - The water life drawn inline in `renderer.js` → `syncGround` ("Life on the
-    water"): jet ski with rider and wake, small sailing boat, fishing boat with a
-    fisherman, motor yacht, small ferry, rowing boat, small motor boat, swimmers.
-    Move each into `src/figures.js` as a shared figure (drawn through `drawer` like
-    `F.trashCan` at bus stops), call it from the renderer, add it to
-    `tools/lib/parts.mjs`. The water must look the same: compare screenshots of a
-    beach map and a river before and after; `tally.boats` must not change.
-  - Figures already in `figures.js` but not in `tools/lib/parts.mjs`: `cow`, `horse`,
-    `dog`, `cat`, `scarecrow`, `elephant`, `giraffe`, `zebra`, `lion`, `rhino`,
-    `leopard`, `gorilla`, `seaLion` (only sample calls to add). About 1–2 hours.
-
 ## Improvements (P3)
 
 Developer tooling and code structure: nothing in the game changes.

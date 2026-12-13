@@ -70,6 +70,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - A landmark never placed by 1M is now a test failure, not a warning.
 - The rail terminal's 11x7 size is gone from the models page and checks: no
   city ever built it.
+- The boats and swimmers are shared figures in `figures.js` (`swimmer`, `jetSki`,
+  `sailBoat`, `fishingBoat`, `motorYacht`, `smallFerry`, `rowingBoat`, `motorBoat`),
+  so `models.html` shows them under Parts, with the scarecrow.
 
 ## v8 — 2026-12-13
 

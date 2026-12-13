@@ -515,17 +515,14 @@ export class CityView {
       const afloat = hash01(x, y, 409) < boats;                         // this spot's boat has come yet
       const hb = hash01(x, y, 401), px = wx + (hash01(x, y, 403) - 0.5) * 0.3, pz = wz + (hash01(x, y, 404) - 0.5) * 0.3;
       let r = hash01(x, y, 402) * Math.PI * 2;
-      const bp = (lx, py, lz, sx, sy, sz, c) => props.put(px + lx * Math.cos(r) + lz * Math.sin(r), py, pz - lx * Math.sin(r) + lz * Math.cos(r), sx, sy, sz, c, r);
       const D = drawer(props);
-      const rider = (lx, deck, n, sit) => D.at(px, pz, r, () => (sit ? F.seated : F.person)(D, lx, 0, n, deck));
       if (st.sea[t]) {
         if (landWithin(x, y, 1)) {                                       // swimmers off the shore
           const n = biome === 'beach' ? (hb < 0.4 ? 1 : hb < 0.6 ? 2 : 0) : 0;
           tally.people += n;
           for (let k = 0; k < n; k++) {
             const sx = wx + (hash01(x, y, 410 + k) - 0.5) * 0.8, sz = wz + (hash01(x, y, 412 + k) - 0.5) * 0.8, skin = pick3(SKIN, x * 3 + y + k);
-            props.put(sx, WS + 0.002, sz, 0.03, 0.008, 0.016, skin, r);
-            props.put(sx, WS + 0.01, sz, 0.017, 0.017, 0.017, hash01(x, y, 414 + k) < 0.3 ? pick3(SHIRTS, x + y + k) : skin, r);
+            F.swimmer(D, sx, sz, r, WS, skin, hash01(x, y, 414 + k) < 0.3 ? pick3(SHIRTS, x + y + k) : skin);
           }
           return;
         }
@@ -533,58 +530,32 @@ export class CityView {
           if (!afloat) return;
           if (hb < 0.05) {                                               // jet ski with its rider and wake
           tally.boats++;
-            bp(0, WS + 0.01, 0, 0.16, 0.03, 0.06, pick3(['#f2c43d', '#d9302a', '#3a78c2', '#f2f2ee'], x + y));
-            bp(-0.02, WS + 0.03, 0, 0.05, 0.015, 0.04, '#2b2b2b');
-            rider(-0.015, WS + 0.03, x * 5 + y, true);
-            bp(-0.15, WS + 0.002, 0, 0.14, 0.004, 0.035, '#e8f4fa');
+            F.jetSki(D, px, pz, r, WS, pick3(['#f2c43d', '#d9302a', '#3a78c2', '#f2f2ee'], x + y), x * 5 + y);
           } else if (hb < 0.09) {                                        // small sailing boat
           tally.boats++;
-            bp(0, WS + 0.015, 0, 0.32, 0.05, 0.1, '#f6f6f2');
-            bp(0.03, WS + 0.2, 0, 0.01, 0.34, 0.01, '#d8d8d8');
-            bp(-0.03, WS + 0.2, 0, 0.11, 0.26, 0.004, '#fbfaf4');
-            rider(-0.11, WS + 0.04, x + y * 3, true);
+            F.sailBoat(D, px, pz, r, WS, x + y * 3);
           }
           return;
         }
         if (!afloat) return;
         if (hb < 0.025) {                                                // fishing boat with a fisherman
           tally.boats++;
-          bp(0, WS + 0.02, 0, 0.42, 0.07, 0.14, pick3(['#c23b2f', '#2f6db5', '#2e7d5a', '#e0a52a'], x + y));
-          bp(0, WS + 0.056, 0, 0.4, 0.008, 0.12, '#c9a77a');
-          bp(-0.1, WS + 0.1, 0, 0.12, 0.08, 0.1, '#f2f2ee');
-          bp(-0.04, WS + 0.11, 0, 0.004, 0.025, 0.08, '#2b3440');
-          bp(0.08, WS + 0.17, 0, 0.012, 0.22, 0.012, '#5d6b78');
-          bp(0.13, WS + 0.22, 0, 0.12, 0.008, 0.008, '#5d6b78');
-          rider(0.12, WS + 0.06, x * 7 + y, false);
+          F.fishingBoat(D, px, pz, r, WS, pick3(['#c23b2f', '#2f6db5', '#2e7d5a', '#e0a52a'], x + y), x * 7 + y);
         } else if (hb < 0.04) {                                          // motor yacht
           tally.boats++;
-          bp(0, WS + 0.025, 0, 0.6, 0.07, 0.18, '#f6f6f2');
-          bp(0, WS + 0.03, 0, 0.605, 0.015, 0.182, pick3(['#2f6db5', '#1b2a44', '#c22f2f'], x + y));
-          bp(-0.05, WS + 0.085, 0, 0.28, 0.05, 0.13, '#f6f6f2');
-          bp(-0.05, WS + 0.09, 0, 0.284, 0.02, 0.134, '#2b3440');
-          bp(-0.08, WS + 0.12, 0, 0.14, 0.02, 0.1, '#f6f6f2');
-          rider(0.18, WS + 0.06, x + y * 5, false);
+          F.motorYacht(D, px, pz, r, WS, pick3(['#2f6db5', '#1b2a44', '#c22f2f'], x + y), x + y * 5);
         } else if (hb < 0.05) {                                          // small ferry
           tally.boats++;
-          bp(0, WS + 0.03, 0, 0.8, 0.09, 0.22, '#2f4f6f');
-          bp(0.05, WS + 0.11, 0, 0.45, 0.08, 0.19, '#f2f2ee');
-          bp(0.05, WS + 0.12, 0, 0.454, 0.02, 0.194, '#2b3440');
-          bp(0.2, WS + 0.18, 0, 0.12, 0.06, 0.16, '#f2f2ee');
-          bp(-0.1, WS + 0.19, 0, 0.06, 0.08, 0.06, '#d9302a');
+          F.smallFerry(D, px, pz, r, WS);
         }
       } else if (afloat && biome !== 'snow' && hb < 0.05 && !landWithin(x, y, 0)) { // the river (frozen on snow maps)
         r = wet(x + 1, y) && wet(x - 1, y) ? (hash01(x, y, 405) < 0.5 ? 0 : Math.PI) : (hash01(x, y, 405) < 0.5 ? Math.PI / 2 : -Math.PI / 2);
         if (hash01(x, y, 406) < 0.5) {                                   // rowing boat
           tally.boats++;
-          bp(0, WS + 0.012, 0, 0.18, 0.03, 0.07, '#9b6b44');
-          bp(0, WS + 0.03, 0, 0.012, 0.004, 0.2, '#c9a77a');
-          rider(0, WS + 0.025, x + y, true);
+          F.rowingBoat(D, px, pz, r, WS, x + y);
         } else {                                                         // small motor boat
           tally.boats++;
-          bp(0, WS + 0.015, 0, 0.24, 0.04, 0.09, '#f6f6f2');
-          bp(0.03, WS + 0.045, 0, 0.004, 0.025, 0.08, '#bfe0ef');
-          rider(-0.04, WS + 0.035, x * 3 + y, true);
-          bp(-0.15, WS + 0.002, 0, 0.1, 0.004, 0.03, '#e8f4fa');
+          F.motorBoat(D, px, pz, r, WS, x * 3 + y);
         }
       }
     };
