@@ -1097,23 +1097,25 @@ function placeTerminal(st, spec, n) {
   return true;
 }
 
-// The dockyard: its first, 2x2 stage takes the middle of the waterfront of a 4x3
-// site along the river (found like any other lot) and keeps the rest free, so it
-// can later grow to the whole site in place. st.dock is replaced, never changed.
+// The dockyard: its first stage (spec.opens square, 2x2) takes part of the waterfront
+// of its site along the river (found like any other lot, spec.w x spec.h) and keeps
+// the rest free, so it can later grow to the whole site in place (growDock).
+// st.dock is replaced, never changed.
 function openDock(st, spec, site, n) {
   const { x, y, w, h, rot } = site;
   const before = st.pop, rehoused = site.houses ? demolishFor(st, '-', x, y, w, h) : 0;  // the site may take houses and streets
   if (site.houses) clearStreets(st, x, y, w, h);
-  const bx = rot === 1 ? x + w - 2 : rot === 3 ? x : x + 1;
-  const by = rot === 0 ? y + h - 2 : rot === 2 ? y : y + 1;
+  const o = spec.opens;
+  const bx = rot === 1 ? x + w - o : rot === 3 ? x : x + 1;
+  const by = rot === 0 ? y + h - o : rot === 2 ? y : y + 1;
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
     const tx = x + dx, ty = y + dy;
-    if (tx >= bx && tx < bx + 2 && ty >= by && ty < by + 2) continue;
+    if (tx >= bx && tx < bx + o && ty >= by && ty < by + o) continue;
     st.reserved[idx(tx, ty)] = RESERVED_DOCK;
     st.trees[idx(tx, ty)] = 0;
   }
   st.dock = { x, y, w, h, rot };
-  return addDock(st, bx, by, 2, 2, rot, n, rehoused, before);
+  return addDock(st, bx, by, o, o, rot, n, rehoused, before);
 }
 
 function growDock(st, spec) {

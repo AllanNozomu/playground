@@ -7,6 +7,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 ## Unreleased (becomes v7 at the next push)
 
 **New**
+- Signs that say what a shop sells: dumbbells on gyms (and a big one on the roof),
+  a T-shirt and trousers on clothes shops, lit bottles on bars and bottles on their
+  tables.
 - `models.html`: every building and shared part, with search, when and
   where each appears, and a 3D view that turns by itself; drag to orbit, scroll or
   pinch to zoom, and try other sizes, variants and terrains. It shows a building's
@@ -21,6 +24,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   and a trash can at every bus stop.
 
 **Changed**
+- Bars and clothes shops no longer come in the big 2x2 size; those are 2x1 now.
 - Small houses counted as shops now look like shops: a shop window with a sign
   and a striped awning on the ground floor, goods or a bench outside.
 - Town statistics count fire stations, police stations, schools, universities,
@@ -31,6 +35,12 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   above the nearest roofs, so downtown towers no longer hide them.
 
 **Fixed**
+- Roofs turned the wrong way on factories, the botanic garden's glasshouses, the
+  mansion's portico and the well.
+- The catalogue and models page show the port's real stages: a 2x2 dockyard at
+  9,000 that grows to 7x3 at 70,000.
+- Models page: no more jumping while dragging the floors; on medium screens the 3D
+  view keeps its height.
 - L-shaped houses: the side wing's roof was turned the wrong way (too wide, too
   short); it now covers the wing and meets the main roof. Same fix for the
   airport's cargo hangars.

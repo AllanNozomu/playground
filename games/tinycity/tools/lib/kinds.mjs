@@ -22,7 +22,10 @@ const EXTRA = {
 };
 export function sizesOf(kind) {
   const seen = new Map();
-  for (const s of SPECIALS) if (s.kind === kind && s.w > 0 && s.h > 0) seen.set(`${s.w}x${s.h}`, [s.w, s.h]);
+  for (const s of SPECIALS) if (s.kind === kind && s.w > 0 && s.h > 0) {
+    const [w, h] = s.opens ? [s.opens, s.opens] : [s.w, s.h];      // opens: built smaller on its site first
+    seen.set(`${w}x${h}`, [w, h]);
+  }
   for (const wh of EXTRA[kind] || []) seen.set(wh.join('x'), wh);
   return seen.size ? [...seen.values()] : [[1, 1], [2, 1], [2, 2], [3, 3]];
 }

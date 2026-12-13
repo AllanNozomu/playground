@@ -10,6 +10,15 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   doesn't either. Older than v5. Shown as a WARN by `node tools/test.mjs heavy`
   and in `CATALOG.md` → "Never placed by 1M".
 
+- [ ] **Rail terminal not placed in Meadowbrook (plains)** since bars and clothes
+  shops lost their 2x2 size (the later layout shifted). Same family as the beach
+  landmarks above.
+
+- [ ] **Late ports never grow.** The 70k `dockGrow` entry is marked done even when
+  no dock exists yet (`growDock` returns true without `st.dock`), so a port that
+  opens after 70k (Woodwick: about 1M) stays a 2x2 dockyard. Fixing it changes
+  those cities from then on.
+
 - [ ] **Models reaching past their lot.** 0.05–0.2 tiles over the edge: fire
   station, lattice tower, power plant (3x3, 7x3, 7x7), lake park, forest park,
   water park, botanic garden (probably trees and fences). Shown as a WARN by the

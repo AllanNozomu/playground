@@ -72,8 +72,10 @@ export const SPECIALS = [
   { kind: 'mall',        at: 7000,   w: 3, h: 3, place: 'mid', ground: 'plaza', big: true }, // may span an unbuilt road line
   { kind: 'park',        at: 8000,   w: 2, h: 2, place: 'mid', ground: 'park', spread: 'rec', replaces: 'rec-none' },
   // The dockyard opens 2x2 on a reserved 4x3 riverside site and later fills it (3x4).
-  { kind: 'port',        at: 9000,   w: 7, h: 3, place: 'mid', water: true, dock: true, big: true, rotatable: true },
-  { kind: 'port',        at: 70000,  w: 4, h: 3, dockGrow: true },
+  // The port: a 7x3 site on the river, a 2x2 dockyard on it first (opens), the whole
+  // site at 70k (dockGrow takes the site's size).
+  { kind: 'port',        at: 9000,   w: 7, h: 3, opens: 2, place: 'mid', water: true, dock: true, big: true, rotatable: true },
+  { kind: 'port',        at: 70000,  w: 7, h: 3, dockGrow: true },
   { kind: 'firestation', at: 12000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'hospital',    at: 13000,  w: 2, h: 2, place: 'mid' },
   { kind: 'police',      at: 16000,  w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
@@ -160,9 +162,9 @@ export const SPECIALS = [
   // High-street shops spread over town (not landmarks), in 1x1, 2x1 and 2x2 sizes.
   ...[[800, 1], [3000, 1], [6000, 2], [12000, 1], [25000, 2], [40000, 1], [50000, 4], [80000, 2], [100000, 1], [200000, 4]]
     .map(([at, a]) => ({ kind: 'restaurant', at, ...SHOP_SIZE[a] })),
-  ...[[1200, 1], [5000, 1], [15000, 2], [20000, 1], [60000, 1], [70000, 2], [120000, 4], [150000, 1]]
+  ...[[1200, 1], [5000, 1], [15000, 2], [20000, 1], [60000, 1], [70000, 2], [120000, 2], [150000, 1]]
     .map(([at, a]) => ({ kind: 'bar', at, ...SHOP_SIZE[a] })),
-  ...[[2000, 1], [8000, 1], [10000, 2], [30000, 1], [45000, 2], [70000, 4], [90000, 1], [150000, 2], [250000, 4]]
+  ...[[2000, 1], [8000, 1], [10000, 2], [30000, 1], [45000, 2], [70000, 2], [90000, 1], [150000, 2], [250000, 2]]
     .map(([at, a]) => ({ kind: 'clothes', at, ...SHOP_SIZE[a] })),
   ...[[4000, 2], [10000, 1], [20000, 4], [30000, 2], [80000, 4], [120000, 2], [300000, 4]]
     .map(([at, a]) => ({ kind: 'cardealer', at, ...SHOP_SIZE[a] })),

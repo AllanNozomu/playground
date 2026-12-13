@@ -70,10 +70,11 @@ const terrain = (specs) => {
 const row = (kind) => {
   const specs = bySpec.get(kind) || [], real = specs.filter((s) => !s.retire);
   const first = real.length ? k(Math.min(...real.map((s) => s.at))) : '–';
-  const sizes = [...new Set(real.filter((s) => s.w).map((s) => `${s.w}x${s.h}`))];
-  const grows = real.filter((s) => s.replaces === kind || s.growsIn || s.grows);
-  let stages = grows.length > 1 ? real.map((s) => `${s.w}x${s.h} ${k(s.at)}`).join(' → ')
-    : real.length > 3 ? `${real.length} entries, ${k(real[0].at)}–${k(real[real.length - 1].at)}` : real.map((s) => `${s.w ? s.w + 'x' + s.h + ' ' : ''}${k(s.at)}`).join(', ');
+  const lot = (s) => (s.opens ? `${s.opens}x${s.opens}` : `${s.w}x${s.h}`);   // opens: built smaller on its site first
+  const sizes = [...new Set(real.filter((s) => s.w).map(lot))];
+  const grows = real.filter((s) => s.replaces === kind || s.growsIn || s.grows || s.dockGrow);
+  let stages = grows.length >= 1 && real.length > 1 && (grows.length > 1 || grows[0].dockGrow) ? real.map((s) => `${lot(s)} ${k(s.at)}`).join(' → ')
+    : real.length > 3 ? `${real.length} entries, ${k(real[0].at)}–${k(real[real.length - 1].at)}` : real.map((s) => `${s.w ? lot(s) + ' ' : ''}${k(s.at)}`).join(', ');
   const retire = specs.find((s) => s.retire);
   if (retire) stages += ` · retires ${k(retire.at)}`;
   const flags = [...new Set(real.flatMap((s) => FLAGS.filter((f) => s[f])))];

@@ -214,8 +214,8 @@ async function findStyles() {
   const { w, h, floors } = lotOf(it), key = `${it.k.kind}|${w}x${h}|${floors}|${opt.biome}`;
   let found = styleCache.get(key);
   if (!found) {
+    // The old thumbnails stay until the new ones are ready, so the page doesn't jump.
     $('stylesHead').textContent = 'Finding its styles…';
-    $('styleList').replaceChildren();
     const cancelled = () => run !== styleRun, lookOf = (v) => M.drawModel(new M.Builder(), specOf(it, v)).look;
     const byLook = new Map();
     if (lookOf(0)) {
@@ -263,7 +263,7 @@ async function findStyles() {
 function markStyle() {
   const k = styleGroups ? styleGroups.findIndex((g) => g.includes(opt.v)) : -1;
   for (const b of $('styleList').children) b.setAttribute('aria-current', String(+b.dataset.style === k));
-  $('vStyle').textContent = k >= 0 && styleGroups.length > 1 ? `${styleNames[k]} (style ${k + 1} of ${styleGroups.length})` : '';
+  $('vStyle').textContent = k >= 0 && styleGroups.length > 1 ? `${styleNames[k]} · ${k + 1}/${styleGroups.length}` : '';
 }
 
 function controlsFor(it) {
@@ -271,6 +271,7 @@ function controlsFor(it) {
   $('sizeBox').hidden = !isKind || it.k.sizes.length < 2;
   $('variantBox').hidden = !isKind;
   $('floorsBox').hidden = !isKind || (it.k.kind !== 'house' && it.k.kind !== 'big');
+  $('styles').classList.toggle('steady', !$('floorsBox').hidden);   // its style count changes with the floors
   if (isKind) {
     $('size').replaceChildren(...it.k.sizes.map(([w, h], i) => new Option(`${w}x${h}`, String(i))));
     opt.size = it.k.sizes.length - 1;
@@ -365,7 +366,10 @@ $('size').addEventListener('change', () => { opt.size = +$('size').value; draw(f
 const variant = (d) => { opt.v = (opt.v + d + 64) % 64; $('vOut').value = opt.v; draw(true); markStyle(); };
 $('vPrev').addEventListener('click', () => variant(-1));
 $('vNext').addEventListener('click', () => variant(1));
-$('floors').addEventListener('input', () => { opt.floors = +$('floors').value; $('fOut').value = opt.floors; draw(false); findStyles(); });
+// While dragging, the camera stays put (the height changes every step); it frames
+// the building again on release.
+$('floors').addEventListener('input', () => { opt.floors = +$('floors').value; $('fOut').value = opt.floors; draw(true); findStyles(); });
+$('floors').addEventListener('change', () => resetView());
 $('biome').addEventListener('change', () => { opt.biome = $('biome').value; draw(true); findStyles(); });
 $('spin').addEventListener('click', () => {
   controls.autoRotate = !controls.autoRotate;

@@ -407,7 +407,7 @@ function well(B) {
   B.cyl(0.14, 0.14, 0.02, 0, 0.12, 0, '#3f77a8', 12);
   B.box('plain', 0.03, 0.34, 0.03, -0.17, 0, 0, '#6b4a33');
   B.box('plain', 0.03, 0.34, 0.03, 0.17, 0, 0, '#6b4a33');
-  B.gable(0.44, 0.14, 0.3, 0, 0.34, 0, '#a8452f', Math.PI / 2);
+  B.gable(0.44, 0.14, 0.3, 0, 0.34, 0, '#a8452f');
 }
 
 
@@ -646,7 +646,7 @@ function park(B, b) {
 function factory(B, b) {
   const v = b.v;
   B.box('plain', 0.82, 0.42, 0.56, 0, 0, 0.1, '#a9aaa6');
-  for (let i = 0; i < 3; i++) B.gable(0.27, 0.16, 0.56, -0.27 + i * 0.27, 0.42, 0.1, '#7f8a92', Math.PI / 2);
+  for (let i = 0; i < 3; i++) B.gable(0.56, 0.16, 0.27, -0.27 + i * 0.27, 0.42, 0.1, '#7f8a92', Math.PI / 2);
   B.box('plain', 0.6, 0.06, 0.02, 0, 0.3, 0.38, '#5c88a8');
   const cx = 0.28, cz = -0.32;
   B.cyl(0.06, 0.08, 0.5, cx, 0, cz, '#d8d2c8', 10);
@@ -3480,6 +3480,59 @@ function spahotel(B, b) {
 // High-street shops, front (+z) on the street, in 1x1, 2x1 and 2x2 sizes: clothes
 // shops, car dealers, restaurants and bars. Each has a shopfront with a sign and,
 // depending on the trade, a terrace, a beer garden or a forecourt of cars.
+// Shop sign symbols, flat on a sign and facing +z (y is their centre): what the
+// shop sells at a glance. dumbbell3D stands on a gym's roof, along x.
+const ICON_D = 0.006;
+function dumbbellIcon(B, x, y, z, len, col) {
+  const pw = len * 0.16, h1 = len * 0.7, h2 = len * 0.5;
+  B.box('plain', len - 2 * pw, len * 0.14, ICON_D, x, y - len * 0.07, z, col);
+  for (const s of [-1, 1]) {
+    B.box('plain', pw, h1, ICON_D, x + s * (len / 2 - pw / 2), y - h1 / 2, z, col);
+    B.box('plain', pw * 0.8, h2, ICON_D, x + s * (len / 2 + pw * 0.4), y - h2 / 2, z, col);
+  }
+}
+function dumbbell3D(B, x, y, z, len, bar, plate) {
+  B.beam(x - len / 2, y, z, x + len / 2, y, z, len * 0.035, bar, 8);
+  for (const s of [-1, 1]) for (const [o, r, t] of [[0.3, 0.17, 0.1], [0.42, 0.13, 0.07]]) {
+    const cx = x + s * len * o;
+    B.beam(cx - len * t / 2, y, z, cx + len * t / 2, y, z, len * r, plate, 14);
+  }
+}
+function shirtIcon(B, x, y, z, h, col) {
+  B.box('plain', h * 0.5, h * 0.62, ICON_D, x, y - h / 2, z, col);                         // body
+  B.box('plain', h * 0.9, h * 0.22, ICON_D, x, y + h * 0.12, z, col);                      // shoulders
+  for (const s of [-1, 1]) B.box('plain', h * 0.2, h * 0.22, ICON_D, x + s * h * 0.35, y - h * 0.1, z, col); // sleeves
+}
+function pantsIcon(B, x, y, z, h, col) {
+  B.box('plain', h * 0.62, h * 0.14, ICON_D, x, y + h * 0.36, z, col);                     // waist
+  for (const s of [-1, 1]) B.box('plain', h * 0.24, h * 0.86, ICON_D, x + s * h * 0.19, y - h * 0.5, z, col); // legs
+}
+function bottleIcon(B, x, y, z, h, col, cap) {
+  B.box('plain', h * 0.34, h * 0.6, ICON_D, x, y - h * 0.5, z, col);                      // body
+  B.box('plain', h * 0.22, h * 0.1, ICON_D, x, y + h * 0.1, z, col);                       // shoulder
+  B.box('plain', h * 0.12, h * 0.22, ICON_D, x, y + h * 0.2, z, col);                      // neck
+  B.box('plain', h * 0.16, h * 0.08, ICON_D, x, y + h * 0.42, z, cap);                     // cap
+}
+// A dark board on a wall with a lit bottle on it (bars).
+function bottleBoard(B, x, y, z, col) {
+  B.box('plain', 0.12, 0.2, 0.012, x, y, z + 0.006, '#1b1b1b');
+  bottleIcon(B, x, y + 0.1, z + 0.0155, 0.15, col, '#f2f2ee');
+}
+// A board in the shop's colour with a T-shirt and trousers on it (clothes shops).
+function clothesBoard(B, x, y, z, col) {
+  B.box('plain', 0.24, 0.15, 0.012, x, y, z + 0.006, col);
+  shirtIcon(B, x - 0.055, y + 0.075, z + 0.0155, 0.11, '#f2f2ee');
+  pantsIcon(B, x + 0.06, y + 0.075, z + 0.0155, 0.11, '#f2f2ee');
+}
+// Bottles standing on a table top at height y.
+function tableBottles(B, x, y, z, n, v) {
+  for (let k = 0; k < n; k++) {
+    const bx = x - (n - 1) * 0.015 + k * 0.03, c = pick(['#3a7a3a', '#7a4a1e', '#2f5fa8'], v, k);
+    B.cyl(0.008, 0.008, 0.028, bx, y, z, c, 6);
+    B.cyl(0.003, 0.005, 0.014, bx, y + 0.028, z, c, 6);
+  }
+}
+
 function shopFront(B, x, z, w, d, h, wall, sign, opt = {}) {
   B.box('wall', w, h, d, x, 0, z, wall, { cell: 0.2, floorH: Math.min(h, FLOOR_H) });
   B.box('plain', w + 0.03, 0.03, d + 0.03, x, h, z, '#8a8f94');
@@ -3579,6 +3632,9 @@ function gym(B, b) {
     B.box('plain', 0.84, 0.03, 0.66, 0, 0.01 + FLOOR_H * 2.4, -0.12, '#5d646b');
     B.box('plain', 0.6, 0.08, 0.02, 0, FLOOR_H * 1.6, 0.2, brand);                      // sign
     B.box('plain', 0.3, 0.025, 0.006, 0, FLOOR_H * 1.62, 0.212, '#f2f2ee');
+    for (const x of [-0.22, 0.22]) dumbbellIcon(B, x, FLOOR_H * 1.6 + 0.04, 0.2135, 0.07, '#f2f2ee');
+    for (const x of [-0.12, 0.12]) B.box('plain', 0.02, 0.1, 0.02, x, 0.01 + FLOOR_H * 2.4 + 0.03, -0.12, '#5d646b'); // roof stand
+    dumbbell3D(B, 0, 0.01 + FLOOR_H * 2.4 + 0.03 + 0.12, -0.12, 0.34, '#c8cdd2', brand);
     for (const x of [-0.3, 0.3]) { B.cyl(0.03, 0.03, 0.06, x, 0, 0.36, '#8a6a48', 8); B.sphere(0.05, x, 0.09, 0.36, '#4f8f3e'); }
     return;
   }
@@ -3594,6 +3650,9 @@ function gym(B, b) {
   B.box('plain', 1.36, 0.03, 0.68, -0.3, 0.01 + FLOOR_H * 2.8, -0.16, '#5d646b');
   B.box('plain', 0.9, 0.12, 0.02, -0.3, FLOOR_H * 1.9, 0.17, brand);                    // big sign
   B.box('plain', 0.5, 0.04, 0.006, -0.3, FLOOR_H * 1.94, 0.182, '#f2f2ee');
+  for (const x of [-0.66, 0.06]) dumbbellIcon(B, x, FLOOR_H * 1.9 + 0.06, 0.183, 0.1, '#f2f2ee');
+  for (const x of [-0.55, -0.05]) B.box('plain', 0.025, 0.14, 0.025, x, 0.01 + FLOOR_H * 2.8 + 0.03, -0.16, '#5d646b'); // roof stand
+  dumbbell3D(B, -0.3, 0.01 + FLOOR_H * 2.8 + 0.03 + 0.17, -0.16, 0.6, '#c8cdd2', brand);
   B.box('plain', 0.6, 0.012, 0.86, 0.68, 0, 0, '#5f9a3f');                             // outdoor workout corner
   for (const [x, z] of [[0.55, -0.25], [0.8, -0.25]]) {                                // pull-up bars
     for (const s of [-1, 1]) B.box('plain', 0.012, 0.22, 0.012, x + s * 0.08, 0, z, '#5d646b');
@@ -3695,35 +3754,26 @@ function bar(B, b) {
     B.box('plain', 1, 0.01, 1, 0, 0, 0, '#9a948a');
     shopFront(B, 0, -0.12, 0.7, 0.62, FLOOR_H * 2, wall, '#1b1b1b', { glass: false, letters: neon });
     neonSign(0.18, FLOOR_H * 1.3, 0.2, 0.22);
+    bottleBoard(B, -0.2, FLOOR_H * 1.05, 0.19, neon);
     for (let k = 0; k < 3; k++) person(B, -0.25 + k * 0.17, 0.33, v + k * 7, 0.01);           // out front with a drink
     B.box('plain', 0.12, 0.08, 0.12, 0.35, 0, 0.32, '#5a3a2a');                                 // barrel table
+    tableBottles(B, 0.35, 0.08, 0.32, 2, v);
     return;
   }
   if (area === 2) {
     B.box('plain', 2, 0.01, 1, 0, 0, 0, '#9a948a');
     shopFront(B, -0.45, -0.15, 0.95, 0.6, FLOOR_H * 2, wall, '#1b1b1b', { glass: false, letters: neon });
     neonSign(-0.45, FLOOR_H * 1.3, 0.16, 0.4);
+    for (const x of [-0.8, -0.1]) bottleBoard(B, x, FLOOR_H * 1.05, 0.15, neon);
     B.box('plain', 0.9, 0.012, 0.85, 0.5, 0, 0, '#7fae4f');                                     // beer garden
     for (let k = 0; k < 4; k++) {
       const x = 0.25 + (k % 2) * 0.45, z = -0.2 + Math.floor(k / 2) * 0.4;
       B.box('plain', 0.3, 0.012, 0.08, x, 0.045, z, '#8a6a48');
+      tableBottles(B, x, 0.057, z, 1 + (k % 3), v + k);
       for (const s of [-1, 1]) { B.box('plain', 0.3, 0.012, 0.03, x, 0.025, z + s * 0.07, '#8a6a48'); seated(B, x - 0.08 + (s > 0 ? 0.14 : 0), z + s * 0.07, v + k * 3 + s, 0.035); }
     }
     for (let k = 0; k < 10; k++) B.box('plain', 0.08, 0.003, 0.003, 0.1 + k * 0.08, 0.25, -0.42 + (k % 2) * 0.02, '#fff1b8'); // string lights
     return;
-  }
-  // 2x2: a big pub with a rooftop bar and a beer garden.
-  B.box('plain', 2, 0.01, 2, 0, 0, 0, '#9a948a');
-  shopFront(B, 0, -0.45, 1.5, 0.9, FLOOR_H * 2, wall, '#1b1b1b', { glass: false, letters: neon });
-  neonSign(0, FLOOR_H * 1.3, 0.01, 0.6);
-  B.box('plain', 1.4, 0.012, 0.8, 0, FLOOR_H * 2 + 0.03, -0.45, '#c9a77a');                   // roof terrace
-  for (let k = 0; k < 4; k++) cafeTable(B, -0.5 + k * 0.33, -0.45, v + k, 2, neon);
-  for (const s of [-1, 1]) B.box('glass', 1.5, 0.08, 0.008, 0, FLOOR_H * 2 + 0.04, -0.45 + s * 0.44, '#cfe6f2');
-  B.box('plain', 1.9, 0.012, 0.9, 0, 0, 0.5, '#7fae4f');                                       // beer garden
-  for (let k = 0; k < 6; k++) {
-    const x = -0.65 + (k % 3) * 0.65, z = 0.3 + Math.floor(k / 3) * 0.4;
-    B.box('plain', 0.3, 0.012, 0.08, x, 0.045, z, '#8a6a48');
-    for (const s of [-1, 1]) { B.box('plain', 0.3, 0.012, 0.03, x, 0.025, z + s * 0.07, '#8a6a48'); seated(B, x + s * 0.06, z + s * 0.07, v + k + s, 0.035); }
   }
 }
 
@@ -3738,6 +3788,9 @@ function clothes(B, b) {
     window(0, 0.13, 0.5);
     B.beam(0.36, FLOOR_H * 1.2, 0.21, 0.36, FLOOR_H * 1.2, 0.3, 0.006, '#5d646b');               // hanging sign
     B.box('plain', 0.012, 0.08, 0.08, 0.36, FLOOR_H * 1.05, 0.28, brand);
+    placed(B, 0.369, 0.28, Math.PI / 2, () => shirtIcon(B, 0, FLOOR_H * 1.05 + 0.04, 0, 0.055, '#f2f2ee'));   // on both faces
+    placed(B, 0.351, 0.28, -Math.PI / 2, () => shirtIcon(B, 0, FLOOR_H * 1.05 + 0.04, 0, 0.055, '#f2f2ee'));
+    clothesBoard(B, -0.18, FLOOR_H * 1.07, 0.2, brand);
     for (let k = 0; k < 2; k++) person(B, -0.2 + k * 0.4, 0.38, v + k * 31, 0.01);            // shoppers
     return;
   }
@@ -3745,20 +3798,11 @@ function clothes(B, b) {
     B.box('plain', 2, 0.01, 1, 0, 0, 0, '#cfcbc3');
     shopFront(B, 0, -0.1, 1.8, 0.62, FLOOR_H * 2.2, wall, brand);
     window(-0.45, 0.13, 0.7); window(0.45, 0.13, 0.7);
+    for (const x of [-0.55, 0.55]) clothesBoard(B, x, FLOOR_H * 1.07, 0.21, brand);
     for (let k = 0; k < 5; k++) person(B, -0.8 + k * 0.4, 0.38, v + k * 17, 0.01);
     for (const x of [-0.95, 0.95]) { B.cyl(0.04, 0.04, 0.07, x, 0, 0.34, '#8a8f94', 8); B.sphere(0.06, x, 0.1, 0.34, '#4f8f3e'); }
     return;
   }
-  // 2x2: a fashion house: two floors of glass behind a stone frame, a big name on top.
-  B.box('plain', 2, 0.01, 2, 0, 0, 0, '#cfcbc3');
-  B.box('wall', 1.8, FLOOR_H * 3, 1.3, 0, 0, -0.25, wall, { cell: 0.25 });
-  B.box('glass', 1.5, FLOOR_H * 2.6, 0.012, 0, 0.02, 0.405, '#bfe0ef', { cell: 0.25, floorH: FLOOR_H * 1.3 });
-  B.box('plain', 1.84, 0.04, 1.34, 0, FLOOR_H * 3, -0.25, '#8a8f94');
-  B.box('plain', 1.0, 0.14, 0.03, 0, FLOOR_H * 3 + 0.04, 0.38, brand);
-  B.box('plain', 0.7, 0.06, 0.035, 0, FLOOR_H * 3 + 0.08, 0.38, '#f2f2ee');
-  window(0, 0.36, 1.3);
-  B.box('plain', 0.6, 0.02, 0.3, 0, FLOOR_H * 1.4, 0.55, brand);                              // entrance canopy
-  for (let k = 0; k < 7; k++) person(B, -0.85 + k * 0.28, 0.7 + (k % 2) * 0.12, v + k * 19, 0.01);
 }
 
 function cardealer(B, b) {
@@ -4727,7 +4771,7 @@ function botanicgarden(B, b) {
   for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
     const x = s * 2.75, z = -3.0 + k * 0.42;
     B.box('glass', 0.9, 0.18, 0.3, x, 0, z, '#d9eef4', { cell: 0.15, floorH: 0.18 });
-    B.gable(0.92, 0.1, 0.32, x, 0.18, z, '#e8f4f8', Math.PI / 2);
+    B.gable(0.92, 0.1, 0.32, x, 0.18, z, '#e8f4f8');
   }
   // Formal flower beds either side of the avenue.
   for (const s of [-1, 1]) for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
@@ -4933,7 +4977,7 @@ function mansion(B, b) {
   }
   for (let k = 0; k < 4; k++) B.cyl(0.02, 0.02, 0.42, -0.18 + k * 0.12, 0, -0.14, '#f8f6f0', 8); // portico
   B.box('plain', 0.46, 0.04, 0.16, 0, 0.42, -0.14, '#f8f6f0');
-  B.gable(0.48, 0.12, 0.18, 0, 0.46, -0.14, wall, Math.PI / 2);
+  B.gable(0.18, 0.12, 0.48, 0, 0.46, -0.14, wall, Math.PI / 2);
   for (const s of [-1, 1]) B.box('plain', 0.06, 0.08, 0.06, s * 0.4, 0.5, -0.62, '#8a6f62');   // chimneys
   // Circular drive and fountain.
   B.cyl(0.42, 0.42, 0.012, 0, 0, 0.35, '#d8cfbe', 24);

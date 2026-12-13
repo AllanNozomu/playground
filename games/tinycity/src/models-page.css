@@ -50,11 +50,12 @@ body {
   background: #263238; color: #fff; padding: 8px 14px; border-radius: 10px; font: 600 14px Nunito, sans-serif;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); pointer-events: none; transition: opacity 0.3s;
 }
-.v-style { color: var(--muted); font-weight: 600; }
+.v-style { color: var(--muted); font-weight: 600; display: inline-block; width: 17em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .styles { background: var(--card); padding: 10px 14px; border-radius: 18px; box-shadow: var(--shadow); }
-.styles-head { margin: 0 0 8px; font-size: 14px; } .styles-head b { font-weight: 800; } .styles-head span { color: var(--muted); }
+.styles-head { margin: 0 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .styles-head b { font-weight: 800; } .styles-head span { color: var(--muted); }
 .style-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .style-list:empty { display: none; }
+.styles.steady { min-height: 192px; }                                  /* houses: same height with 1 style or 7 */
 .style { flex: 0 0 auto; display: grid; gap: 2px; width: 112px; padding: 4px; border: 2px solid transparent; border-radius: 12px; background: #f4f8fb; color: var(--ink); font: 700 12px Nunito, sans-serif; text-align: left; cursor: pointer; }
 .style:hover { background: #e8f0f6; }
 .style[aria-current="true"] { border-color: var(--accent); background: #fff1ec; }
@@ -76,8 +77,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 
 @media (max-width: 1100px) {
   body { grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "top top" "list stage" "list info"; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .list { grid-template-columns: 1fr; }
-  .info { max-height: 34vh; }
+  /* The page scrolls here, so the 3D view keeps its height under the controls and
+     styles; the list stays in view beside it. */
+  html, body { height: auto; }
+  .stage { grid-template-rows: minmax(320px, 60vh) auto auto; }
+  .list { grid-template-columns: 1fr; position: sticky; top: 14px; max-height: calc(100vh - 28px); align-self: start; }
+  .info { max-height: none; }
 }
 @media (max-width: 700px) {
   html, body { height: auto; }

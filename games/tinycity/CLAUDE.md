@@ -123,6 +123,7 @@ A spec (`tiers.js` → `SPECIALS`) has `kind`, `at` and `w`×`h`, plus flags:
 | `bridge` | No lot: spans the best river crossing, owns no tiles (`placeBridge`, the suspension bridge). |
 | `only`, `not` | Biome filters, e.g. `only: ['beach']`. `SWAP` swaps a kind per biome (tennis → ice rink on snow). |
 | `water`, `sea`, `dock`, `rail`, `airport`, `terminal`, `offshore` | Special placers: `placeStation`, `placeAirport`, `placeTerminal`, `placeOffshore`, `openDock`. |
+| `opens`, `dockGrow` | The port: `opens` is the dockyard's first size (2 = 2x2) on its w×h site; the `dockGrow` entry grows it to the whole site (`growDock`). |
 
 **Scoring** (higher wins): minus the distance from the preferred ring, minus 1 per
 house it would knock down (0.5 with `replaces`, 0.15 with `clearsCore`), plus up to
