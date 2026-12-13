@@ -37,6 +37,17 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   greyed, below the built ones; they move up when built. `main.js` →
   `renderLandmarks`.
 
+- [ ] **1x1 L house without the garage.** `models.js` → `bigHouse` (the 1x1
+  "L-shaped house with a garage", `models.html?kind=house&size=1x1&v=4`): drop the
+  garage, its roof and door; keep the driveway or turn the free corner into garden
+  (yard life, a flower bed). Rename its `look` to "L-shaped house".
+
+- [ ] **A second style for 2x1 houses.** `models.js` → `house2` (and
+  `house2Long` for the deep lots) draws one design today. Add another, picked from
+  part of the variants with `look(B, …)` on both (e.g. "Gabled house" and a
+  "Bungalow": one low storey under a hipped roof, a porch along the front, a
+  carport instead of the garage). Check on `models.html?kind=house2`, wide and deep.
+
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
