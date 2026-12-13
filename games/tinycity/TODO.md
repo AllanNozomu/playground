@@ -34,10 +34,23 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   trees on each side (x ±0.75, z 0.15 and 0.65), or drop them. Keep them off the
   hedges, the drive and the car.
 
-- [ ] **Models reaching past their lot.** 0.05–0.2 tiles over the edge: fire
-  station, lattice tower, power plant (3x3, 7x3, 7x7), lake park, forest park,
-  water park, botanic garden (probably trees and fences). Shown as a WARN by the
-  model checks.
+- [ ] **Models reaching past their lot.** The model check warns `<kind> <size>
+  reaches X × Z from the centre`: the farthest point drawn, in tiles, along x and z
+  from the lot's centre. The lot ends at half its size (a 2x1 at 1.00 × 0.50), and
+  more than 0.06 past that is reported, so the part shows on the street or the
+  next lot. What sticks out (12 variants, plains):
+  - Fire station 2x1: the apron (`firestation`, 1.9 wide at x -0.15) ends at
+    x -1.10, 0.10 past the side. Shorten it to 1.8 or centre it.
+  - Power plant 3x3: a cooling tower's base (radius 0.58) is 0.07 out.
+  - Power plant 7x3 and 7x7: the transformer yard (1.3 wide at x 3.0) and its
+    grey frames, 0.15–0.17 past the side. Move it in by 0.2.
+  - Lattice tower 2x2: a brown part at ground level at the front (z 1.07), 0.07 out.
+  - Lake park, forest park, botanic garden: dirt paths (`drawPath`) run 0.08–0.10
+    past the edge at their entrances; end them at the edge.
+  - Lake park, forest park, water park, botanic garden: tree crowns by the edge,
+    0.06–0.14 out. Keep tree centres at least one crown radius inside.
+  - Then the WARN should be gone. Also make it say what it means, e.g.
+    `fire station 2x1: 0.10 past the lot edge (x)`, instead of the raw extent.
 
 - [ ] **Small park: outdoor gym on the path, and more to see.** In some variants
   the outdoor gym stands on the park's crossing paths
