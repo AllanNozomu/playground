@@ -243,9 +243,12 @@ Developer tooling and code structure: nothing in the game changes.
 - [ ] **Progress status while the release script runs.** Today the heavy tests
   and the previews print nothing until they finish. Show one live status line
   that updates in place, e.g.
-  `[1/3 heavy tests] 12/32 jobs · 0:48 elapsed`:
-  - `tools/release.mjs`: which step of 3 (heavy tests, previews, catalog) and the
-    total time since the start.
+  `[2/5 heavy tests] 12/32 jobs · 0:48 elapsed`:
+  - `tools/release.mjs`: number its steps and print a line as each one starts,
+    e.g. `Step 2/5: running the heavy tests`. The steps are checks and the
+    question, heavy tests, previews, catalog, commit and tag, plus push with
+    `--push` (6 then). These lines replace today's `== heavy tests` headers and
+    print on a terminal or not. The live line adds the total time since the start.
   - `tools/test.mjs`: jobs done out of the total from the worker pool (20 growth
     cities plus the model batches), with the time so far.
   - `tools/previews.mjs`: pictures done out of the total.
