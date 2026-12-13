@@ -13,7 +13,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - People now stand around the square's fountain, and a few more visit small
   parks, cemeteries and the museum: open ground the model leaves to the lot
   counts as floor for them.
-- The small park's outdoor gym no longer stands on its paths.
+- The small park's outdoor gym no longer stands on its paths, and its trees grow
+  in two of its lawns instead of anywhere (on the paths or in the pond).
 - Planes and helicopters no longer shift a little on every step of the slider:
   they keep their place and change height only a few times as the city grows.
 - The ski resort's second peak stands on the ground instead of floating.

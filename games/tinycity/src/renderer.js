@@ -842,7 +842,8 @@ export class CityView {
         }
 
         const nt = st.trees[t];
-        for (let k = 0; k < nt; k++) {
+        const ownTrees = st.owner[t] >= 0 && st.buildings[st.owner[t]].kind === 'park';   // the park model plants its own
+        for (let k = 0; k < (ownTrees ? 0 : nt); k++) {
           const hx = hash01(x, y, 31 + k), hz = hash01(x, y, 57 + k), hs = hash01(x, y, 83 + k);
           const px = wx + (nt === 1 ? (hx - 0.5) * 0.4 : (hx - 0.5) * 0.75);
           const pz = wz + (nt === 1 ? (hz - 0.5) * 0.4 : (hz - 0.5) * 0.75);

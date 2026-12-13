@@ -636,10 +636,20 @@ function townhallPalace(B, b) {
 
 
 function park(B, b) {
-  const s = b.w;
+  const s = b.w, v = b.v;
   B.box('plain', s * 0.9, 0.012, 0.12, 0, 0, 0, '#e4d6b0');
   B.box('plain', 0.12, 0.012, s * 0.9, 0, 0, 0, '#e4d6b0');
   B.cyl(s * 0.16, s * 0.16, 0.02, s * 0.2, 0, -s * 0.2, '#4f9fd0', 14);
+  // Trees in two of the three lawns without the pond, clear of the paths; the third
+  // stays open for the outdoor gym and people (the renderer leaves park lots to the model).
+  let i = 0;
+  const open = mix(v + 4111) % 3;
+  [[-1, -1], [-1, 1], [1, 1]].forEach(([qx, qz], q) => { if (q !== open) for (const [a, c] of [[0.72, 0.72], [0.36, 0.76], [0.76, 0.36]]) {
+    if (mix(v + i++ * 7919) % 3 === 0) continue;
+    const x = qx * (a + (rnd01(v, i * 2) - 0.5) * 0.08) * s / 2, z = qz * (c + (rnd01(v, i * 2 + 1) - 0.5) * 0.08) * s / 2;
+    if (biome === 'beach' || biome === 'desert') palmTree(B, x, z, 0.4 + rnd01(v, i + 40) * 0.15);
+    else parkTree(B, x, z, rnd01(v, i + 20), 0.85 + rnd01(v, i + 30) * 0.3, biome === 'snow');
+  } });
 }
 
 function factoryShed(B, b) {                          // the industry "Factory" style

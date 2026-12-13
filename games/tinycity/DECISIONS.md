@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | The small park draws its own trees (two lawns, one left open); the renderer skips tile trees on park lots, but `st.trees` stays as it was. | Tile trees fell on the paths and pond, and the models page showed a bare park; keeping `st.trees` keeps growth (and old links) unchanged. | "park trees in the model" |
 | 2026-12-13 | Water landmarks (marina, seaport, port, lighthouse) that find no lot try again one tile off the block grid towards the water, taking the unbuilt road line on the shore edge. | The coast and wide rivers don't line up with blocks, so they were never placed; a fallback pass changes only the cities where they didn't fit. The user chose this over moving the coast. | "water landmarks off the grid" |
 | 2026-12-13 | The port's 70k growth step waits (backs off and retries) until the port has opened, instead of counting as done. | Ports that opened after 70k stayed 2x2 forever; waiting changes only those cities, from when the port opens. | "late ports grow" |
 | 2026-12-13 | The rail terminal may clear small spread buildings (shops, playgrounds, up to 2x2) wholly inside its site, only when none of its four sites is free otherwise. | It has only four sites and gave up on any shop there; as a fallback, cities where it already fits stay the same. | "rail terminal fallback" |
