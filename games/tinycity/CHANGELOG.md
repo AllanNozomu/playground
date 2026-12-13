@@ -12,7 +12,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   pinch to zoom, and try other sizes, variants and terrains. It shows a building's
   styles, its different designs (the water tower's concrete or steel tower, seven
   skyscraper shapes, the industry types), with a picture and a name each; variants
-  within a style only change colours and move or turn things.
+  within a style only change colours and move or turn things. Its bug button copies
+  the model, size, variant, style, terrain and view, with a link that reopens it.
 - Gas stations (1x1, and 2x1 with a car wash) from 1,500 inhabitants, kombini
   (convenience stores) from 3,500 and drugstores from 2,800, spread over town.
 - Kiosks, outdoor gyms and trash cans: on the beach, in parks (gyms too), at the

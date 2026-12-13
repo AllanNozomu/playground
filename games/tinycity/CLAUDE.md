@@ -53,6 +53,9 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
 (plains|desert|snow|beach), `pop`, `x`, `y` (tile), `zoom`, plus a view direction.
 Bug reports from the user come as such links. Open the same view to reproduce.
+Model bug reports come from `models.html`'s bug button: kind or part, size,
+variant, style, floors, terrain and a link (`size`, `v`, `floors`, `biome`, `cam` =
+camera position and target) that reopens the same view, held still.
 
 ## How growth works (`growth.js`)
 

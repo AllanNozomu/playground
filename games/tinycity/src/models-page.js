@@ -1,12 +1,15 @@
 // models.html: every model kind and reusable part, with search, the
 // catalogue's facts (previews/catalog.json, written by tools/catalog.mjs) and a 3D
 // view that turns on its own and can be orbited and zoomed.
-// Link to one: models.html?kind=zoo or ?part=kiosk.
+// Link to one: models.html?kind=zoo or ?part=kiosk. The bug button's link also keeps
+// size, v (variant), floors, biome and cam (camera position and target), to reopen
+// the exact view: models.html?kind=house&size=1x1&v=7&floors=30&cam=1.2,3,2.1,0,1.5,0
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as M from './models.js';
 import * as F from './figures.js';
+import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 const CATS = [['all', 'All'], ['landmark', 'Landmarks'], ['spread', 'Spread'], ['grown', 'Grown'], ['part', 'Parts']];
@@ -328,10 +331,24 @@ function renderInfo(it) {
   }
   info.replaceChildren(h, badge, help, dl);
 }
-function select(it, fromUrl) {
+// init (from a link): { size: '2x1', v, floors, biome, cam: [px, py, pz, tx, ty, tz] }.
+function select(it, fromUrl, init = {}) {
   current = it;
   controlsFor(it);
+  if (it.k) {
+    const i = it.k.sizes.findIndex(([w, h]) => `${w}x${h}` === init.size);
+    if (i >= 0) $('size').value = String(opt.size = i);
+    if (Number.isInteger(init.v) && init.v >= 0 && init.v < 64) $('vOut').value = opt.v = init.v;
+    if (init.floors > 0 && !$('floorsBox').hidden) $('floors').value = $('fOut').value = opt.floors = init.floors;
+  }
+  if (['plains', 'desert', 'snow', 'beach'].includes(init.biome)) $('biome').value = opt.biome = init.biome;
   draw(false);
+  if (init.cam?.length === 6 && init.cam.every(Number.isFinite)) {   // the reported view, held still
+    camera.position.set(...init.cam.slice(0, 3));
+    controls.target.set(...init.cam.slice(3));
+    controls.update();
+    if (controls.autoRotate) $('spin').click();
+  }
   findStyles();
   renderInfo(it);
   renderList();
@@ -357,9 +374,55 @@ $('spin').addEventListener('click', () => {
 });
 $('reset').addEventListener('click', () => resetView());
 
+// ---- bug button: copies what it takes to see the same model again, with a link
+// that opens it there (the same idea as the game's bug button).
+function pageLink() {
+  const it = current, [type, name] = it.id.split(':'), r = (x) => Math.round(x * 1000) / 1000;
+  const q = new URLSearchParams({ [type]: name });
+  if (it.k) {
+    const { w, h, floors } = lotOf(it);
+    q.set('size', `${w}x${h}`); q.set('v', String(opt.v));
+    if (!$('floorsBox').hidden) q.set('floors', String(floors));
+  }
+  if (opt.biome !== 'plains') q.set('biome', opt.biome);
+  q.set('cam', [...camera.position.toArray(), ...controls.target.toArray()].map(r).join(','));
+  return `${location.origin}${location.pathname}?${q}`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove();
+    return ok;
+  }
+}
+function toast(text) {
+  const note = Object.assign(document.createElement('div'), { className: 'copied', textContent: text });
+  document.body.append(note);
+  setTimeout(() => { note.style.opacity = '0'; setTimeout(() => note.remove(), 400); }, 1800);
+}
+$('bugBtn').addEventListener('click', async () => {
+  const it = current, p = camera.position, t = controls.target, f = (x) => x.toFixed(2);
+  const lines = ['TinyCity model bug report', `Version: ${VERSION}`];
+  if (it.k) {
+    const { w, h, floors } = lotOf(it), k = styleGroups ? styleGroups.findIndex((g) => g.includes(opt.v)) : -1;
+    lines.push(`Model: ${it.title} (${it.k.kind}), ${CAT_NAME[it.cat].toLowerCase()}`,
+      `Size: ${w}x${h}`, `Variant: ${opt.v}`,
+      `Style: ${k >= 0 && styleGroups.length > 1 ? `${styleNames[k]} (${k + 1} of ${styleGroups.length})` : styleGroups ? 'the only one' : 'not worked out yet'}`);
+    if (!$('floorsBox').hidden) lines.push(`Floors: ${floors}`);
+  } else lines.push(`Part: ${it.p.name} (${it.p.group}, src/${it.p.file})`);
+  lines.push(`Terrain: ${opt.biome}`, `View: camera at ${f(p.x)}, ${f(p.y)}, ${f(p.z)} looking at ${f(t.x)}, ${f(t.y)}, ${f(t.z)}`, `Link: ${pageLink()}`);
+  const text = lines.join('\n'), ok = await copyText(text);
+  toast(ok ? 'Bug details copied: paste them in your report' : 'Could not copy');
+  if (!ok) console.log(text);
+});
+
 // ---- start: the item in the URL, else the first landmark
 const q = new URLSearchParams(location.search);
 const want = q.get('kind') ? 'kind:' + q.get('kind') : q.get('part') ? 'part:' + q.get('part') : null;
 if (q.get('q')) $('q').value = q.get('q');
 fit();
-select(items.find((i) => i.id === want) || items[0], true);
+const num = (k) => (q.has(k) ? Number(q.get(k)) : undefined);
+select(items.find((i) => i.id === want) || items[0], true, {
+  size: q.get('size'), v: num('v'), floors: num('floors'), biome: q.get('biome'),
+  cam: q.get('cam')?.split(',').map(Number),
+});
