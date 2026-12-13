@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | Statistics marks have no limit: `setMarks` draws one InstancedMesh per shared model geometry plus one merged line geometry for all outlines and pins. | Measured at 1M marking 3,217 houses (headless Chrome): per-building meshes gave 11,777 draw calls, 38.5 ms a frame, 228 ms to mark; now 1,073 calls, 3 ms, 58 ms. | "mark every row" |
 | 2026-12-13 | Coal mine (plains, snow; 1k → retired 25k) and stone quarry (not beach; 2.5k → retired 40k), 2x2 at the edge, not landmarks. | The user wanted early industries the town outgrows, using the `retire` mechanism the lumber camp no longer needs. Changes cities from 1,000. | "coal mine and quarry" |
 | 2026-12-13 | Neighbourhood schools are a separate spread kind `localschool` (the school model, `NOT_LANDMARK`); other public buildings repeat as landmark entries, like fire stations. | The first school stays the landmark, as `parish` does for churches; spread keeps schools apart across neighbourhoods. Changes cities from 5,000. | "more public buildings" |
 | 2026-12-13 | The lumber camp and sawmill are no longer retired; `retire`/`retireKind` stay for the coal mine and stone quarry. | The user wants them kept and counted (statistics row). Changes cities from 6,000. | "keep sawmill" |

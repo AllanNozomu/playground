@@ -295,7 +295,7 @@ export class CityView {
   setMarks(list) {
     if (this.statMarks) {
       this.scene.remove(this.statMarks);
-      this.statMarks.traverse((o) => { if (o.isLineSegments) o.geometry.dispose(); });
+      this.statMarks.traverse((o) => { if (o.isLineSegments) o.geometry.dispose(); else if (o.isInstancedMesh) o.dispose(); }); // model geometry is shared: kept
       this.statMarks = null;
     }
     this.needsRender = true;
@@ -305,29 +305,48 @@ export class CityView {
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
     });
     this.markLine ??= new THREE.LineBasicMaterial({ color: '#ff9f1c', depthTest: false, transparent: true });
-    const all = new THREE.Group();
+    // Any number of buildings in a few draw calls: the glow is one InstancedMesh per
+    // shared model geometry (getModel caches them), and every outline and pin is in
+    // one merged line geometry, in world coordinates.
+    const all = new THREE.Group(), byGeo = new Map(), lines = [], o = new THREE.Object3D();
+    const box = new THREE.Box3(), size = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3();
+    const push = (x, y, z) => { p.set(x, y, z).applyMatrix4(o.matrix); lines.push(p.x, p.y, p.z); };
     for (const b of list) {
-      const model = getModel(b), g = new THREE.Group(), box = new THREE.Box3();
+      const model = getModel(b);
+      this.placeMatrix(b, o);
+      o.updateMatrix();
+      box.makeEmpty();
       for (const k of ['plain', 'wall', 'glass']) {
-        if (!model[k]) continue;
-        model[k].computeBoundingBox();
-        box.union(model[k].boundingBox);
-        g.add(new THREE.Mesh(model[k], this.hlMat));
+        const geo = model[k];
+        if (!geo) continue;
+        if (!geo.boundingBox) geo.computeBoundingBox();
+        box.union(geo.boundingBox);
+        (byGeo.get(geo) || byGeo.set(geo, []).get(geo)).push(o.matrix.clone());
       }
-      const size = box.getSize(new THREE.Vector3()).addScalar(0.1), c = box.getCenter(new THREE.Vector3());
-      const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)), this.markLine);
-      outline.position.copy(c);
-      const top = box.max.y + 0.05, pin = new THREE.BufferGeometry().setFromPoints([   // a pin to find it from afar
-        new THREE.Vector3(c.x, top, c.z), new THREE.Vector3(c.x, top + 2.5, c.z),
-        new THREE.Vector3(c.x - 0.25, top + 2.5, c.z), new THREE.Vector3(c.x + 0.25, top + 2.5, c.z),
-        new THREE.Vector3(c.x, top + 2.25, c.z), new THREE.Vector3(c.x, top + 2.75, c.z),
-      ]);
-      const pinLine = new THREE.LineSegments(pin, this.markLine);
-      outline.renderOrder = pinLine.renderOrder = 10;
-      g.add(outline, pinLine);
-      this.placeMatrix(b, g);
-      all.add(g);
+      box.getSize(size).addScalar(0.1).multiplyScalar(0.5);
+      box.getCenter(c);
+      const X = [c.x - size.x, c.x + size.x], Y = [c.y - size.y, c.y + size.y], Z = [c.z - size.z, c.z + size.z];
+      for (const i of [0, 1]) for (const j of [0, 1]) {                   // the outline's 12 edges
+        push(X[0], Y[i], Z[j]); push(X[1], Y[i], Z[j]);
+        push(X[i], Y[0], Z[j]); push(X[i], Y[1], Z[j]);
+        push(X[i], Y[j], Z[0]); push(X[i], Y[j], Z[1]);
+      }
+      const top = box.max.y + 0.05;                                        // a pin to find it from afar
+      push(c.x, top, c.z); push(c.x, top + 2.5, c.z);
+      push(c.x - 0.25, top + 2.5, c.z); push(c.x + 0.25, top + 2.5, c.z);
+      push(c.x, top + 2.25, c.z); push(c.x, top + 2.75, c.z);
     }
+    for (const [geo, ms] of byGeo) {
+      const m = new THREE.InstancedMesh(geo, this.hlMat, ms.length);
+      ms.forEach((mat, i) => m.setMatrixAt(i, mat));
+      m.computeBoundingSphere();                                           // for culling: the instances' spread, not one model
+      all.add(m);
+    }
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    const outlines = new THREE.LineSegments(lg, this.markLine);
+    outlines.renderOrder = 10;
+    all.add(outlines);
     this.scene.add(all);
     this.statMarks = all;
   }

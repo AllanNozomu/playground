@@ -7,17 +7,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Improvements (P2)
 
-- [ ] **Statistics: mark every building of a row, not only rows under 50.**
-  Clicking a row in the statistics marks its buildings on the map, but only when
-  there are fewer than `MARK_MAX` = 50 (`main.js` → `markStat`, `renderStats`).
-  Remove that limit. Only building rows can be marked: not cars, people,
-  animals or other street life.
-  - Check the CPU and memory cost first. `renderer.js` → `setMarks` builds, per
-    building, up to 3 highlight meshes (on the cached model geometry) and its own
-    outline and pin geometry, one draw call each. Marking ~3,500 homes at 200k
-    would add more than 10,000 draw calls. With no limit: one merged geometry, or
-    instanced outlines and pins, for the whole list. Measure frame time and memory
-    in headless Chrome at 1M with the largest row marked, before and after.
 ## Improvements (P3)
 
 Developer tooling and code structure: nothing in the game changes.

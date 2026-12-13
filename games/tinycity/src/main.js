@@ -174,9 +174,9 @@ const STAT_GROUPS = [
     ['Horses', (st, n, c) => c.horses],
   ]],
 ];
-// A building row with fewer than MARK_MAX buildings can be clicked to mark them on
-// the map; clicking it again, another row, or closing the panel changes or clears it.
-const MARK_MAX = 50;
+// A building row can be clicked to mark its buildings on the map (any number: the
+// renderer draws them instanced); clicking it again, another row, or closing the
+// panel changes or clears it. Street life rows (cars, people, ...) can't be marked.
 let marked = null; // label of the marked statistics row, or null
 function statList(st, f) {
   let list = null;
@@ -187,7 +187,7 @@ function markStat(label) {
   marked = label;
   const f = label && STAT_GROUPS.flatMap(([, rows]) => rows).find(([l]) => l === label)?.[1];
   const list = f ? statList(city.st, f) : null;
-  if (!list?.length || list.length >= MARK_MAX) marked = null;
+  if (!list?.length) marked = null;
   view.setMarks(marked ? list : null);
 }
 function renderStats(st) {
@@ -203,7 +203,7 @@ function renderStats(st) {
       dt.textContent = label;
       dd.textContent = fmt(v);
       const list = statList(st, f);
-      if (list && list.length && list.length < MARK_MAX) {               // a few: clickable, to see where they are
+      if (list?.length) {                                               // buildings: clickable, to see where they are
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'stat-pick';

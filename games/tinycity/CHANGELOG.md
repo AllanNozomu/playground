@@ -19,6 +19,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   museum and theatre. (Cities change from 5,000 people.)
 
 **Changed**
+- Statistics: every building row can be clicked to mark its buildings on the
+  map, however many there are (it was only rows under 50). Marking all the
+  houses of a 1,000,000 city is quick and keeps the map smooth.
 - The lumber camp and the sawmill stay as the town grows, instead of giving
   way to houses at 6,000 and 20,000 people. The statistics count them.
   (Cities change from about 6,000 people.)
