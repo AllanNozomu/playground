@@ -650,6 +650,16 @@ function park(B, b) {
     if (biome === 'beach' || biome === 'desert') palmTree(B, x, z, 0.4 + rnd01(v, i + 40) * 0.15);
     else parkTree(B, x, z, rnd01(v, i + 20), 0.85 + rnd01(v, i + 30) * 0.3, biome === 'snow');
   } });
+  // Benches along the paths facing them (none by the pond or the open lawn, which
+  // keeps room for the gym), flower pots at the entrances, and on some days a food
+  // cart by the crossing.
+  const [ox, oz] = [[-1, -1], [-1, 1], [1, 1]][open];
+  for (const [x, z, r] of [[-0.5, -0.13, 0], [-0.5, 0.13, Math.PI], [0.5, 0.13, Math.PI], [-0.13, 0.5, -Math.PI / 2], [0.13, 0.5, Math.PI / 2], [-0.13, -0.5, -Math.PI / 2]])
+    if (!(Math.sign(x) === ox && Math.sign(z) === oz) && mix(v + x * 1000 + z * 77) % 4) bench(B, x * s / 2, z * s / 2, r);
+  const blooms = ['#e2574c', '#f2c43d', '#9b6fd1', '#f08aa8'];
+  for (const [x, z] of [[-0.86, 0.12], [-0.86, -0.12], [0.86, 0.12], [0.86, -0.12], [0.12, 0.86], [-0.12, 0.86], [0.12, -0.86], [-0.12, -0.86]])
+    flowerPot(B, x * s / 2, z * s / 2, pick(blooms, v, (x * 7 + z * 3 + 9) | 0));
+  if (mix(v + 977) % 2) foodCart(B, -0.2 * s / 2, 0.2 * s / 2, Math.PI / 4 + Math.PI, v);
 }
 
 function factoryShed(B, b) {                          // the industry "Factory" style
@@ -1753,7 +1763,7 @@ function figD(B) {
 const fig = (f) => (B, ...a) => f(figD(B), ...a);
 const person = fig(F.person), seated = fig(F.seated), car = fig(F.car), van = fig(F.van), bus = fig(F.bus), truck = fig(F.truck);
 const fireEngine = fig(F.fireEngine), raceCar = fig(F.raceCar), kart = fig(F.kart);
-const kiosk = fig(F.kiosk), outdoorGym = fig(F.outdoorGym);
+const kiosk = fig(F.kiosk), outdoorGym = fig(F.outdoorGym), foodCart = fig(F.foodCart);
 const dog = fig(F.dog), cat = fig(F.cat), elephant = fig(F.elephant), giraffe = fig(F.giraffe), zebra = fig(F.zebra), lion = fig(F.lion);
 const alligator = fig(F.alligator), monkey = fig(F.monkey), gorilla = fig(F.gorilla), rhino = fig(F.rhino), leopard = fig(F.leopard);
 const seaLion = fig(F.seaLion), penguin = fig(F.penguin), horse = fig(F.horse);

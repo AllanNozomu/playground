@@ -28,10 +28,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   Models: `station` branches by size (`station5`, `bigStation`). Changes cities
   from 3k on: note it in `DECISIONS.md`.
 
-- [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
-  street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
-  first if they're new (`tools/lib/parts.mjs`).
-
 - [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
   are kinds (`ship`, `cruise`) and already listed. Missing:
   - The water life drawn inline in `renderer.js` → `syncGround` ("Life on the

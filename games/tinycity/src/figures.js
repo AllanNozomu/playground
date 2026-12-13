@@ -343,6 +343,20 @@ export function kiosk(D, x, z, rot, n, y = 0) {
   });
 }
 
+// A street food or ice-cream cart: a box on two wheels with a handle and a striped
+// parasol. About 0.14 by 0.08, front (serving side) +z.
+export function foodCart(D, x, z, rot, n, y = 0) {
+  const c = pickN(['#e2574c', '#3a78c2', '#2e8b57', '#f08aa8'], n, 1);
+  D.at(x, z, rot, () => {
+    wheels(D, 0.04, [-0.03], 0.018, y);
+    D.box(0.13, 0.06, 0.07, 0, y + 0.025, 0, '#f4efe6');                           // cart
+    D.box(0.132, 0.012, 0.072, 0, y + 0.055, 0, c);                                 // band
+    D.box(0.012, 0.012, 0.05, 0.075, y + 0.06, 0, '#4a4f55');                        // handle
+    D.box(0.006, 0.12, 0.006, 0, y + 0.085, 0, '#8a8f94');                           // parasol pole
+    D.cyl(0, 0.08, 0.04, 0, y + 0.18, 0, c, 8);                                     // parasol
+  });
+}
+
 // A public outdoor gym on a rubber pad: a pull-up frame, parallel bars, a sit-up bench.
 // About 0.46 by 0.3.
 export function outdoorGym(D, x, z, rot, n, y = 0) {

@@ -9,6 +9,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **Added**
 - The landmarks panel shows the next three landmarks still to come, with the
   population each arrives at.
+- Small parks have benches along their paths, flower pots at the entrances and,
+  some days, a food cart.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big
