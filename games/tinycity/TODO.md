@@ -173,8 +173,6 @@ Developer tooling and code structure: nothing in the game changes.
     parts that stick out of the lot and for coplanar faces (z-fighting).
   - Optional context: houses and a street around the model, to judge scale and
     the street side.
-  - A sandbox mode for the game, e.g. `?place=zoo@40,40`, to drop a landmark onto
-    a real map without growing the city first.
 
 - [ ] **One registry entry per kind.** Today one kind is spread over about 7
   places:
