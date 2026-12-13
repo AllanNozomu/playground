@@ -21,6 +21,22 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     shore; changes every beach map.
   - Then turn the WARN into a FAIL in `tools/test.mjs` so a new case is caught.
 
+- [ ] **Planes jitter as the population changes.** The airliners, light planes and
+  helicopters "tweak" their position on every slider step. `renderer.js` → the
+  "Aircraft standing still in the sky" block: `spot(k, salt)` scales each plane's
+  place by `R = 8 + √pop · 0.1` and the height by `skyTop`, both of which change with
+  every population, so every craft moves a little each time. Fix: give each craft
+  a fixed place (e.g. `R` from the stage, or a fixed radius per `k`, clamped to the
+  map) and a height that only changes when a taller building appears nearby; check
+  by stepping the slider in a screenshot series.
+
+- [ ] **Landmarks panel: coming next.** Next to the built landmarks, show the
+  next few still to come, with the population at which each unlocks (from
+  `SPECIALS` in `tiers.js`, skipping the other terrains' ones and spread
+  buildings), e.g. "Hospital · at 13,000". Not the whole list: about the next 3,
+  greyed, below the built ones; they move up when built. `main.js` →
+  `renderLandmarks`.
+
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
