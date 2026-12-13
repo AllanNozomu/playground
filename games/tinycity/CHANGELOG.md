@@ -25,6 +25,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - Shoppers at the malls, on the forecourt and in the car park.
 - The hospital has an ambulance bay with two or three ambulances, and people
   outside.
+- The cathedral is about a third taller, with visitors on its square.
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
   and the convenience store.
 

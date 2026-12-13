@@ -3259,7 +3259,7 @@ function cathedral(B, b) {
   B.turn = Math.PI / 2;                                                          // model +z -> lot +x, model -x -> lot front (+z)
   const stone = pick(['#e6dcc8', '#d9ccb2', '#cfc4b4'], b.v), roof = pick(['#5a4a45', '#4f6470', '#6b6f73'], b.v, 3);
   const trim = '#b9ab92', gold = '#d8b74a', glassC = '#5d7fb3';
-  const cx = 0.15, H = 1.45;                                                     // body axis (x) and nave wall height
+  const cx = 0.15, H = 1.9, sp = 3.2, tsp = 2.6;                                                     // body axis (x) and nave wall height
   const n0 = -1.9, n1 = 2.3;                                                     // nave from the crossing end to the west front
   const tz = -0.6;                                                               // transept centre
   // Nave.
@@ -3283,9 +3283,9 @@ function cathedral(B, b) {
   // Crossing tower and spire.
   B.box('wall', 0.7, 0.6, 0.7, cx, H + 0.45, tz, stone, { cell: 0.15, floorH: 0.55 });
   for (const s of [-1, 1]) for (const d of [-1, 1]) B.pyramid(0.04, 0.24, cx + s * 0.32, H + 1.05, tz + d * 0.32, trim);
-  B.pyramid(0.48, 2.4, cx, H + 1.05, tz, roof, 8);
-  B.box('plain', 0.02, 0.24, 0.02, cx, H + 3.42, tz, gold);
-  B.box('plain', 0.1, 0.02, 0.02, cx, H + 3.57, tz, gold);
+  B.pyramid(0.48, sp, cx, H + 1.05, tz, roof, 8);
+  B.box('plain', 0.02, 0.24, 0.02, cx, H + 1.02 + sp, tz, gold);
+  B.box('plain', 0.1, 0.02, 0.02, cx, H + 1.17 + sp, tz, gold);
   // Apse and its chapels.
   const az = n0 - 0.3;
   B.drum('wall', 0.62, H, cx, 0, az, stone, { cell: 0.15, floorH: H / 3 });
@@ -3296,15 +3296,15 @@ function cathedral(B, b) {
     B.pyramid(0.15, 0.18, x, H * 0.5, z, roof, 8);
   }
   // West front: two towers, three portals, a rose window.
-  const fz = n1, th = 3.0;
+  const fz = n1, th = 4.0;
   for (const s of [-1, 1]) {
     const x = cx + s * 0.7;
     B.box('wall', 0.56, th, 0.56, x, 0, fz, stone, { cell: 0.14, floorH: th / 7 });
     for (const c of [-1, 1]) B.box('plain', 0.07, th, 0.07, x + c * 0.27, 0, fz + 0.26, trim);   // corner buttresses
     B.box('plain', 0.6, 0.06, 0.6, x, th, fz, trim);
     B.box('wall', 0.4, 0.45, 0.4, x, th + 0.06, fz, stone, { cell: 0.13, floorH: 0.45 });         // belfry
-    B.pyramid(0.31, 1.9, x, th + 0.51, fz, roof, 8);
-    B.box('plain', 0.016, 0.16, 0.016, x, th + 2.4, fz, gold);
+    B.pyramid(0.31, tsp, x, th + 0.51, fz, roof, 8);
+    B.box('plain', 0.016, 0.16, 0.016, x, th + 0.5 + tsp, fz, gold);
     for (const c of [-1, 1]) for (const d of [-1, 1]) B.pyramid(0.04, 0.2, x + c * 0.24, th + 0.06, fz + d * 0.24, trim);
     B.box('plain', 0.16, 0.32, 0.03, x, 0, fz + 0.29, '#5a3e2b');                                 // side portal
     B.gable(0.06, 0.12, 0.22, x, 0.32, fz + 0.3, trim, Math.PI / 2);
@@ -5629,7 +5629,7 @@ function perimeterFence(B, w, d, o) {
 const VISITORS = {
   park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
   market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
-  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8,
+  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16,
 };
 const VISIT_AREA = {
   airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways
