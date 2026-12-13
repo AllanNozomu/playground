@@ -139,7 +139,7 @@ Homes, farms and industry come from `growth.js` (`tryNewBuilding`, `buildHome`, 
 | <img src="previews/lhouse.jpg" width="160" alt="lhouse"> | lhouse | 3.3 / 13 / 61 | 6.7 |
 | <img src="previews/mansion.jpg" width="160" alt="mansion"> | mansion | 1.5 / 4 / 14 | 15.3 |
 
-## Reusable parts (47)
+## Reusable parts (46)
 
 Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 `models.js`, figures are called as `person(B, …)`; helpers as `bench(B, …)`.
@@ -167,9 +167,8 @@ Listed in `tools/lib/parts.mjs` with a sample call (the one drawn here). In
 
 | Preview | Part | File | Used by | Sample call |
 |---|---|---|---|---|
-| <img src="previews/parts/kiosk.jpg" width="160" alt="kiosk"> | kiosk | figures.js | 12: bigpark, centralpark, forestpark, lakepark, botanicgarden, plaza, amusementpark, waterpark… · street life | `F.kiosk(D, -0.12, 0, 0, 1); F.kiosk(D, 0.12, 0, 0, 2)` |
+| <img src="previews/parts/kiosk.jpg" width="160" alt="kiosk"> | kiosk | figures.js | 11: bigpark, centralpark, forestpark, lakepark, botanicgarden, amusementpark, waterpark, zoo… · street life | `F.kiosk(D, -0.12, 0, 0, 1); F.kiosk(D, 0.12, 0, 0, 2)` |
 | <img src="previews/parts/outdoorGym.jpg" width="160" alt="outdoorGym"> | outdoorGym | figures.js | 5: park, bigpark, centralpark, forestpark, lakepark · street life | `F.outdoorGym(D, 0, 0, 0, 1)` |
-| <img src="previews/parts/trashCan.jpg" width="160" alt="trashCan"> | trashCan | figures.js | 16: park, bigpark, centralpark, forestpark, lakepark, botanicgarden, playground, plaza… · street life | `for (let i = 0; i < 3; i++) F.trashCan(D, (i - 1) * 0.05, 0, i)` |
 | <img src="previews/parts/bench.jpg" width="160" alt="bench"> | bench | models.js | 4: house, drugstore, playground, botanicgarden | `M.bench(B, 0, 0, 0)` |
 | <img src="previews/parts/cafeTable.jpg" width="160" alt="cafeTable"> | cafeTable | models.js | 2: waterpark, restaurant | `M.cafeTable(B, 0, 0, 3, 2, true)` |
 | <img src="previews/parts/parasol.jpg" width="160" alt="parasol"> | parasol | models.js | 1: waterpark | `M.parasol(B, 0, 0, '#e2574c')` |
