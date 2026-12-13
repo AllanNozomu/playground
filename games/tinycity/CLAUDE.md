@@ -16,6 +16,12 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 - **Test in headless Chrome only**, never Firefox (it files bug reports).
 - **No secrets or tokens** in the code. Don't put the user's personal details in
   requests to outside services.
+- **Read narrowly.** The source files are big (`models.js` alone is ~100k tokens).
+  Find the range first (`node tools/where.mjs <name>`, or `grep -n`), then read only
+  those lines (`Read` with offset/limit). Never read a whole `src/*.js` or
+  `CATALOG.md`; don't re-read a file you just edited (`git diff` shows your changes);
+  after a compaction, look ranges up again. Pipe long command output through `tail`.
+  For screenshots, look at `tools/out/sheet.png` only.
 - **Build what was asked.** Offer extras in one line instead of adding them.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Ideas the user wants later go in `TODO.md`, one checkbox item each.
@@ -37,7 +43,7 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 |---|---|
 | `src/growth.js` | The simulation. `City.growTo(pop)` returns the state for that population. Pure, deterministic, also runs in Node. |
 | `src/tiers.js` | Numbers that drive growth: `TIERS`, `tierMaxFloors`, `coreRadius`, `reach`, `UPGRADE_CHANCE`, `capacity`, and `SPECIALS`, the list of every landmark and spread building with its population. |
-| `src/models.js` | Builds one 3D model per building (`getModel(b)`, cached by `modelKey`). About 5,000 lines: one function per kind, named after the kind. |
+| `src/models.js` | Builds one 3D model per building (`getModel(b)`, cached by `modelKey`). About 6,000 lines: one function per kind, named after the kind. |
 | `src/figures.js` | Shared small figures drawn both in models and on the ground: people, cars, buses, animals, tractors, trains (`TRAINS`, `trainFor`), boats and swimmers (y is the water surface). |
 | `src/renderer.js` | `CityView`: camera, zoom and pan, the ground (instanced and cached per chunk), buildings merged per 16×16 chunk, grow and shrink animations, boats, trains, giant ads. |
 | `src/main.js` | UI: slider, URL parameters, landmark list and dialog, statistics panel, map card (name, terrain, new map), share, bug report, mobile menu. |
@@ -46,7 +52,7 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
 | `index.html`, `src/style.css` | Page and styles. Mobile layout is the `max-width: 600px` block. |
 | `models.html`, `src/models-page.js`, `src/models-page.css` | Model viewer, not linked from the game: every kind and part with search, the catalogue's facts (`previews/catalog.json`) and an orbit/zoom 3D view. `?kind=zoo`, `?part=kiosk`. |
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
-| `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts; road and bridge types; farm fields by crop. Read it instead of `tiers.js` for "what's where". |
+| `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts; road and bridge types; farm fields by crop. For "what's where", grep it or run `node tools/where.mjs <kind>` instead of reading `tiers.js`. |
 | `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
 
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
@@ -154,20 +160,10 @@ landmarks (`gapTo(marks)`).
 
 ### When things appear (populations from `SPECIALS`; `tiers.js` is the source of truth)
 
-Sizes, stages, real counts and spacing per kind: `CATALOG.md`.
+Per kind (first population, stages, place, terrain, counts at 10k/100k/1M):
+`node tools/where.mjs <kind>`. The full list is `CATALOG.md` (grep it, don't read it whole).
 
 **Stages** (`TIERS`): Hamlet 0 · Village 100 · Town 500 · Small city 2,000 · City 10,000 · Metropolis 50,000.
-
-**Landmarks**: a stage list means the building is replaced by a bigger one at each step.
-
-| Pop | Landmarks |
-|---|---|
-| 25–650 | well 25 · windmill 60 · church 130 · cemetery 250 (→3x3 15k →7x3 120k) · market 500 (→2x2 25k →3x3 150k) · library 600 · town hall 650 (→2x2 12k →3x3 100k) · school 650 |
-| 750–5k | fire station 750 · central park 800 (7x7) · post office 900 · police 1.3k · bus station 1.5k (→3x3 6k →7x3 60k) · clinic 2.2k · train station 3k (more at 30k, 150k; the main one →1x5 30k →7x3 150k) · lighthouse 5k |
-| 7k–25k | mall 7k (→7x3 90k →7x7 300k) · port 9k (dock grows 70k) · circus 10k · marina 12k *(beach)* · hospital 13k · museum 15k · big park 20k · club 20k · oil rig 20k *(beach)* · airport 24k (120k, 350k) · cathedral 25k |
-| 28k–60k | stadium 28k · forest park 30k *(not desert)* · TV tower 32k · zoo 35k · theatre 40k · power plant 45k (→7x3 200k →7x7 500k) · spa hotel 45k · kart track 50k · ski resort 50k *(snow)* · Ferris wheel 55k · botanic garden 60k · fire headquarters 60k (2x2) |
-| 70k–150k | university 70k · racecourse 70k · athletics 70k · amusement park 80k · police headquarters 80k (2x2) · seaport 80k *(beach)* · needle tower 90k · lake park 90k · water park 120k *(not snow)* · oil refinery 120k *(desert)* · suspension bridge 120k · big stadium 150k |
-| 160k–400k | lattice tower 160k · ballpark 220k · rail terminal 250k · race circuit 250k · sky spire 400k · launch site 400k · observatory 400k |
 
 **Spread buildings** (shops, sports fields, playgrounds, water towers, pumpjacks,
 ships…): every entry, size and real count is in `CATALOG.md`. Neighbourhood
@@ -292,6 +288,7 @@ puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 |---|---|---|
 | `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
 | `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind against the last heavy run (proves a refactor changed nothing). |
+| `node tools/where.mjs <name…> [-d2]`, `--list <file>` | before reading code | A function, const or kind: its file:line range, the helpers it calls (with ranges), who uses it, and for a kind or part its catalogue facts. `--list`: every top-level declaration in a file. |
 | `node tools/why.mjs <seed> <biome> <kind> [pop]` | a landmark never placed | Counts why each candidate lot was turned down, at its first and last try. |
 | `node tools/release.mjs [--push]` | making a version | Everything in "One version per push" above. |
 | `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |

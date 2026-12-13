@@ -9,6 +9,7 @@
 // Serves games/tinycity itself on a free port; only the link's query (?seed=…) is used,
 // so links from any host work. Writes PNGs to tools/out/, and with more than one
 // picture also tools/out/sheet.png, a single contact sheet to look at.
+// Prints only the sheet's path then; the single pictures stay in tools/out/.
 import { readFileSync, mkdirSync } from 'node:fs';
 import { ROOT } from './lib/kinds.mjs';
 import { serve, browser as launch } from './lib/serve.mjs';
@@ -73,4 +74,5 @@ if (saved.length > 1) {                                // one contact sheet: one
 }
 await browser.close();
 server.close();
-console.log(saved.join('\n'));
+// One path to look at: the contact sheet when there are several pictures.
+console.log(saved.length > 1 ? `${saved.at(-1)} (${saved.length - 1} pictures)` : saved[0]);

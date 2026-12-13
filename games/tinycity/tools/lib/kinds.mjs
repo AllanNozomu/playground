@@ -60,18 +60,36 @@ export function touched(since = 'HEAD') {
   };
 }
 
+// Top-level declarations of a source file, in order: { name, line (where the
+// declaration starts), start (with the comment lines just above it), end (last
+// non-blank line before the next one), text (line .. up to the next declaration) }.
+// Shared by kindsFromDiff and tools/where.mjs.
+export function scanDecls(file) {
+  const lines = readFileSync(file, 'utf8').split('\n'), out = [];
+  lines.forEach((l, i) => {
+    const m = l.match(/^(?:export )?(?:async )?(?:function\*? |class |const |let )(\w+)/);
+    if (m) out.push({ name: m[1], line: i + 1 });
+  });
+  out.forEach((d, i) => {
+    const next = out[i + 1]?.line ?? lines.length + 1;
+    d.text = lines.slice(d.line - 1, next - 1).join('\n');
+    let s = d.line;
+    while (s > 1 && /^\s*\/\//.test(lines[s - 2]) && (!out[i - 1] || s - 1 > out[i - 1].line)) s--;
+    d.start = s;
+    let e = next - 1;
+    while (e > d.line && (/^\s*$/.test(lines[e - 1]) || /^\/\//.test(lines[e - 1]))) e--;
+    d.end = e;
+  });
+  return out;
+}
+
 // Map changed lines of models.js to the kinds that draw them: a kind's own function,
 // or any kind that calls (directly or not) a changed helper. Shared code reached
 // through getModel itself (Builder, FENCED, ...) means all kinds.
 const HOUSE_STYLES = new Set(['house', 'block', 'apartment', 'tower']);
 function kindsFromDiff(diff) {
-  const lines = readFileSync(MODELS, 'utf8').split('\n');
-  const decls = [];                                    // top-level declarations: [name, firstLine]
-  lines.forEach((l, i) => {
-    const m = l.match(/^(?:export )?(?:async )?(?:function\*? |class |const |let )(\w+)/);
-    if (m) decls.push([m[1], i + 1]);
-  });
-  const body = new Map(decls.map(([n, s], i) => [n, lines.slice(s - 1, (decls[i + 1]?.[1] || lines.length + 1) - 1).join('\n')]));
+  const scan = scanDecls(MODELS), decls = scan.map((d) => [d.name, d.line]);
+  const body = new Map(scan.map((d) => [d.name, d.text]));
   const owner = (ln) => { let o = null; for (const [n, s] of decls) { if (s > ln) break; o = n; } return o; };
   const changed = new Set();
   for (const m of diff.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
