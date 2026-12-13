@@ -79,14 +79,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `DECISIONS.md`; growth checks and the heavy run must pass; screenshots at a few
     populations. About 2–4 hours.
 
-- [ ] **Models page: step through variants style by style.** Variant − / + now
-  walks the raw numbers 0–63, which jump between styles (house v51 is "Gabled
-  house", v52 may be the L-shaped one). Instead walk all variants of one style,
-  then the next style, wrapping round, and label it "Gabled house · variant 3 of
-  44". Keep the raw number in bug reports and links (`v=51`) so they still open the
-  same model. Only `src/models-page.js` (it already has `styleGroups`); about half
-  an hour.
-
 - [ ] **New industry style: open container yard (2x2 and 3x3).** An open-sided
   warehouse (roof on posts) and a paved yard with stacked shipping containers in
   several colours, yard tractors and forklifts moving them. A new style of the

@@ -19,6 +19,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
   and the convenience store.
 
+**For developers**
+- `models.html`: variant − / + walk all variants of one style, then the next
+  style ("Gabled house · variant 3 of 44"); links keep the raw `v`.
+
 ## v8 — 2026-12-13
 
 `git log tinycity-v7..tinycity-v8 -- games/tinycity`

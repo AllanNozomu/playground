@@ -263,7 +263,8 @@ async function findStyles() {
 function markStyle() {
   const k = styleGroups ? styleGroups.findIndex((g) => g.includes(opt.v)) : -1;
   for (const b of $('styleList').children) b.setAttribute('aria-current', String(+b.dataset.style === k));
-  $('vStyle').textContent = k >= 0 && styleGroups.length > 1 ? `${styleNames[k]} · ${k + 1}/${styleGroups.length}` : '';
+  $('vStyle').textContent = k >= 0 && styleGroups.length > 1
+    ? `${styleNames[k]} · variant ${styleGroups[k].indexOf(opt.v) + 1} of ${styleGroups[k].length}` : '';
 }
 
 function controlsFor(it) {
@@ -363,7 +364,13 @@ function select(it, fromUrl, init = {}) {
 
 // ---- controls
 $('size').addEventListener('change', () => { opt.size = +$('size').value; draw(false); findStyles(); });
-const variant = (d) => { opt.v = (opt.v + d + 64) % 64; $('vOut').value = opt.v; draw(true); markStyle(); };
+// − / + walk every variant of one style, then the next style (wrapping round), once the
+// styles are known; the raw number (v=…) stays in links and bug reports.
+const variant = (d) => {
+  const order = styleGroups ? styleGroups.flat() : [], i = order.indexOf(opt.v);
+  opt.v = i >= 0 ? order[(i + d + order.length) % order.length] : (opt.v + d + 64) % 64;
+  $('vOut').value = opt.v; draw(true); markStyle();
+};
 $('vPrev').addEventListener('click', () => variant(-1));
 $('vNext').addEventListener('click', () => variant(1));
 // While dragging, the camera stays put (the height changes every step); it frames
