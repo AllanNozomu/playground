@@ -67,16 +67,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `DECISIONS.md`; growth checks and the heavy run must pass; screenshots at a few
     populations. About 2–4 hours.
 
-- [ ] **New industry style: open container yard (2x2 and 3x3).** An open-sided
-  warehouse (roof on posts) and a paved yard with stacked shipping containers in
-  several colours, yard tractors and forklifts moving them. A new style of the
-  grown `industry` kind at 2x2 (`industry2`) and 3x3 (`industry3`) with
-  `look(B, 'Container yard')`, taken from part of the existing variants (or a new
-  type number), so the 1x1 sizes stay as they are. New shared figures: `forklift`
-  (and a yard tractor if the farm `tractor` doesn't fit), in `figures.js` with a
-  sample call in `tools/lib/parts.mjs`. Check on `models.html?kind=industry` and in
-  the industrial zone of a city. About 2 hours.
-
 - [ ] **More churches, two styles.** Today one church (130 people, 2x1, centre):
   1 / 1 / 1 at 10k / 100k / 1M. Aim for **1 / 3 / 7**:
   - `tiers.js`: append church entries at the end (keep the first at 130), e.g.

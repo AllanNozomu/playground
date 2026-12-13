@@ -1763,7 +1763,7 @@ function figD(B) {
 const fig = (f) => (B, ...a) => f(figD(B), ...a);
 const person = fig(F.person), seated = fig(F.seated), car = fig(F.car), van = fig(F.van), bus = fig(F.bus), truck = fig(F.truck);
 const fireEngine = fig(F.fireEngine), raceCar = fig(F.raceCar), kart = fig(F.kart);
-const kiosk = fig(F.kiosk), outdoorGym = fig(F.outdoorGym), foodCart = fig(F.foodCart);
+const kiosk = fig(F.kiosk), outdoorGym = fig(F.outdoorGym), foodCart = fig(F.foodCart), forklift = fig(F.forklift);
 const dog = fig(F.dog), cat = fig(F.cat), elephant = fig(F.elephant), giraffe = fig(F.giraffe), zebra = fig(F.zebra), lion = fig(F.lion);
 const alligator = fig(F.alligator), monkey = fig(F.monkey), gorilla = fig(F.gorilla), rhino = fig(F.rhino), leopard = fig(F.leopard);
 const seaLion = fig(F.seaLion), penguin = fig(F.penguin), horse = fig(F.horse);
@@ -2107,8 +2107,45 @@ function solarRows(B, x0, z0, w, d, rows) {
   }
 }
 
+// Open container yard on w x w tiles (2 or 3): a paved yard with stacked shipping
+// containers, an open-sided shed (a roof on posts) at the back, forklifts and trucks;
+// the 3x3 also has a gantry crane over one block. Front (+z) on the street.
+function containerYard(B, w, v) {
+  const h = w / 2, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1', '#c4703a'];
+  B.box('plain', w - 0.04, 0.012, w - 0.04, 0, 0, 0, '#8d9198');
+  // The shed: a roof on posts along the back, a few stacks under it.
+  const sz = -h + 0.38;
+  for (let k = 0; k <= Math.round(w * 2.5); k++) for (const t of [-1, 1]) B.box('plain', 0.03, 0.42, 0.03, -h + 0.12 + k * (w - 0.24) / Math.round(w * 2.5), 0.012, sz + t * 0.24, '#8c939a');
+  B.box('plain', w - 0.12, 0.03, 0.58, 0, 0.43, sz, '#6d7780');
+  for (let k = 0; k < Math.round(w * 2); k++) if (mix(v + k * 31) % 3) B.box('plain', 0.3, 0.11, 0.12, -h + 0.35 + k * 0.42, 0.012, sz + ((k % 2) ? 0.08 : -0.08), cc[(k + v) % cc.length]);
+  // Stacks in the yard: rows of containers (0.3 long, 0.12 wide, 0.11 high), one to
+  // three high, in blocks with lanes between them; a lane is kept along the street.
+  const z0 = sz + 0.42, z1 = h - 0.42, cols = Math.floor((w - 0.3) / 0.36);
+  const blocks = [];
+  for (let z = z0; z + 0.26 <= z1; z += 0.42) {
+    blocks.push(z);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < cols; c++) {
+      const n = mix(v + Math.round(z * 100) * 7 + r * 131 + c * 17) % 4;            // 0 to 3 high
+      for (let k = 0; k < n; k++) B.box('plain', 0.3, 0.11, 0.12, -h + 0.32 + c * 0.36, 0.012 + k * 0.11, z + r * 0.13, cc[(c * 3 + r + k * 5 + v) % cc.length]);
+    }
+  }
+  // Forklifts in the lanes, trucks with a container on the street lane.
+  for (let k = 0; k < Math.max(1, blocks.length); k++) {
+    const z = (blocks[k] ?? z0) + 0.33, x = -h + 0.4 + rnd01(v, k + 5) * (w - 0.8);
+    forklift(B, x, z, (mix(v + k) % 2 ? 0.5 : -0.5) * Math.PI, '#e0b13c', mix(v + k * 3) % 2 ? '#a07a4a' : null, 0.012);
+  }
+  for (let k = 0; k < w - 1; k++) truck(B, -h + 0.45 + k * 0.9, h - 0.2, Math.PI / 2, cc[(k * 2 + v) % cc.length], 0.012);
+  if (w >= 3 && blocks.length) {                                                      // gantry crane over the first block
+    const z = blocks[0] + 0.065, x = 0.2;
+    for (const s of [-1, 1]) for (const t of [-1, 1]) B.box('plain', 0.04, 0.5, 0.04, x + s * 0.7, 0.012, z + t * 0.2, '#e0a030');
+    for (const s of [-1, 1]) B.box('plain', 1.46, 0.05, 0.05, x, 0.5, z + s * 0.2, '#e0a030');
+    B.box('plain', 0.12, 0.06, 0.45, x - 0.2, 0.46, z, '#3a3f45');                       // trolley
+  }
+}
+
 function industry2(B, b) {
   const v = b.v, t16 = (v >>> 3) % 16, type = t16 === 6 ? 6 : t16 % 6;          // 1 in 16 is a solar farm
+  if (t16 === 11 || t16 === 13) { look(B, 'Container yard'); return containerYard(B, 2, v); }   // 2 in 16
   if (type === 6) {                                                               // solar farm
     look(B, 'Solar farm');
     B.box('plain', 1.9, 0.01, 1.9, 0, 0, 0, '#a9b59a');
@@ -2174,6 +2211,7 @@ function industry2(B, b) {
 
 function industry3(B, b) {
   const v = b.v, type = (v >>> 3) % 4;
+  if (mix(v + 7717) % 5 === 0) { look(B, 'Container yard'); return containerYard(B, 3, v); }  // 1 in 5
   if (type === 0) {                                                               // refinery
     look(B, 'Refinery');
     for (const [x, z, h] of [[-1.0, -0.9, 2.6], [-0.6, -1.0, 2.1], [-0.2, -0.9, 2.9], [-1.0, -0.4, 1.7]]) {

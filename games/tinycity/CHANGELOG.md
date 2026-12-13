@@ -14,6 +14,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - A second style of family house on two tiles: the bungalow, one low storey
   under a hipped roof, with a porch and a carport.
 - Gas tankers at sea: half the tankers now carry gas in five round domes.
+- Container yards in the industrial zone (2x2 and 3x3): stacked containers, an
+  open shed, forklifts and trucks, and a gantry crane on the big ones.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big

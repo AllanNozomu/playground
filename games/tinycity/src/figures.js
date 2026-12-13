@@ -141,6 +141,23 @@ export function truck(D, x, z, rot, color, y = 0) {
   });
 }
 
+// A forklift, forks to the front (+z): body, counterweight, mast, overhead guard and
+// a driver. About 0.08 wide and 0.14 long. load: a colour to carry a pallet box.
+export function forklift(D, x, z, rot, color, load, y = 0) {
+  D.at(x, z, rot, () => {
+    wheels(D, 0.036, [0.03, -0.035], 0.014, y, 0.012);
+    D.box(0.07, 0.035, 0.09, 0, y + 0.012, 0, color);                                // body
+    D.box(0.07, 0.03, 0.025, 0, y + 0.03, -0.045, '#3a3f45');                        // counterweight
+    for (const s of [-1, 1]) D.box(0.006, 0.11, 0.008, s * 0.022, y + 0.012, 0.05, '#3a3f45'); // mast
+    for (const s of [-1, 1]) D.box(0.008, 0.004, 0.06, s * 0.018, y + 0.006, 0.08, '#3a3f45'); // forks
+    for (const s of [-1, 1]) for (const t of [-1, 1]) D.box(0.004, 0.06, 0.004, s * 0.03, y + 0.047, t * 0.03, '#2b2b2b'); // guard posts
+    D.box(0.066, 0.004, 0.066, 0, y + 0.107, 0, '#2b2b2b');                          // guard roof
+    D.box(0.022, 0.025, 0.02, 0, y + 0.047, -0.01, '#3a6fb0');                         // driver
+    D.box(0.016, 0.016, 0.016, 0, y + 0.072, -0.01, '#e0b48a');
+    if (load) D.box(0.05, 0.04, 0.05, 0, y + 0.012, 0.085, load);                      // a crate on the forks
+  });
+}
+
 export function fireEngine(D, x, z, rot, ladder, y = 0.012) {
   const F = SIZE.fireEngine, b = y + F.wheel * 0.6;
   D.at(x, z, rot, () => {
