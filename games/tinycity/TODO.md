@@ -96,6 +96,15 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   - Not to confuse with what exists: the "Hotel" style of the grown `big` 2x2
     buildings and the spa hotel landmark (7x3). About 2–3 hours.
 
+- [ ] **1x1 L house: the garage and the tree go into the walls.** `models.js` →
+  `bigHouse` (the "L-shaped house with a garage" style of `house`,
+  `models.html?kind=house&size=1x1&v=4&floors=1`). The main block ends at
+  z = -0.04, but the garage (z -0.08 to 0.20) and its roof slab (-0.10 to 0.22)
+  start inside it. The tree (radius 0.1 at z 0.36) reaches back to z 0.26, into the
+  front of the wing (to z 0.28) and under its eaves. Start the garage at
+  z ≥ -0.04 and move the tree forward or make it smaller, keeping it inside the lot
+  and clear of the fence at z 0.47.
+
 ## Changes (P1)
 
 - [ ] **L-shaped houses own their whole 2x2.** Today an L house takes 3 tiles and
