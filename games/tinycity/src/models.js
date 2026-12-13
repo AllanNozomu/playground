@@ -2492,7 +2492,9 @@ function bigpark(B, b) {
   for (const s of [-1, 1]) for (const t of [-1, 1]) {
     B.box('plain', 0.18, 0.05, 0.05, s * 0.62, 0.02, t * 0.16, '#7a5a40');
     B.box('plain', 0.05, 0.05, 0.18, t * 0.16, 0.02, s * 0.62, '#7a5a40');
-    const lx = s * 0.88 * Math.SQRT1_2, lz = t * 0.88 * Math.SQRT1_2;
+  }
+  for (let k = 0; k < 4; k++) {                                                 // between the paths and the pond, gazebo and beds
+    const a = Math.PI / 8 + k * Math.PI / 2, lx = Math.cos(a) * 0.88, lz = Math.sin(a) * 0.88;
     B.cyl(0.01, 0.013, 0.28, lx, 0.014, lz, '#3d4248', 6);
     B.sphere(0.03, lx, 0.3, lz, '#fff1b8');
   }
