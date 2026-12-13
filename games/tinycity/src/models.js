@@ -700,7 +700,7 @@ function park(B, b) {
   [[-1, -1], [-1, 1], [1, 1]].forEach(([qx, qz], q) => { if (q !== open) for (const [a, c] of [[0.72, 0.72], [0.36, 0.76], [0.76, 0.36]]) {
     if (mix(v + i++ * 7919) % 3 === 0) continue;
     const x = qx * (a + (rnd01(v, i * 2) - 0.5) * 0.08) * s / 2, z = qz * (c + (rnd01(v, i * 2 + 1) - 0.5) * 0.08) * s / 2;
-    if (biome === 'beach' || biome === 'desert') palmTree(B, x, z, 0.4 + rnd01(v, i + 40) * 0.15);
+    if (biome === 'beach' || biome === 'desert') palmTree(B, x * 0.82, z * 0.82, 0.4 + rnd01(v, i + 40) * 0.15); // fronds reach 0.29: keep them in the lot
     else parkTree(B, x, z, rnd01(v, i + 20), 0.85 + rnd01(v, i + 30) * 0.3, biome === 'snow');
   } });
   // Benches along the paths facing them (none by the pond or the open lawn, which
