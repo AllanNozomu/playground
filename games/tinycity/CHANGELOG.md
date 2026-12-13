@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v9 at the next push)
 
-Nothing yet.
+**Fixed**
+- A port that opens late (after 70,000 inhabitants) now grows into the big
+  dockyard too, instead of staying small.
 
 ## v8 — 2026-12-13
 

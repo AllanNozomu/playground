@@ -21,11 +21,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     shore; changes every beach map.
   - Then turn the WARN into a FAIL in `tools/test.mjs` so a new case is caught.
 
-- [ ] **Late ports never grow.** The 70k `dockGrow` entry is marked done even when
-  no dock exists yet (`growDock` returns true without `st.dock`), so a port that
-  opens after 70k (Woodwick: about 1M) stays a 2x2 dockyard. Fixing it changes
-  those cities from then on.
-
 - [ ] **Mansion: the car stands on the fountain.** `models.js` → `mansion` puts the
   car at a fixed (-0.2, 0.42), 0.21 from the centre of the circular drive: on the
   lawn island inside it (radius 0.24), against the fountain (radius 0.12), in every

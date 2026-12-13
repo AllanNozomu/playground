@@ -1136,7 +1136,8 @@ function openDock(st, spec, site, n) {
 
 function growDock(st, spec) {
   const D = st.dock;
-  if (!D || st.buildings.some((b) => b.kind === 'port' && b.w * b.h >= D.w * D.h)) return true;
+  if (!D) return false;                                 // the port hasn't opened yet: wait for it
+  if (st.buildings.some((b) => b.kind === 'port' && b.w * b.h >= D.w * D.h)) return true;
   const before = st.pop, lost = demolishFor(st, 'port', D.x, D.y, D.w, D.h);
   for (let dy = 0; dy < D.h; dy++) for (let dx = 0; dx < D.w; dx++) st.reserved[idx(D.x + dx, D.y + dy)] = 0;
   clearStreets(st, D.x, D.y, D.w, D.h);                 // the road between the two blocks it now joins

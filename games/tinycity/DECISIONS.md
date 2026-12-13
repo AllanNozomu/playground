@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | The port's 70k growth step waits (backs off and retries) until the port has opened, instead of counting as done. | Ports that opened after 70k stayed 2x2 forever; waiting changes only those cities, from when the port opens. | "late ports grow" |
 | 2026-12-13 | The rail terminal may clear small spread buildings (shops, playgrounds, up to 2x2) wholly inside its site, only when none of its four sites is free otherwise. | It has only four sites and gave up on any shop there; as a fallback, cities where it already fits stay the same. | "rail terminal fallback" |
 | 2026-12-13 | No separate `factory` kind: factories are only the grown `industry` (its "Factory" style draws with `factoryShed`). | Two fixed 1x1 factories next to hundreds of grown industry lots with the same look were confusing; removing them changes cities from 2.5k. | "remove the factory kind" |
 | 2026-12-13 | Versions are made by a local script, `tools/release.mjs`, not CI or a git hook. | The user pushes without spending Claude time; CI would have to commit previews back, and a pre-push hook would slow every agent pushing to the shared repo. | "release script" |
