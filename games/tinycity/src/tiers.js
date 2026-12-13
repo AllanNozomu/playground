@@ -276,4 +276,7 @@ SPECIALS.push(
   // 100k / 1M with the landmark one, away from each other.
   ...[25000, 60000, 150000, 300000, 500000, 750000]
     .map((at) => ({ kind: 'parish', at, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true, spread: true, clears: true })),
+  // Hotels (spread, several floors from the variant): 2x1 from 3k, 2x2 from 20k.
+  ...[3000, 12000, 40000, 120000, 300000].map((at) => ({ kind: 'hotel', at, ...SHOP_SIZE[2] })),
+  ...[20000, 80000, 200000].map((at) => ({ kind: 'hotel', at, ...SHOP_SIZE[4], rotatable: true, faceRoad: true })),
 );

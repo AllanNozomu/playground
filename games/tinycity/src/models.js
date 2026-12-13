@@ -4151,6 +4151,48 @@ function house2Long(B, b, v, h, wall, roof) {
   if (hashN(v, 13) % 2) lowFence(B, s > 0 ? -0.47 : -0.12, 0.97, s > 0 ? 0.12 : 0.47, 0.97); // fence along the street, open at the drive
 }
 
+// Hotel (spread, 2x1 or 2x2), front +z on the street. Its height comes from the
+// variant: 4-8 floors on 2x1, 6-13 on 2x2 (hotelFloors; modelHeight knows it).
+const hotelFloors = (b) => (b.w * b.h >= 4 ? 6 + mix(b.v + 811) % 8 : 4 + mix(b.v + 811) % 5);
+function hotel(B, b) {
+  const v = b.v, big = b.w * b.h >= 4, F = hotelFloors(b), fh = FLOOR_H;
+  const wall = pick(['#f2efe8', '#e8dccb', '#d9e2ea', '#efe2d4'], v, 1), accent = pick(['#b8322a', '#1f4fa8', '#2e7d5b', '#c9a227', '#6b3fa0'], v, 2);
+  const D = big ? 2 : 1, sw = big ? 1.7 : 1.7, sd = big ? 0.72 : 0.56, sz = big ? -0.48 : -0.1;
+  B.box('plain', 2, 0.01, D, 0, 0, 0, '#c9c4b8');                                     // forecourt paving
+  // Lobby: a glass ground floor, a little wider than the tower.
+  B.box('glass', sw + 0.1, fh + 0.02, sd + 0.08, 0, 0, sz, '#bcd6ea', { cell: 0.2, floorH: fh + 0.02 });
+  B.box('plain', sw + 0.14, 0.03, sd + 0.12, 0, fh + 0.02, sz, accent);
+  // Rooms: a slab with windows and a balcony band on the front of every floor.
+  const H = (F - 1) * fh;
+  B.box('wall', sw, H, sd, 0, fh + 0.05, sz, wall, { cell: 0.18, floorH: fh });
+  for (let f = 1; f < F; f++) {
+    B.box('plain', sw - 0.06, 0.012, 0.06, 0, fh + 0.05 + (f - 1) * fh, sz + sd / 2 + 0.03, '#e6e2da');
+    B.box('glass', sw - 0.06, 0.035, 0.004, 0, fh + 0.062 + (f - 1) * fh, sz + sd / 2 + 0.058, '#cfe6f2');
+  }
+  const top = fh + 0.05 + H;
+  B.box('plain', sw + 0.04, 0.04, sd + 0.04, 0, top, sz, '#8d949b');                   // roof
+  B.box('plain', 0.3, 0.1, 0.22, -sw / 4, top + 0.04, sz - 0.05, '#a9adb3');              // plant room
+  // Roof sign: HOTEL in lights on a frame along the front edge.
+  const sy = top + 0.06, swd = Math.min(1.1, sw * 0.7), sh = 0.16;
+  for (const s of [-1, 1]) B.box('plain', 0.02, 0.06, 0.02, s * swd * 0.4, top + 0.04, sz + sd / 2 - 0.05, '#5d646b');
+  B.box('plain', swd, sh, 0.02, 0, sy, sz + sd / 2 - 0.05, '#2b2f35');
+  pixelText(['HOTEL'], swd, sh, (dx, dy, pw, ph) => B.box('plain', pw, ph, 0.01, dx, sy + dy, sz + sd / 2 - 0.035, '#ffe08a'));
+  // Entrance: a canopy on two posts out to the kerb, the name board above the doors.
+  const ez = sz + sd / 2 + 0.04, cd = Math.min(0.36, D / 2 - ez - 0.03);              // canopy depth, inside the lot
+  B.box('plain', 0.5, 0.025, cd, 0.3, fh * 0.9, ez + cd / 2, accent);
+  for (const s of [-1, 1]) B.box('plain', 0.02, fh * 0.9, 0.02, 0.3 + s * 0.22, 0, ez + cd - 0.02, '#d8d6d0');
+  B.box('plain', 0.24, 0.16, 0.01, 0.3, 0, ez, '#3a2a20');                               // doors
+  B.box('plain', 0.08, 0.004, cd - 0.02, 0.3, 0.01, ez + cd / 2, '#a33a32');               // red carpet
+  for (const s of [-1, 1]) { B.cyl(0.006, 0.006, 0.36, s * 0.85, 0, D / 2 - 0.08, '#c9ced4', 4); B.box('plain', 0.004, 0.08, 0.1, s * 0.85, 0.27, D / 2 - 0.13, pick(['#d9302a', '#1f4fa8', '#f2f2ee'], v + (s > 0), 3)); } // flags
+  car(B, big ? 0.72 : -0.4, D / 2 - 0.16, pick(['#f2c43d', '#2b2b2b', '#f2f2ee'], v, 4), Math.PI / 2); // a taxi at the door
+  if (!big) return;
+  // 2x2: a terrace with a pool and loungers in front of the tower.
+  B.box('plain', 1.1, 0.02, 0.8, -0.35, 0, 0.45, '#d9c7a4');
+  B.box('plain', 0.8, 0.026, 0.42, -0.35, 0.002, 0.42, '#3fb7e8');
+  for (let k = 0; k < 4; k++) B.box('plain', 0.06, 0.015, 0.12, -0.75 + k * 0.27, 0.02, 0.74, '#f2f2ee');
+  for (const x of [-0.85, 0.15]) { B.cyl(0.004, 0.004, 0.16, x, 0.02, 0.2, '#8a8f94', 4); B.cyl(0, 0.1, 0.04, x, 0.18, 0.2, accent, 8); }
+}
+
 // A pavilion roof: four slopes up to one point over a w x d footprint, eaves at y.
 function hipRoof(B, w, d, rise, x, y, z, color) {
   const g = new THREE.ConeGeometry(Math.SQRT1_2, rise, 4);
@@ -5663,6 +5705,7 @@ export const GLYPHS = {
   O: ['###', '# #', '# #', '# #', '###'], Z: ['###', '  #', ' # ', '#  ', '###'], M: ['#   #', '## ##', '# # #', '#   #', '#   #'],
   U: ['# #', '# #', '# #', '# #', '###'], '.': [' ', ' ', ' ', ' ', '#'], C: ['###', '#  ', '#  ', '#  ', '###'],
   B: ['## ', '# #', '## ', '# #', '## '], R: ['## ', '# #', '## ', '# #', '# #'],
+  H: ['# #', '# #', '###', '# #', '# #'], T: ['###', ' # ', ' # ', ' # ', ' # '], E: ['###', '#  ', '## ', '#  ', '###'],
 };
 export const SITE = ['ALLANNOZOMU', '.COM.BR'];
 const textWidth = (t) => [...t].reduce((n, ch) => n + GLYPHS[ch][0].length + 1, -1);
@@ -5769,7 +5812,7 @@ function perimeterFence(B, w, d, o) {
 const VISITORS = {
   park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
   market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
-  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16, university: 18,
+  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2, mall: 14, hospital: 8, cathedral: 16, university: 18, hotel: 4,
 };
 const VISIT_AREA = {
   airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways
@@ -5857,7 +5900,7 @@ export function drawModel(B, b) {
     if (f <= 2) house(B, vb); else if (f <= 5) block(B, vb); else if (f <= 14) apartment(B, vb); else tower(B, vb);
   } else {
     ({
-      farm, well, church, parish: church, store, plaza, townhall, school, park, bigpark, station, hospital,
+      farm, well, church, parish: church, hotel, store, plaza, townhall, school, park, bigpark, station, hospital,
       stadium, ballpark, tvtower, firestation, police, postoffice, gasstation, kombini, drugstore, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,
@@ -5885,6 +5928,7 @@ export function drawModel(B, b) {
 
 // Height of a building, for the grow-in animation.
 export function modelHeight(b) {
+  if (b.kind === 'hotel') return hotelFloors(b) * FLOOR_H + 0.4;
   return b.kind === 'house' || b.kind === 'big' ? b.floors * FLOOR_H + 0.3 : 1;
 }
 

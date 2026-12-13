@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | A hotel's floors come from its variant (`hotelFloors`: 4-8 on 2x1, 6-13 on 2x2), not from the population when placed. | No new building state or growth rule; `modelKey` already keys on the variant and `modelHeight` reads the same function. | "hotels" |
 | 2026-12-13 | Extra churches are a spread kind, `parish` (6 entries from 25k, `clears: true`), drawn by the church model; only the first church is a landmark. | The user chose spread buildings over one landmark row each; a separate kind is needed because `isLandmark` goes by kind. Changes cities from 25k. | "more churches" |
 | 2026-12-13 | The small park draws its own trees (two lawns, one left open); the renderer skips tile trees on park lots, but `st.trees` stays as it was. | Tile trees fell on the paths and pond, and the models page showed a bare park; keeping `st.trees` keeps growth (and old links) unchanged. | "park trees in the model" |
 | 2026-12-13 | Water landmarks (marina, seaport, port, lighthouse) that find no lot try again one tile off the block grid towards the water, taking the unbuilt road line on the shore edge. | The coast and wide rivers don't line up with blocks, so they were never placed; a fallback pass changes only the cities where they didn't fit. The user chose this over moving the coast. | "water landmarks off the grid" |

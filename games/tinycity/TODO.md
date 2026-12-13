@@ -35,23 +35,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `dog`, `cat`, `scarecrow`, `elephant`, `giraffe`, `zebra`, `lion`, `rhino`,
     `leopard`, `gorilla`, `seaLion` (only sample calls to add). About 1–2 hours.
 
-- [ ] **New model: hotel (2x1 and 2x2, several floors).** A spread building
-  (not a landmark), following the recipe in `CLAUDE.md`:
-  - `tiers.js`: entries appended at the end, 2x1 and 2x2 (`SHOP_SIZE`-like,
-    `faceRoad`), e.g. from 3k to 300k; `growth.js` → `NOT_LANDMARK`; a name and a
-    "Hotels" row in `main.js` → `STAT_GROUPS`.
-  - Floors: spread buildings are drawn with `floors: 1` today. Give the hotel its
-    own height, e.g. from `tierMaxFloors(pop)` when placed (more floors in bigger
-    cities) or from the variant; `modelKey` must then key on it, and `modelHeight`
-    should know it (grow-in animation).
-  - The model: entrance canopy with the name, a lobby of glass, rows of rooms
-    with balconies, a roof sign; the 2x2 with a pool or a terrace. Styles via
-    `look(B, …)` if there are several designs.
-  - Not to confuse with what exists: the "Hotel" style of the grown `big` 2x2
-    buildings and the spa hotel landmark (7x3). About 2–3 hours.
-
-## Changes (P1)
-
 - [ ] **L-shaped houses own their whole 2x2.** Today an L house takes 3 tiles and
   leaves its missing corner (`b.cut`) outside the lot, so a separate 1x1 house can
   stand there (seen in `models.html?kind=lhouse&size=2x2&v=48`). Make it own all 4

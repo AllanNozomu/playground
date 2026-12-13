@@ -19,6 +19,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - More churches as the city grows: parish churches from 25,000 people, for 3
   churches at 100k and 7 at 1M. Churches come in two styles: a single tower, or a
   longer nave with a twin-tower front and a rose window.
+- Hotels: 2x1 from 3,000 people and 2x2 towers from 20,000 (8 by 1M), 4 to 13
+  floors, with a glass lobby, balconies, a lit HOTEL sign, a canopy and, on the
+  big ones, a pool. A "Hotels" row in the statistics.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big
