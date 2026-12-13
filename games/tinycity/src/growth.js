@@ -98,8 +98,11 @@ function createWorld(seedText, biome = 'plains') {
   if (biome === 'beach') {
     st.seaSide = hash01(seed, 12) < 0.5 ? -1 : 1;
     const ph = hash01(seed, 13) * 10;
+    st.harbours = pickHarbours(st, seed, vertical, (a) => Math.round(C + off + amp * Math.sin(a * freq + phase)));
+    const flat = (a) => Object.values(st.harbours).some((h) => a >= h.a - 1 && a <= h.a + h.len);
     for (let a = 0; a < N; a++) {
-      const depth = SEA_DEPTH + Math.round(1.6 * Math.sin(a * 0.07 + ph) + Math.sin(a * 0.19 + ph * 2));
+      const depth = flat(a) ? SEA_DEPTH                 // a straight quay for the seaport and the marina
+        : SEA_DEPTH + Math.round(1.6 * Math.sin(a * 0.07 + ph) + Math.sin(a * 0.19 + ph * 2));
       for (let k = 0; k < depth; k++) {
         const b = st.seaSide > 0 ? N - 1 - k : k;
         const [x, y] = vertical ? [a, b] : [b, a];
@@ -622,8 +625,10 @@ function placeSpecial(st, spec, n) {
   // old one; only if that cannot be done anywhere does it move.
   const prev = (spec.grows || spec.growsIn) && !spec.anywhere ? st.buildings.find((o) => o.kind === spec.kind) : null;
   let best = null, bestScore = -Infinity;
+  const hb = spec.sea && !spec.anyHarbour ? st.harbours?.[spec.kind] : null;   // its stretch of the coast, kept since the start
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
+      if (hb && (x !== hb.x || y !== hb.y || w !== hb.w || h !== hb.h)) continue;
       // Lots as long as a block start where a block starts: a 3-tile side fills one
       // block, a 7-tile side spans two blocks and the one road between them (so a
       // 7x3 covers at most 3 road tiles, a 7x7 a cross), never parts of two roads.
@@ -691,6 +696,8 @@ function placeSpecial(st, spec, n) {
       const wetSide = wet.indexOf(Math.max(...wet));
       if (spec.offGrid && (DIRS[wetSide][0] !== gx || DIRS[wetSide][1] !== gy)) continue;  // the shifted edge is the shore
       if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
+      if (spec.water && w !== h && wetSide % 2 !== (w >= h ? 0 : 1)) continue;  // the water along a long side: the model's front
+      if (spec.sea && wet[wetSide] < (DIRS[wetSide][0] ? h : w)) continue;        // by the sea: water along the whole front
       if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue; // the river along a long side
       const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
       const d = distC(cx, cy);
@@ -736,6 +743,7 @@ function placeSpecial(st, spec, n) {
       }
     }
   }
+  if (!best && hb) return st.pop >= spec.at * 4 && placeSpecial(st, { ...spec, anyHarbour: true }, n); // its lot waits (reserved sand) for a street to reach it; elsewhere only as a last resort
   if (!best && (spec.grows || spec.growsIn) && !spec.anywhere) return placeSpecial(st, { ...spec, anywhere: true }, n);
   if (!best && spec.grows && !spec.loose) return placeSpecial(st, { ...spec, anywhere: true, loose: true }, n);
   if (!best && spec.water && !spec.offGrid) return placeSpecial(st, { ...spec, offGrid: true }, n);
@@ -932,12 +940,44 @@ const lakeSide = (st, t) => {
 // Beach maps: the sea is kept free (reserved), and so is the sand along it: land
 // within two tiles of the sea, or four along wide stretches of beach (whole
 // 12-tile sections of the coast), except road lines.
+// Beach maps: two stretches of the coast kept for the seaport (7 wide: two blocks
+// and the road between) and the marina (one block). There the sea is exactly
+// SEA_DEPTH deep, so its first row is a road line and the block behind it meets
+// the water along its whole length; the beach there is 4 deep, so the block stays
+// free (reserved sand) until its landmark comes. Clear of the river mouth and the
+// highway, as near the middle of the coast as can be. riverAt(a) is the river's
+// centre line at a along the river. Fixed by the seed.
+function pickHarbours(st, seed, vertical, riverAt) {
+  const land = st.seaSide > 0 ? N - SEA_DEPTH - 3 : SEA_DEPTH;        // first row of the block behind the quay
+  let lo = N, hi = -1;                                                  // the river near the coast
+  for (let b = land - 4; b <= land + 6; b++) { const c = riverAt(b); lo = Math.min(lo, c - 1); hi = Math.max(hi, c + 1); }
+  const hwLine = hash01(seed, 9) < 0.5 ? C - 36 : C + 36;               // the highway crosses the coast here (see below)
+  const out = {}, taken = [];
+  for (const [kind, len] of [['seaport', 7], ['marina', 3]]) {
+    let best = null, bestScore = Infinity;
+    for (let a = 1 + S; a + len < N - S; a += S) {
+      const free = (l, h, gap) => a + len + gap <= l || a - gap > h;
+      if (!free(lo, hi, 6) || !free(hwLine - 1, hwLine + 1, 4) || taken.some(([l, h]) => !free(l, h, S))) continue;
+      const score = Math.abs(a + len / 2 - C) + hash01(a, len, seed + 61) * 6;
+      if (score < bestScore) { bestScore = score; best = a; }
+    }
+    if (best === null) continue;
+    taken.push([best, best + len - 1]);
+    out[kind] = vertical ? { a: best, len, x: best, y: land, w: len, h: 3 } : { a: best, len, x: land, y: best, w: 3, h: len };
+  }
+  return out;
+}
+
 function markBeach(st) {
+  const harbour = (x, y) => Object.values(st.harbours || {}).some((h) => {
+    const a = st.seaVertical ? x : y;
+    return a >= h.a - 1 && a <= h.a + h.len;
+  });
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const t = idx(x, y);
     if (st.sea[t]) { st.reserved[t] = RESERVED_SEA; continue; }
     if (st.water[t] === 1) continue;
-    const r = hash01(Math.floor(x / 12), Math.floor(y / 12), st.seed + 31) < 0.45 ? 4 : 2;
+    const r = harbour(x, y) || hash01(Math.floor(x / 12), Math.floor(y / 12), st.seed + 31) < 0.45 ? 4 : 2;
     let near = false;
     for (let dy = -r; dy <= r && !near; dy++) for (let dx = -r; dx <= r; dx++) if (inside(x + dx, y + dy) && st.sea[idx(x + dx, y + dy)]) { near = true; break; }
     if (!near) continue;

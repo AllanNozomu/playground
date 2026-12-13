@@ -6,7 +6,12 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v10 at the next push)
 
-Nothing yet.
+**Fixed**
+- Beach maps: the seaport stood inland with its ships and quay on land, and the
+  marina often only half touched the sea. Each now has a straight stretch of
+  coast kept for it since the start, and sits on its quay with the sea along its
+  whole front. (Beach maps change; plains, desert and snow stay the same.)
+
 
 ## v9 — 2026-12-13
 

@@ -48,6 +48,20 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   - Append the new `SPECIALS` at the end of `tiers.js` (growth changes from their
     first `at`; note it in `DECISIONS.md`). Spread copies use `NOT_LANDMARK`, and
     a statistics row for each in `main.js` → `STAT_GROUPS`.
+- [ ] **Design to revisit: plan every landmark's site at world creation.** In
+  `createWorld`, place every `SPECIALS` landmark and its bigger stages on a site
+  before the first step; if any doesn't fit, try a new layout from
+  `Rng(seed + attempt)` until all fit (the same seed always gives the same layout).
+  - Feasible: each entry's preferred ring is known up front (`coreRadius`, `reach`,
+    `DIST_PREF` depend only on population: use its `at`). `faceRoad`: pave the
+    needed lattice line when it arrives. `grows`/`growsIn`: reserve the final size,
+    as `st.busSite` and the airport site do.
+  - Cost: reserved lots are empty from the start (a 7x7 at 300k is a hole in a
+    village); they could show as fields or meadows until needed, cleared without
+    the population dropping. Every city on every terrain changes completely.
+  - Measured (8 cities): only the port, its growth, the marina and the seaport ever
+    failed a try; the seaport and marina now have sites kept since the start
+    (`st.harbours`). Extend that to the river port before doing all of them.
 
 ## Improvements (P3)
 

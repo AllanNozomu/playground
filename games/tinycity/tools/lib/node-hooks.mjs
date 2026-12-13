@@ -32,11 +32,14 @@ export async function load(url, ctx, next) {
     let src = patch(String(r.source), 'function placeSpecial(st, spec, n) {\n', 'function placeSpecial(st, spec, n) {\n  globalThis.__whyStart(spec, st);\n', 'why');
     // Each place placeSpecial turns a lot down, with the reason to count.
     for (const [at, reason] of [
-      ['(onLattice(X, Y) && !between)) { ok = false; break; }', "st.water[t] ? 'water in the lot' : st.road[t] ? 'a road in the lot' : st.reserved[t] ? 'reserved land in the lot' : 'a future road line in the lot'"],
+      ['(onLattice(X, Y) && !between && !shore)) { ok = false; break; }', "st.water[t] ? 'water in the lot' : st.road[t] ? 'a road in the lot' : st.reserved[t] ? 'reserved land in the lot' : 'a future road line in the lot'"],
       ['if (!clearable) { ok = false; break; }', "'a building it may not clear: ' + o.kind"],
       ['if (!nearRoad && spec.needsRoad !== false) continue;', "'no road beside it'"],
       ['if (spec.faceRoad && !nearLong) continue;', "'no road along a long side'"],
       ['if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue;', "'too little water along its sides'"],
+      ['if (spec.water && w !== h && wetSide % 2 !== (w >= h ? 0 : 1)) continue;', "'water only along a short side'"],
+      ['if (spec.sea && wet[wetSide] < (DIRS[wetSide][0] ? h : w)) continue;', "'sea along only part of its front'"],
+      ['if (hb && (x !== hb.x || y !== hb.y || w !== hb.w || h !== hb.h)) continue;', "'not its harbour lot'"],
       ['if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue;', "'no water along a long side'"],
     ]) {
       const out = at.endsWith('continue;') ? at.replace(/continue;$/, `{ globalThis.__why(${reason}); continue; }`)
