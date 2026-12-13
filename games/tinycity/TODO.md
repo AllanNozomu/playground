@@ -19,6 +19,23 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 Developer tooling and code structure: nothing in the game changes.
 
+- [ ] **Crops as models** (when it's worth the usage; about half a day to a day).
+  Draw each field tile's crop (wheat, greens, corn, lavender, orchard, pasture)
+  with a `field` model in `models.js`, with the crops as named styles (`look`),
+  instead of inline in `renderer.js` → `syncGround`. Growth doesn't change: fields
+  stay tiles with `st.crop`, so cities and links stay the same.
+  - `renderer.js`: field tiles as pseudo-buildings merged per chunk like
+    buildings (`rebuildChunk`); their changes still mark the chunk dirty; no
+    grow-in animation; shadows on.
+  - Cows and horses statistics from a rule shared with the model, not a tally.
+  - Snow rows, fences, scarecrows and tractors as today.
+  - Then the fields appear on `models.html` and in the catalogue as a grown kind;
+    remove `FIELDS` from `tools/lib/roads.mjs` and `previews/fields/`.
+  - Check with screenshots at several populations and terrains that fields look
+    the same. 50–150 field tiles per city, so the cost is negligible.
+  - Not as real buildings in `growth.js`: that changes every city and old links,
+    for about 2–3 days and no visible gain.
+
 - [ ] **Model workbench.** `models.html` already lists every model with search,
   facts, sizes, variants, terrains, orbit and zoom. Still to add:
   - Overlays to toggle: the front (+z) arrow and the bounding box; red marks for
