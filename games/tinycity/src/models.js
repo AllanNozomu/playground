@@ -5435,10 +5435,10 @@ function skiresort(B, b) {
   const v = b.v, snow = '#f4f7fa';
   B.box('plain', 7, 0.01, 7, 0, 0, 0, '#eef2f6');
   B.pyramid(3.3, 2.6, 0, 0, -0.9, '#e8eef4', 24);                                         // the mountain
-  B.pyramid(2.0, 1.2, -1.2, 0.6, -1.6, snow, 24);                                         // and a second peak
+  B.pyramid(1.9, 1.8, -1.2, 0, -1.55, snow, 24);                                          // and a second peak, from the ground
   // The height of the slopes at (x, z), so trees, pylons and skiers stand on them.
   const ground = (x, z) => Math.max(0, 2.6 * (1 - Math.hypot(x, z + 0.9) / 3.3),
-    Math.hypot(x + 1.2, z + 1.6) < 2 ? 0.6 + 1.2 * (1 - Math.hypot(x + 1.2, z + 1.6) / 2) : 0);
+    1.8 * (1 - Math.hypot(x + 1.2, z + 1.55) / 1.9));
   for (const [x, z, r] of [[1.0, -0.1, 0.18], [-0.3, 0.5, 0.2], [0.6, 0.9, 0.16]]) B.cyl(r, r, 0.01, x, ground(x, z) - 0.004, z, '#ffffff', 8);
   for (let i = 0; i < 26; i++) {                                                          // pine woods on the slopes
     const a = (i / 26) * Math.PI * 2 + 0.3, r = 2.2 + ((i * 37) % 9) / 10;

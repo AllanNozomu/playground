@@ -44,11 +44,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   Models: `station` branches by size (`station5`, `bigStation`). Changes cities
   from 3k on: note it in `DECISIONS.md`.
 
-- [ ] **Ski resort: part of the mountain floats.**
-  `models.html?kind=skiresort&size=7x7&v=28` (seen from low, the west side): a
-  piece of the mountain hangs in the air. Find which part (`skiresort` in
-  `models.js`) and ground it.
-
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
