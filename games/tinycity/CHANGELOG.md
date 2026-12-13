@@ -16,6 +16,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - Gas tankers at sea: half the tankers now carry gas in five round domes.
 - Container yards in the industrial zone (2x2 and 3x3): stacked containers, an
   open shed, forklifts and trucks, and a gantry crane on the big ones.
+- More churches as the city grows: parish churches from 25,000 people, for 3
+  churches at 100k and 7 at 1M. Churches come in two styles: a single tower, or a
+  longer nave with a twin-tower front and a rose window.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big

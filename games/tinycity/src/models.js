@@ -428,9 +428,36 @@ function plaza(B) {
   }
 }
 
-// Church on 2x1 tiles: a nave along the street, a bell tower with a spire at one end.
+// Church on 2x1 tiles: a nave along the street, a bell tower with a spire at one end
+// ("Single tower"), or a longer nave ending in a twin-tower front with a rose
+// window ("Two towers"). The parish churches (spread) use the same model.
+function twinChurch(B, b, wall, roof) {
+  B.box('wall', 1.35, 0.5, 0.5, -0.17, 0, -0.06, wall, { cell: 0.22, floorH: 0.5 });     // the longer nave
+  B.gable(1.43, 0.3, 0.58, -0.17, 0.5, -0.06, roof);
+  B.drum('wall', 0.18, 0.4, -0.84, 0, -0.06, wall, { cell: 0.2, floorH: 0.4 });            // apse
+  B.pyramid(0.22, 0.18, -0.84, 0.4, -0.06, roof, 10);
+  // The front at the +x end: a gabled wall with the rose window, a tower each side.
+  B.box('wall', 0.14, 0.62, 0.5, 0.57, 0, -0.06, wall, { cell: 0.2, floorH: 0.31 });
+  B.gable(0.16, 0.2, 0.52, 0.57, 0.62, -0.06, wall);
+  B.add('plain', new THREE.CircleGeometry(0.1, 14), '#6a8fc0', 0.642, 0.42, -0.06, Math.PI / 2); // rose window
+  B.add('plain', new THREE.CircleGeometry(0.035, 10), '#e6c95a', 0.644, 0.42, -0.06, Math.PI / 2);
+  B.box('plain', 0.012, 0.22, 0.12, 0.644, 0, -0.06, '#5a3e2b');                        // west door
+  for (const s of [-1, 1]) {
+    const z = -0.06 + s * 0.27;
+    B.box('wall', 0.2, 0.9, 0.18, 0.57, 0, z, wall, { cell: 0.12, floorH: 0.3 });
+    B.box('plain', 0.22, 0.03, 0.2, 0.57, 0.9, z, '#c9c2b4');
+    B.pyramid(0.14, 0.5, 0.57, 0.93, z, roof);
+    B.box('plain', 0.015, 0.1, 0.015, 0.57, 1.43, z, '#d8b74a');
+  }
+  B.box('plain', 0.12, 0.2, 0.012, -0.17, 0, 0.196, '#5a3e2b');                        // side door to the street
+  B.box('plain', 0.4, 0.012, 0.22, -0.17, 0, 0.36, '#d9cdb0');                         // path
+  for (const x of [-0.8, 0.85]) { B.cyl(0.015, 0.02, 0.06, x, 0, 0.36, '#5a3c2a', 5); B.pyramid(0.07, 0.3, x, 0.05, 0.36, '#2f5a3a', 6); }
+}
+
 function church(B, b) {
   const wall = '#f2eee6', roof = pick(['#5a4a45', '#6b4f3a', '#4f5a66'], b.v);
+  if (mix(b.v + 5113) % 2) { look(B, 'Two towers'); return twinChurch(B, b, wall, roof); }
+  look(B, 'Single tower');
   B.box('wall', 1.2, 0.5, 0.55, -0.2, 0, -0.05, wall, { cell: 0.22, floorH: 0.5 });
   B.gable(1.28, 0.3, 0.63, -0.2, 0.5, -0.05, roof);
   B.drum('wall', 0.2, 0.42, -0.8, 0, -0.05, wall, { cell: 0.2, floorH: 0.42 });   // apse
@@ -5830,7 +5857,7 @@ export function drawModel(B, b) {
     if (f <= 2) house(B, vb); else if (f <= 5) block(B, vb); else if (f <= 14) apartment(B, vb); else tower(B, vb);
   } else {
     ({
-      farm, well, church, store, plaza, townhall, school, park, bigpark, station, hospital,
+      farm, well, church, parish: church, store, plaza, townhall, school, park, bigpark, station, hospital,
       stadium, ballpark, tvtower, firestation, police, postoffice, gasstation, kombini, drugstore, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,

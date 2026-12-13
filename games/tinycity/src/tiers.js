@@ -272,4 +272,8 @@ SPECIALS.push(
     .map((at) => ({ kind: 'kombini', at, ...SHOP_SIZE[1] })),
   ...[2800, 11000, 28000, 55000, 95000, 180000]
     .map((at) => ({ kind: 'drugstore', at, ...SHOP_SIZE[1] })),
+  // Parish churches (the church model, not landmarks): 1 / 3 / 7 churches at 10k /
+  // 100k / 1M with the landmark one, away from each other.
+  ...[25000, 60000, 150000, 300000, 500000, 750000]
+    .map((at) => ({ kind: 'parish', at, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true, spread: true, clears: true })),
 );

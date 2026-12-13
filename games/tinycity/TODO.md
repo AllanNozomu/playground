@@ -67,21 +67,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `DECISIONS.md`; growth checks and the heavy run must pass; screenshots at a few
     populations. About 2–4 hours.
 
-- [ ] **More churches, two styles.** Today one church (130 people, 2x1, centre):
-  1 / 1 / 1 at 10k / 100k / 1M. Aim for **1 / 3 / 7**:
-  - `tiers.js`: append church entries at the end (keep the first at 130), e.g.
-    two between 10k and 100k (≈ 25k, 60k) and four between 100k and 1M
-    (≈ 150k, 300k, 500k, 750k), placed `mid` (not all downtown), `faceRoad`,
-    `rotatable`; maybe `spread: true` so they keep apart. Check the real counts
-    in `CATALOG.md` after `node tools/catalog.mjs`, and tune.
-  - Decide how the extra ones show: still landmarks in the panel (one row per
-    church) or spread buildings (`NOT_LANDMARK`), as the "Churches" statistics row
-    already counts them.
-  - `models.js` → `church`: a second style with **two towers** flanking the front
-    (twin-tower façade, rose window, a longer nave), and `look(B, …)` on both
-    ("Single tower", "Two towers"). Check on `models.html?kind=church`.
-  - Appending entries changes cities from about 25k on. About 1–2 hours.
-
 ## Improvements (P3)
 
 Developer tooling and code structure: nothing in the game changes.
