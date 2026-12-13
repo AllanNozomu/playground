@@ -3,7 +3,7 @@
 Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 (per version) and `git log`.
 
-## Bugs
+## Bugs (P1)
 
 - [ ] **Beach landmarks that never get placed.** On Fieldden (beach) the marina
   (12k) and the seaport (80k) never find a lot; on Brookden (beach) the port (9k)
@@ -19,10 +19,132 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   opens after 70k (Woodwick: about 1M) stays a 2x2 dockyard. Fixing it changes
   those cities from then on.
 
+- [ ] **Mansion: the car stands on the fountain.** `models.js` → `mansion` puts the
+  car at a fixed (-0.2, 0.42), 0.21 from the centre of the circular drive: on the
+  lawn island inside it (radius 0.24), against the fountain (radius 0.12), in every
+  variant (`models.html?kind=mansion&size=2x2&v=26`). Put it on the drive ring
+  (radius 0.24–0.42), e.g. at (-0.33, 0.35) turned along the curve.
+
 - [ ] **Models reaching past their lot.** 0.05–0.2 tiles over the edge: fire
   station, lattice tower, power plant (3x3, 7x3, 7x7), lake park, forest park,
   water park, botanic garden (probably trees and fences). Shown as a WARN by the
   model checks.
+
+- [ ] **Small park: outdoor gym on the path, and more to see.** In some variants
+  the outdoor gym stands on the park's crossing paths
+  (`models.html?kind=park&size=2x2&v=7`): the paths lie flat at ground level, so
+  `amenities` takes them for open floor, and `park` has no `KEEP_OUT`. Fix with a
+  `KEEP_OUT.park` for the path strips (or keep gyms off non-green floor). Then add:
+  benches along the paths, flower pots, and small street stalls (a food or
+  ice-cream cart). Shared parts first if they're new (`tools/lib/parts.mjs`).
+
+- [ ] **Plaza: people, no trash cans.** The 1x1 plaza
+  (`models.html?kind=plaza&size=1x1&v=7`) shows its trash cans but nobody, though
+  `VISITORS.plaza` asks for 6: find why `visitors` places none (the fountain and
+  the amenities may take the open floor, or the paving sits above the 0.04 floor
+  limit). Remove the bins: `AMENITIES.plaza` → `{ kiosk: 1 }` (check the kiosk still
+  fits with the people).
+
+- [ ] **Remove trash cans from the whole project** (not wanted). Every use:
+  - `src/figures.js` → `trashCan` (the figure);
+  - `src/models.js`: `trashCan = fig(F.trashCan)`, the `bin` entry of `AMENITY`,
+    every `bin:` in `AMENITIES` (parks, plaza, playground, market, bus station,
+    amusement park, water park, zoo, stadiums, ballpark…), and the kombini's can
+    by the door;
+  - `src/renderer.js`: the can at every bus stop and the one next to beach kiosks
+    (check the beach amenity hashes still give kiosks and gyms as before);
+  - tools and docs: `tools/lib/parts.mjs` entry, `AM_KEY` in `tools/catalog.mjs`,
+    `previews/parts/trashCan.jpg`, the `CLAUDE.md` Models note, the `CHANGELOG.md`
+    entries that mention trash cans. Then `node tools/previews.mjs`,
+    `node tools/catalog.mjs`, and screenshots of a park, the beach and a bus stop.
+  The plaza item above then only needs its people.
+
+- [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
+  are kinds (`ship`, `cruise`) and already listed. Missing:
+  - The water life drawn inline in `renderer.js` → `syncGround` ("Life on the
+    water"): jet ski with rider and wake, small sailing boat, fishing boat with a
+    fisherman, motor yacht, small ferry, rowing boat, small motor boat, swimmers.
+    Move each into `src/figures.js` as a shared figure (drawn through `drawer` like
+    `F.trashCan` at bus stops), call it from the renderer, add it to
+    `tools/lib/parts.mjs`. The water must look the same: compare screenshots of a
+    beach map and a river before and after; `tally.boats` must not change.
+  - Figures already in `figures.js` but not in `tools/lib/parts.mjs`: `cow`, `horse`,
+    `dog`, `cat`, `scarecrow`, `elephant`, `giraffe`, `zebra`, `lion`, `rhino`,
+    `leopard`, `gorilla`, `seaLion` (only sample calls to add). About 1–2 hours.
+
+- [ ] **New ship style: gas tanker.** A third `ship` style next to "Tanker" and
+  "Container ship" (`models.js` → `ship`, picked by `tanker = (v & 1) === 1`): an
+  LNG carrier with 4–5 big round tanks (domes) along the deck, the bridge house at
+  the stern, the same hull. Pick the style by `mix(v + k) % 3` (or keep the two
+  as they are and take gas tankers from part of the tanker variants, so ships
+  already in cities keep their look), with `look(B, 'Gas tanker')`. Check it in
+  `models.html?kind=ship` and on a beach map; mind the domes' height under the
+  suspension bridge. About an hour.
+
+- [ ] **New model: hotel (2x1 and 2x2, several floors).** A spread building
+  (not a landmark), following the recipe in `CLAUDE.md`:
+  - `tiers.js`: entries appended at the end, 2x1 and 2x2 (`SHOP_SIZE`-like,
+    `faceRoad`), e.g. from 3k to 300k; `growth.js` → `NOT_LANDMARK`; a name and a
+    "Hotels" row in `main.js` → `STAT_GROUPS`.
+  - Floors: spread buildings are drawn with `floors: 1` today. Give the hotel its
+    own height, e.g. from `tierMaxFloors(pop)` when placed (more floors in bigger
+    cities) or from the variant; `modelKey` must then key on it, and `modelHeight`
+    should know it (grow-in animation).
+  - The model: entrance canopy with the name, a lobby of glass, rows of rooms
+    with balconies, a roof sign; the 2x2 with a pool or a terrace. Styles via
+    `look(B, …)` if there are several designs.
+  - Not to confuse with what exists: the "Hotel" style of the grown `big` 2x2
+    buildings and the spa hotel landmark (7x3). About 2–3 hours.
+
+## Changes (P1)
+
+- [ ] **L-shaped houses own their whole 2x2.** Today an L house takes 3 tiles and
+  leaves its missing corner (`b.cut`) outside the lot, so a separate 1x1 house can
+  stand there (seen in `models.html?kind=lhouse&size=2x2&v=48`). Make it own all 4
+  and use the corner as its garden: a pool, a dog and doghouse, flower beds, a yard
+  table with chairs, a lawn.
+  - `growth.js` → `buildHome`: the corner must be free too, or hold a small house
+    that is cleared and rehoused like the other tiles; `addBuilding` and
+    `splitHome` stop skipping `cut` (split into 4 houses or 3 and a yard).
+  - `models.js` → `lhouse`: draw the garden on the `cut` tile (keep `cut` and
+    `lhouseCut` for which corner it is; reuse `flowerBed`, `dogHouse`, `cafeTable`,
+    the pool from the 2x2 family houses).
+  - Changes every city from the first L house (about 500 people): note it in
+    `DECISIONS.md`; growth checks and the heavy run must pass; screenshots at a few
+    populations. About 2–4 hours.
+
+- [ ] **Models page: step through variants style by style.** Variant − / + now
+  walks the raw numbers 0–63, which jump between styles (house v51 is "Gabled
+  house", v52 may be the L-shaped one). Instead walk all variants of one style,
+  then the next style, wrapping round, and label it "Gabled house · variant 3 of
+  44". Keep the raw number in bug reports and links (`v=51`) so they still open the
+  same model. Only `src/models-page.js` (it already has `styleGroups`); about half
+  an hour.
+
+- [ ] **New industry style: open container yard (2x2 and 3x3).** An open-sided
+  warehouse (roof on posts) and a paved yard with stacked shipping containers in
+  several colours, yard tractors and forklifts moving them. A new style of the
+  grown `industry` kind at 2x2 (`industry2`) and 3x3 (`industry3`) with
+  `look(B, 'Container yard')`, taken from part of the existing variants (or a new
+  type number), so the 1x1 sizes stay as they are. New shared figures: `forklift`
+  (and a yard tractor if the farm `tractor` doesn't fit), in `figures.js` with a
+  sample call in `tools/lib/parts.mjs`. Check on `models.html?kind=industry` and in
+  the industrial zone of a city. About 2 hours.
+
+- [ ] **More churches, two styles.** Today one church (130 people, 2x1, centre):
+  1 / 1 / 1 at 10k / 100k / 1M. Aim for **1 / 3 / 7**:
+  - `tiers.js`: append church entries at the end (keep the first at 130), e.g.
+    two between 10k and 100k (≈ 25k, 60k) and four between 100k and 1M
+    (≈ 150k, 300k, 500k, 750k), placed `mid` (not all downtown), `faceRoad`,
+    `rotatable`; maybe `spread: true` so they keep apart. Check the real counts
+    in `CATALOG.md` after `node tools/catalog.mjs`, and tune.
+  - Decide how the extra ones show: still landmarks in the panel (one row per
+    church) or spread buildings (`NOT_LANDMARK`), as the "Churches" statistics row
+    already counts them.
+  - `models.js` → `church`: a second style with **two towers** flanking the front
+    (twin-tower façade, rose window, a longer nave), and `look(B, …)` on both
+    ("Single tower", "Two towers"). Check on `models.html?kind=church`.
+  - Appending entries changes cities from about 25k on. About 1–2 hours.
 
 ## Improvements (P3)
 
