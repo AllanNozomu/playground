@@ -14,6 +14,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   parks, cemeteries and the museum: open ground the model leaves to the lot
   counts as floor for them.
 - The small park's outdoor gym no longer stands on its paths.
+- The big power plant's two giant cooling towers no longer run into each other,
+  and its control building is out of the right-hand tower.
 - The big park's lamps no longer stand in the pond, the gazebo and the flower
   beds.
 - Marinas, seaports and ports now get built on coasts and riverbanks that don't

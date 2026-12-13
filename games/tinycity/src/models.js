@@ -1926,7 +1926,7 @@ function powerComplex(B, b) {
   const v = b.v;
   B.box('plain', 7, 0.01, 7, 0, 0, 0, '#a9a59c');
   placed(B, 0, -2, 0, () => powerstation(B, { ...b, w: 7, h: 3, core: true }));
-  for (const [k, x] of [[0, -2.3], [1, -0.5]]) {                                   // giant cooling towers
+  for (const [k, x] of [[0, -2.35], [1, -0.13]]) {                                 // giant cooling towers, apart (base radius 1)
     const z = 1.2;
     B.cyl(0.75, 1.0, 1.6, x, 0, z, '#d9d6cf', 24);
     B.cyl(0.8, 0.75, 1.1, x, 1.6, z, '#d9d6cf', 24);
@@ -1943,8 +1943,8 @@ function powerComplex(B, b) {
   for (let k = 0; k < 4; k++) B.cyl(0.4 - k * 0.09, 0.5 - k * 0.09, 0.18, -2.4 + k * 0.03, k * 0.18, 2.9, '#2b2b2b', 12); // coal yard
   B.box('plain', 0.1, 0.5, 0.1, -1.3, 0, 2.9, '#e0a030');                             // stacker
   B.beam(-1.3, 0.5, 2.9, -2.2, 0.75, 2.9, 0.04, '#e0a030');
-  B.box('wall', 0.8, 0.4, 0.5, -0.9, 0, 2.2, '#e8e4da', { cell: 0.18, floorH: 0.2 });  // control building
-  B.box('plain', 0.84, 0.04, 0.54, -0.9, 0.4, 2.2, '#5f6a74');
+  B.box('wall', 0.8, 0.4, 0.5, -0.8, 0, 2.78, '#e8e4da', { cell: 0.18, floorH: 0.2 }); // control building, clear of the towers
+  B.box('plain', 0.84, 0.04, 0.54, -0.8, 0.4, 2.78, '#5f6a74');
 }
 
 // Ballpark on 7x7 tiles: a baseball diamond with the stands wrapped round home

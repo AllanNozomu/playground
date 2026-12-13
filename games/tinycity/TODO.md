@@ -44,6 +44,14 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   Models: `station` branches by size (`station5`, `bigStation`). Changes cities
   from 3k on: note it in `DECISIONS.md`.
 
+- [ ] **Spa hotel: cars in the car park.** `models.html?kind=spahotel&size=7x3&v=22`:
+  the car park is empty. Add parked cars (`carPark` or `car`), a few per variant.
+
+- [ ] **Kart track: spectators don't follow the standard.** 
+  `models.html?kind=karttrack&size=7x3&v=28`: the people watching stand anywhere.
+  Seat or stand them like other venues (`crowd`/`seated` on stands or behind the
+  barrier, facing the track), not on the track.
+
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
