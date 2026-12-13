@@ -298,4 +298,10 @@ SPECIALS.push(
   { kind: 'postoffice',  at: 450000, w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
   { kind: 'museum',      at: 550000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
   { kind: 'theatre',     at: 650000, w: 2, h: 2, place: 'mid', ground: 'plaza' },
+  // Early industries the town outgrows: a coal mine and a stone quarry at the edge,
+  // each retired later (houses take their tiles).
+  { kind: 'coalmine',    at: 1000,   w: 2, h: 2, place: 'edge', rotatable: true, only: ['plains', 'snow'] },
+  { kind: 'quarry',      at: 2500,   w: 2, h: 2, place: 'edge', rotatable: true, not: ['beach'] },
+  { kind: 'coalmine',    at: 25000,  retire: true },
+  { kind: 'quarry',      at: 40000,  retire: true },
 );

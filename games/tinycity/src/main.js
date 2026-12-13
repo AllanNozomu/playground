@@ -21,7 +21,7 @@ const ui = {
 };
 
 const LANDMARK_NAMES = {
-  parish: 'Parish church', hotel: 'Hotel', localschool: 'Neighbourhood school',
+  parish: 'Parish church', hotel: 'Hotel', localschool: 'Neighbourhood school', coalmine: 'Coal mine', quarry: 'Stone quarry',
   townhall: 'Town hall', firestation: 'Fire station', police: 'Police station', postoffice: 'Post office', gasstation: 'Gas station', kombini: 'Kombini', drugstore: 'Drugstore', centralpark: 'Central park',
   bigpark: 'Big park', station: 'Train station', tvtower: 'TV tower', powerplant: 'Power plant',
   needle: 'Needle tower', latticetower: 'Lattice tower', skyspire: 'Sky spire',

@@ -3889,6 +3889,73 @@ function sawmill(B, b) {
   person(B, 0.8, 0.3, v + 1, 0, '#c8372d');
   truck(B, 0.85, -0.05, 0, '#7a4c2a');
 }
+// Coal mine (2x2, early industry, retired as the town grows): a steel headframe with
+// two sheave wheels over the shaft, its brick winding house and chimney, a conveyor up
+// to a loading bunker over a siding of coal wagons, and coal heaps.
+function coalmine(B, b) {
+  const v = b.v;
+  B.box('plain', 2, 0.008, 2, 0, 0, 0, '#6a645c');                                   // cinder yard
+  const hx = -0.45, hz = -0.4, H = 0.95, steel = pick(['#8c3b2e', '#3f5566', '#5a5f66'], v);
+  B.box('plain', 0.36, 0.05, 0.36, hx, 0.01, hz, '#7d776f');                          // shaft collar
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.beam(hx + sx * 0.15, 0.06, hz + sz * 0.15, hx + sx * 0.06, H, hz + sz * 0.06, 0.014, steel);
+  for (const y of [0.35, 0.65]) B.box('plain', 0.27 - y * 0.12, 0.02, 0.27 - y * 0.12, hx, y, hz, steel);   // bracing rings
+  B.beam(hx + 0.06, H, hz, hx + 0.42, 0.06, hz, 0.018, steel);                         // back leg
+  B.box('plain', 0.2, 0.03, 0.2, hx, H, hz, '#2f2f33');                                // sheave platform
+  for (const s of [-1, 1]) {
+    const z = hz + s * 0.05;
+    B.beam(hx, H + 0.11, z - 0.008, hx, H + 0.11, z + 0.008, 0.08, '#3b3f45', 12);     // sheave wheel
+    B.beam(hx + 0.08, H + 0.17, z, 0.12, 0.27, z, 0.004, '#202124', 3);                // winding rope
+  }
+  B.box('plain', 0.5, 0.3, 0.42, 0.37, 0.008, -0.55, '#9b5a43');                       // winding house
+  B.gable(0.56, 0.14, 0.48, 0.37, 0.308, -0.55, '#4a4643');
+  B.cyl(0.04, 0.055, 0.85, 0.78, 0.008, -0.82, '#8a4a36', 10);                         // chimney
+  // Siding along the front: ballast, rails, three wagons, one under the bunker.
+  B.box('plain', 2, 0.006, 0.22, 0, 0.01, 0.7, '#8a8178');
+  for (const z of [0.66, 0.74]) B.box('plain', 2, 0.01, 0.012, 0, 0.016, z, '#4a4a4f');
+  for (const x of [-0.7, -0.25, 0.2]) {
+    for (const dx of [-0.12, 0.12]) B.beam(x + dx, 0.034, 0.635, x + dx, 0.034, 0.765, 0.018, '#222', 8);
+    B.box('plain', 0.4, 0.12, 0.15, x, 0.046, 0.7, '#4b3a2e');
+    B.box('plain', 0.36, 0.03, 0.12, x, 0.166, 0.7, '#1d1c1b');                         // coal on top
+  }
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.beam(0.2 + dx * 0.14, 0.016, 0.7 + dz * 0.13, 0.2 + dx * 0.14, 0.3, 0.7 + dz * 0.13, 0.012, steel);
+  B.box('plain', 0.32, 0.18, 0.32, 0.2, 0.3, 0.7, '#55595e');                          // loading bunker
+  B.beam(hx + 0.16, 0.12, hz + 0.18, 0.2, 0.46, 0.56, 0.03, '#7a7f86');               // covered conveyor
+  B.pyramid(0.24, 0.2, -0.65, 0.008, 0.2, '#1f1e1d', 8);                              // coal heaps
+  B.pyramid(0.16, 0.14, -0.3, 0.008, 0.28, '#262422', 8);
+  B.pyramid(0.2, 0.16, 0.72, 0.008, 0.08, '#1f1e1d', 8);
+  person(B, 0.0, 0.12, v, 0, '#f2c43d');
+  person(B, 0.5, 0.35, v + 1, 0, '#f08a3c');
+}
+// Stone quarry (2x2, early industry, retired as the town grows): rock benches cut in
+// steps at the back, an excavator on the lowest, a crusher feeding a gravel heap by
+// conveyor, blocks of stone and dump trucks on the quarry floor.
+function quarry(B, b) {
+  const v = b.v;
+  B.box('plain', 2, 0.008, 2, 0, 0, 0, '#a39c8f');                                   // quarry floor
+  const rock = pick([['#b8b0a2', '#a89f90', '#c3bbad'], ['#c9b38f', '#b89f7a', '#d4c19f'], ['#9a9a96', '#8a8a86', '#a9a9a4']], v);
+  [[1.8, 0.12, -0.92, 0.02], [1.74, 0.24, -0.91, -0.3], [1.68, 0.38, -0.9, -0.6]].forEach(([w, h, back, front], i) =>
+    B.box('plain', w, h, front - back, 0, 0.008, (back + front) / 2, rock[i]));       // benches, highest at the back
+  // Excavator on the lowest bench, reaching for the face.
+  const ex = -0.35, ez = -0.12, ey = 0.128;
+  B.box('plain', 0.2, 0.03, 0.16, ex, ey, ez, '#2b2b2b');                              // tracks
+  B.box('plain', 0.16, 0.09, 0.14, ex, ey + 0.03, ez, '#e0b13c');                      // cab
+  B.beam(ex + 0.06, ey + 0.1, ez - 0.02, ex + 0.12, ey + 0.26, ez - 0.16, 0.014, '#e0b13c');
+  B.beam(ex + 0.12, ey + 0.26, ez - 0.16, ex + 0.16, ey + 0.14, ez - 0.24, 0.012, '#e0b13c');
+  B.box('plain', 0.07, 0.05, 0.05, ex + 0.16, ey + 0.1, ez - 0.25, '#55595e');           // bucket
+  // Crusher and conveyor to the gravel heap.
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.beam(0.45 + dx * 0.11, 0.008, 0.3 + dz * 0.11, 0.45 + dx * 0.11, 0.2, 0.3 + dz * 0.11, 0.012, '#6b6f75');
+  B.box('plain', 0.28, 0.14, 0.28, 0.45, 0.2, 0.3, '#7a7f86');                         // crusher housing
+  B.pyramid(0.17, 0.1, 0.45, 0.34, 0.3, '#5a5f66');
+  B.beam(0.52, 0.24, 0.42, 0.78, 0.18, 0.72, 0.02, '#4a4f55');                          // conveyor
+  B.pyramid(0.2, 0.18, 0.76, 0.008, 0.76, '#cfc8bb', 8);                               // gravel heap
+  for (let k = 0; k < 4; k++) {                                                        // cut blocks
+    const x = -0.85 + k * 0.17, s = 0.08 + (mix(v + k * 7919) % 4) * 0.012;
+    B.box('plain', s, s * 0.8, s, x, 0.008, 0.25 + (k % 2) * 0.12, rock[k % 3]);
+  }
+  truck(B, -0.3, 0.6, Math.PI / 2, pick(['#e0b13c', '#d65a3a', '#3b82c4'], v, 3));
+  truck(B, 0.15, 0.78, -Math.PI / 2, pick(['#e0b13c', '#d65a3a', '#3b82c4'], v, 5));
+  person(B, 0.15, 0.3, v, 0, '#f08a3c');
+}
 
 // The market hall grown up. 2x2: a brick hall with a glass roof lantern, stalls
 // under awnings on the square in front. 3x3: an iron-and-glass hall with a clock
@@ -6017,7 +6084,7 @@ export function drawModel(B, b) {
     if (f <= 2) house(B, vb); else if (f <= 5) block(B, vb); else if (f <= 14) apartment(B, vb); else tower(B, vb);
   } else {
     ({
-      farm, well, church, parish: church, hotel, store, plaza, townhall, school, localschool: school, park, bigpark, station, hospital,
+      farm, well, church, parish: church, hotel, store, plaza, townhall, school, localschool: school, coalmine, quarry, park, bigpark, station, hospital,
       stadium, ballpark, tvtower, firestation, police, postoffice, gasstation, kombini, drugstore, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,

@@ -18,13 +18,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     would add more than 10,000 draw calls. With no limit: one merged geometry, or
     instanced outlines and pins, for the whole list. Measure frame time and memory
     in headless Chrome at 1M with the largest row marked, before and after.
-- [ ] **Early industries that the town outgrows: a coal mine and a stone quarry.**
-  Like the lumber camp used to: placed early near the edge, then retired at a
-  later population with `retire: true` (`retireKind` puts houses on their tiles).
-  A coal mine (headframe, conveyor, coal heaps, rail wagons) and a stone quarry
-  (a pit with terraces, a crusher, trucks). Pick biomes and `at`/retire values from
-  `CATALOG.md` (what else is at the edge then); append at the end of `tiers.js`.
-
 ## Improvements (P3)
 
 Developer tooling and code structure: nothing in the game changes.

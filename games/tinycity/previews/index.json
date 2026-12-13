@@ -1,5 +1,5 @@
 {
- "roads": "90778f27503d261e",
+ "roads": "9ecd67be230efa2f",
  "house": "5327512cb3c7acc1",
  "farm": "aa2abee4554ebd80",
  "well": "e1547ffc2857c75b",
@@ -10,6 +10,9 @@
  "plaza": "f7f9a3c00f4c4835",
  "townhall": "01c10ef537ae2c4e",
  "school": "a36fef561aa5996e",
+ "localschool": "b71159c1bf0e0779",
+ "coalmine": "eb4e7b4bd024bbf8",
+ "quarry": "dda3573a6ad665c0",
  "park": "7d62e2a8be891f52",
  "bigpark": "ef82533536968d73",
  "station": "810c44e7ea3ef2b2",

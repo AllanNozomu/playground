@@ -7,6 +7,11 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 ## Unreleased (becomes v10 at the next push)
 
 **Added**
+- Early industries at the edge of town: a coal mine (headframe, winding house,
+  coal wagons under the loading bunker) on plains and snow maps from 1,000
+  people, and a stone quarry (rock benches, excavator, crusher, dump trucks)
+  from 2,500 everywhere but beach maps. The town outgrows them: houses take
+  their place at 25,000 and 40,000.
 - More public buildings as the city grows: neighbourhood schools from 5,000
   people (3 schools at 100,000, 14 at 1,000,000), a second and third
   university campus (300,000 and 700,000), a clinic for every 100,000 people,

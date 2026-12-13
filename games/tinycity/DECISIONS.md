@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | Coal mine (plains, snow; 1k → retired 25k) and stone quarry (not beach; 2.5k → retired 40k), 2x2 at the edge, not landmarks. | The user wanted early industries the town outgrows, using the `retire` mechanism the lumber camp no longer needs. Changes cities from 1,000. | "coal mine and quarry" |
 | 2026-12-13 | Neighbourhood schools are a separate spread kind `localschool` (the school model, `NOT_LANDMARK`); other public buildings repeat as landmark entries, like fire stations. | The first school stays the landmark, as `parish` does for churches; spread keeps schools apart across neighbourhoods. Changes cities from 5,000. | "more public buildings" |
 | 2026-12-13 | The lumber camp and sawmill are no longer retired; `retire`/`retireKind` stay for the coal mine and stone quarry. | The user wants them kept and counted (statistics row). Changes cities from 6,000. | "keep sawmill" |
 | 2026-12-13 | `models.js` stays one file; code is read by range (`tools/where.mjs`, then offset/limit), not split per model. The landmark-by-population table left CLAUDE.md (`where.mjs <kind>` / `CATALOG.md`). | Read results cost 1.4M tokens in a session from reading big files whole; narrow reads save more than a split, which would also mean ~140 browser modules and changing six tools that parse `models.js`. CLAUDE.md loads every session. | "where.mjs" |
