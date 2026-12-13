@@ -5,14 +5,23 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **Beach landmarks that never get placed.** On Fieldden (beach) the marina
-  (12k) and the seaport (80k) never find a lot; on Brookden (beach) the port (9k)
-  doesn't either. Older than v5. Shown as a WARN by `node tools/test.mjs heavy`
-  and in `CATALOG.md` → "Never placed by 1M".
-
-- [ ] **Rail terminal not placed in Meadowbrook (plains)** since bars and clothes
-  shops lost their 2x2 size (the later layout shifted). Same family as the beach
-  landmarks above.
+- [ ] **Fix the "landmarks placed by 1M" WARN.** The tests warn when a landmark
+  never finds a lot by 1M people. Today: rail terminal (Meadowbrook, plains),
+  marina and seaport (Fieldden, beach), port (Brookden, beach, heavy only). Also in
+  `CATALOG.md` → "Never placed by 1M". Older than v5 for the beach ones; the rail
+  terminal since bars and clothes shops lost their 2x2 size.
+  - [ ] A small debug option (e.g. `tools/why.mjs seed biome kind`) that tries the
+    landmark at 1M and counts why each candidate lot was turned down (water side,
+    reserved, a building it may not clear, road).
+  - [ ] Rail terminal: `growth.js` → `placeTerminal` tries only 4 sites (the two
+    ends of the line × two block offsets) and gives up on any building that isn't
+    a house, farm or industry. Let it also clear spread buildings (shops,
+    playgrounds, fields), rehoused like the rest, or try more sites along the line.
+  - [ ] Marina, seaport, port: run the debug option, then loosen the rule it
+    points to (likely the sea-side check in `placeSpecial`, `wet` / `wetSide`, or
+    the beach reserve).
+  - [ ] Then the WARN is gone in `node tools/test.mjs heavy`; turn it into a FAIL
+    so a new one is caught.
 
 - [ ] **Late ports never grow.** The 70k `dockGrow` entry is marked done even when
   no dock exists yet (`growDock` returns true without `st.dock`), so a port that
