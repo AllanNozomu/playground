@@ -93,7 +93,7 @@ if (Mr.length) {
   const errors = Mr.flatMap((r) => r.errors), zf = Mr.flatMap((r) => r.zfight), over = Mr.flatMap((r) => r.over);
   line(errors.length ? 'FAIL' : 'PASS', 'models: build', `${built.toLocaleString('en-US')} models (${what})`, errors);
   line(zf.length ? 'FAIL' : 'PASS', 'models: no z-fighting', zf.length ? `${zf.length} place(s)` : 'none', zf);
-  if (over.length) line('WARN', 'models: inside the lot', `${over.length} reach past the lot edge (by-design kinds: OVERHANG_OK in lib/kinds.mjs)`, over);
+  if (over.length) line('WARN', 'models: inside the lot', `${over.length} draw past their lot edge, in tiles (by-design kinds: OVERHANG_OK in lib/kinds.mjs)`, over);
   if (heavy) {                                         // geometry hash per kind, against the last heavy run
     const hashes = Object.assign({}, ...Mr.map((r) => r.hashes)), dir = ROOT + 'tools/out', file = dir + '/geometry.json';
     const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;

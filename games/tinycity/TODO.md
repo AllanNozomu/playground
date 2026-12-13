@@ -28,47 +28,11 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   opens after 70k (Woodwick: about 1M) stays a 2x2 dockyard. Fixing it changes
   those cities from then on.
 
-- [ ] **Bar 2x1: tables, benches and lights float.** `models.js` → `bar`, the
-  beer garden (`models.html?kind=bar&size=2x1&v=18`, every variant):
-  - Table tops at y 0.045 and benches at y 0.025, both 0.012 thick, with no legs.
-    Add legs (or make them solid boxes down to the lawn), as `cafeTable` and
-    `bench` do.
-  - The string lights hang at y 0.25 along the back (z -0.42) with nothing
-    holding them. Add two or three thin poles, or hang them from the bar's wall.
-  - The people seated at y 0.035 then sit on the benches.
-
 - [ ] **Mansion: the car stands on the fountain.** `models.js` → `mansion` puts the
   car at a fixed (-0.2, 0.42), 0.21 from the centre of the circular drive: on the
   lawn island inside it (radius 0.24), against the fountain (radius 0.12), in every
   variant (`models.html?kind=mansion&size=2x2&v=26`). Put it on the drive ring
   (radius 0.24–0.42), e.g. at (-0.33, 0.35) turned along the curve.
-
-- [ ] **Mansion: two trees grow through the side wings.** `models.js` → `mansion`
-  puts trees at (±0.9, -0.3) with a crown of radius 0.13 (x 0.77–1.03,
-  z -0.43 to -0.17). That is inside the wings (x 0.52–0.92, z -0.63 to -0.21,
-  roof to 0.94), with the trunk in the wall, in every variant
-  (`models.html?kind=mansion&size=2x2&v=4`). The crowns also cross the side hedge
-  and the lot edge (x 1.0). Move them clear of the wings, e.g. between the two front
-  trees on each side (x ±0.75, z 0.15 and 0.65), or drop them. Keep them off the
-  hedges, the drive and the car.
-
-- [ ] **Models reaching past their lot.** The model check warns `<kind> <size>
-  reaches X × Z from the centre`: the farthest point drawn, in tiles, along x and z
-  from the lot's centre. The lot ends at half its size (a 2x1 at 1.00 × 0.50), and
-  more than 0.06 past that is reported, so the part shows on the street or the
-  next lot. What sticks out (12 variants, plains):
-  - Fire station 2x1: the apron (`firestation`, 1.9 wide at x -0.15) ends at
-    x -1.10, 0.10 past the side. Shorten it to 1.8 or centre it.
-  - Power plant 3x3: a cooling tower's base (radius 0.58) is 0.07 out.
-  - Power plant 7x3 and 7x7: the transformer yard (1.3 wide at x 3.0) and its
-    grey frames, 0.15–0.17 past the side. Move it in by 0.2.
-  - Lattice tower 2x2: a brown part at ground level at the front (z 1.07), 0.07 out.
-  - Lake park, forest park, botanic garden: dirt paths (`drawPath`) run 0.08–0.10
-    past the edge at their entrances; end them at the edge.
-  - Lake park, forest park, water park, botanic garden: tree crowns by the edge,
-    0.06–0.14 out. Keep tree centres at least one crown radius inside.
-  - Then the WARN should be gone. Also make it say what it means, e.g.
-    `fire station 2x1: 0.10 past the lot edge (x)`, instead of the raw extent.
 
 - [ ] **Small park: outdoor gym on the path, and more to see.** In some variants
   the outdoor gym stands on the park's crossing paths
@@ -135,15 +99,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `look(B, …)` if there are several designs.
   - Not to confuse with what exists: the "Hotel" style of the grown `big` 2x2
     buildings and the spa hotel landmark (7x3). About 2–3 hours.
-
-- [ ] **1x1 L house: the garage and the tree go into the walls.** `models.js` →
-  `bigHouse` (the "L-shaped house with a garage" style of `house`,
-  `models.html?kind=house&size=1x1&v=4&floors=1`). The main block ends at
-  z = -0.04, but the garage (z -0.08 to 0.20) and its roof slab (-0.10 to 0.22)
-  start inside it. The tree (radius 0.1 at z 0.36) reaches back to z 0.26, into the
-  front of the wing (to z 0.28) and under its eaves. Start the garage at
-  z ≥ -0.04 and move the tree forward or make it smaller, keeping it inside the lot
-  and clear of the fence at z 0.47.
 
 ## Changes (P1)
 

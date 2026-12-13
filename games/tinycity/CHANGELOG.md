@@ -44,6 +44,14 @@ Nothing yet.
   above the nearest roofs, so downtown towers no longer hide them.
 
 **Fixed**
+- The L-shaped house's garage and tree no longer go into its walls.
+- The mansion's two back trees no longer grow through its side wings.
+- The bar's beer garden: tables and benches have legs, and the string lights
+  hang from poles.
+- Nothing is drawn past the lot any more: the fire station's apron, the power
+  plant's cooling tower and transformer yard, the lattice tower's legs, and the
+  paths and trees at the edges of the forest park, lake park, botanic garden and
+  water park.
 - Roofs turned the wrong way on factories, the botanic garden's glasshouses, the
   mansion's portico and the well.
 - The catalogue and models page show the port's real stages: a 2x2 dockyard at
@@ -56,6 +64,7 @@ Nothing yet.
 - Farms with a grain silo no longer park the tractor inside it.
 
 **For developers**
+- The model check says how far a model draws past its lot edge, in tiles.
 - `node tools/release.mjs [--push]` makes a version: heavy tests, previews,
   catalog, version bump, changelog, commit and tag.
 - `CATALOG.md` has a Fields section: a close-up of each crop (wheat, greens, corn,

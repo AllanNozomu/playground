@@ -67,9 +67,11 @@ export async function checkModels({ kinds, variants, hash }) {
             if (hash) h.update(bytes(pos)).update(bytes(m[k].attributes.color.array));
             for (let i = 0; i < pos.length; i += 3) { mx = Math.max(mx, Math.abs(pos[i])); mz = Math.max(mz, Math.abs(pos[i + 2])); }
           }
-          // Inside the lot, either way round (some models are drawn turned, e.g. the deep house).
-          const fits = (a, c) => mx <= a / 2 + 0.06 && mz <= c / 2 + 0.06;
-          if (!OVERHANG_OK.has(kind) && !fits(w, hh) && !fits(hh, w)) over.set(label, `reaches ${mx.toFixed(2)} × ${mz.toFixed(2)} from the centre`);
+          // Inside the lot, either way round (some models are drawn turned, e.g. the deep house):
+          // how far past the edge, in tiles, for the closer fit.
+          const past = (a, c) => ({ by: Math.max(mx - a / 2, mz - c / 2), axis: mx - a / 2 >= mz - c / 2 ? 'x' : 'z' });
+          const p1 = past(w, hh), p2 = past(hh, w), fit = p1.by <= p2.by ? p1 : p2;
+          if (!OVERHANG_OK.has(kind) && fit.by > 0.06) over.set(label, `${fit.by.toFixed(2)} past the lot edge (${fit.axis})`);
         } catch (e) {
           errors.set(`${label} (${biome})`, String(e.message).split('\n')[0]);
         }
