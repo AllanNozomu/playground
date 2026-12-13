@@ -21,9 +21,17 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 - [ ] **Sawmill and lumber camp: keep them, and count them in the statistics.**
   Neither has a row in the statistics (`main.js` → `STAT_GROUPS`). Today the town
   outgrows them: `tiers.js` retires the lumber camp at 6,000 and the sawmill at
-  20,000 (`retire: true`). Stop retiring them. Removing those two entries changes
-  growth from 6,000: note it in `DECISIONS.md`. Growth checks and the heavy run
-  must pass.
+  20,000 (`retire: true`). Stop retiring these two only: drop their two
+  `retire` entries in `tiers.js` and keep the mechanism itself (the `retire` flag,
+  `growth.js` → `retireKind`, the checks in `placeSpecial` and the landmarks list
+  that skip retired kinds) for the mines below. Changes growth from 6,000: note it
+  in `DECISIONS.md`. Growth checks and the heavy run must pass.
+- [ ] **Early industries that the town outgrows: a coal mine and a stone quarry.**
+  Like the lumber camp used to: placed early near the edge, then retired at a
+  later population with `retire: true` (`retireKind` puts houses on their tiles).
+  A coal mine (headframe, conveyor, coal heaps, rail wagons) and a stone quarry
+  (a pit with terraces, a crusher, trucks). Pick biomes and `at`/retire values from
+  `CATALOG.md` (what else is at the edge then); append at the end of `tiers.js`.
 - [ ] **More schools, universities and other public buildings as the city grows.**
   A city has one school and one university all the way to 1M. Counts today at
   100k / 1M (Fieldden and Brookden, the same in both):
