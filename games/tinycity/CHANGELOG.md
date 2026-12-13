@@ -28,6 +28,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - The hospital has an ambulance bay with two or three ambulances, and people
   outside.
 - The cathedral is about a third taller, with visitors on its square.
+- The spa hotel has a car park for its guests.
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
   and the convenience store.
 

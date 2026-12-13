@@ -3417,6 +3417,7 @@ function spahotel(B, b) {
   const v = b.v, accent = pick(['#2f8f9d', '#c9a227', '#9b6fd1', '#3a78c2'], v, 2);
   B.box('plain', 7, 0.01, 3, 0, 0, 0, '#79b35a');
   B.box('plain', 0.5, 0.012, 1.4, -1.55, 0, 0.8, '#cfcbc3');                      // driveway to the door
+  carPark(B, -2.5, 0.85, 1.2, 0.9, v);                                              // guests' car park beside the driveway
   // Hotel: a long block with a stepped top, balconies on the front.
   const hx = -2.15, hz = -0.75, floors = 6, H = FLOOR_H * floors;
   B.box('wall', 2.4, H, 0.8, hx, 0, hz, '#f4f1ea', { cell: 0.2 });
