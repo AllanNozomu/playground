@@ -35,15 +35,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     `dog`, `cat`, `scarecrow`, `elephant`, `giraffe`, `zebra`, `lion`, `rhino`,
     `leopard`, `gorilla`, `seaLion` (only sample calls to add). About 1–2 hours.
 
-- [ ] **New ship style: gas tanker.** A third `ship` style next to "Tanker" and
-  "Container ship" (`models.js` → `ship`, picked by `tanker = (v & 1) === 1`): an
-  LNG carrier with 4–5 big round tanks (domes) along the deck, the bridge house at
-  the stern, the same hull. Pick the style by `mix(v + k) % 3` (or keep the two
-  as they are and take gas tankers from part of the tanker variants, so ships
-  already in cities keep their look), with `look(B, 'Gas tanker')`. Check it in
-  `models.html?kind=ship` and on a beach map; mind the domes' height under the
-  suspension bridge. About an hour.
-
 - [ ] **New model: hotel (2x1 and 2x2, several floors).** A spread building
   (not a landmark), following the recipe in `CLAUDE.md`:
   - `tiers.js`: entries appended at the end, 2x1 and 2x2 (`SHOP_SIZE`-like,

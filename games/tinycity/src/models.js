@@ -5469,7 +5469,8 @@ function seaport(B, b) {
 // containers, bridge at the stern) or an oil tanker (red deck, pipes, domes).
 function ship(B, b) {
   const v = b.v, tanker = (v & 1) === 1, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
-  look(B, tanker ? 'Tanker' : 'Container ship');
+  const gas = tanker && mix(v + 3301) % 2 === 0;                                          // half the tankers carry gas
+  look(B, gas ? 'Gas tanker' : tanker ? 'Tanker' : 'Container ship');
   const hull = tanker ? pick(['#2b2f35', '#7a2a2a', '#2f4f6f'], v, 2) : pick(['#2f4f6f', '#3a3f45', '#6a2a2a'], v, 2);
   B.box('plain', 2.5, 0.16, 0.5, -0.1, -0.12, 0, hull);                                  // hull
   B.box('plain', 2.5, 0.05, 0.5, -0.1, -0.17, 0, '#a3322a');                              // red below the waterline
@@ -5478,7 +5479,16 @@ function ship(B, b) {
   B.box('plain', 0.45, 0.4, 0.44, -1.1, 0.05, 0, '#f2f2ee');                                // bridge house at the stern
   B.box('glass', 0.46, 0.06, 0.45, -1.1, 0.36, 0, '#2b3440');
   B.box('plain', 0.12, 0.2, 0.12, -1.25, 0.45, 0, pick(['#d9302a', '#2f6db5', '#f2c43d'], v, 3)); // funnel
-  if (tanker) {
+  if (gas) {                                                                              // LNG carrier: round tanks under domes
+    B.box('plain', 2.1, 0.06, 0.4, 0.1, 0.05, 0, '#b8bcc0');                              // tank deck
+    for (let k = 0; k < 5; k++) {
+      const x = -0.62 + k * 0.4;
+      B.cyl(0.18, 0.19, 0.06, x, 0.11, 0, '#d8d6d0', 16);                                   // skirt
+      B.add('plain', new THREE.SphereGeometry(0.18, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#f2f0ea', x, 0.17, 0); // dome
+      B.box('plain', 0.04, 0.03, 0.04, x, 0.345, 0, '#9aa0a6');                              // valve on top
+    }
+    B.box('plain', 1.7, 0.02, 0.03, 0.18, 0.37, 0, '#c9b03a');                            // walkway over the domes
+  } else if (tanker) {
     B.box('plain', 2.0, 0.03, 0.04, 0.15, 0.06, 0, '#c9b03a');                           // pipe run
     for (let k = 0; k < 4; k++) B.cyl(0.08, 0.08, 0.05, -0.5 + k * 0.45, 0.05, 0.12 * (k % 2 ? 1 : -1), '#d8d6d0', 10);
     B.box('plain', 0.05, 0.25, 0.05, 0.3, 0.05, 0, '#e0a030');                            // manifold crane

@@ -13,6 +13,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   some days, a food cart.
 - A second style of family house on two tiles: the bungalow, one low storey
   under a hipped roof, with a porch and a carport.
+- Gas tankers at sea: half the tankers now carry gas in five round domes.
 
 **Fixed**
 - A port that opens late (after 70,000 inhabitants) now grows into the big
