@@ -131,7 +131,7 @@ const STAT_GROUPS = [
     ['Bars', (st, n) => n((b) => b.kind === 'bar')],
     ['Clothes shops', (st, n) => n((b) => b.kind === 'clothes')],
     ['Car dealers', (st, n) => n((b) => b.kind === 'cardealer')],
-    ['Factories', (st, n) => n((b) => ['factory', 'industry', 'carplant', 'aircraftfactory', 'oilrefinery'].includes(b.kind))],
+    ['Factories', (st, n) => n((b) => ['industry', 'carplant', 'aircraftfactory', 'oilrefinery'].includes(b.kind))],
     ['Farms', (st, n) => n((b) => b.kind === 'farm')],
   ]],
   ['Leisure', [

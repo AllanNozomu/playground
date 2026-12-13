@@ -643,7 +643,7 @@ function park(B, b) {
   B.cyl(s * 0.16, s * 0.16, 0.02, s * 0.2, 0, -s * 0.2, '#4f9fd0', 14);
 }
 
-function factory(B, b) {
+function factoryShed(B, b) {                          // the industry "Factory" style
   const v = b.v;
   B.box('plain', 0.82, 0.42, 0.56, 0, 0, 0.1, '#a9aaa6');
   for (let i = 0; i < 3; i++) B.gable(0.56, 0.16, 0.27, -0.27 + i * 0.27, 0.42, 0.1, '#7f8a92', Math.PI / 2);
@@ -2349,7 +2349,7 @@ function industry(B, b) {
     truck(B, -0.3, 0.42, Math.PI / 2, '#f2f2f2');
   } else if (type === 1) {
     look(B, 'Factory');
-    factory(B, b);
+    factoryShed(B, b);
   } else if (type === 2) {                                                      // tank farm
     look(B, 'Tank farm');
     for (const [x, z] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.22], [0.22, 0.22]]) {
@@ -5617,7 +5617,7 @@ function perimeterFence(B, w, d, o) {
 const VISITORS = {
   park: 3, bigpark: 5, centralpark: 16, forestpark: 10, lakepark: 12, botanicgarden: 12, playground: 4, plaza: 6,
   market: 6, amusementpark: 20, waterpark: 12, busstation: 7, circus: 5, cemetery: 2, museum: 3,
-  airport: 10, factory: 3, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2,
+  airport: 10, carplant: 6, aircraftfactory: 6, oilrefinery: 4, supermarket: 4, spahotel: 6, cardealer: 2,
 };
 const VISIT_AREA = {
   airport: (b) => { const depth = b.w === 7 ? b.h : b.w; return [0, depth / 2 - 0.7, 6.4, 1.2]; }, // the street side, not the runways
@@ -5704,7 +5704,7 @@ export function drawModel(B, b) {
     if (f <= 2) house(B, vb); else if (f <= 5) block(B, vb); else if (f <= 14) apartment(B, vb); else tower(B, vb);
   } else {
     ({
-      farm, well, church, store, plaza, townhall, school, park, bigpark, factory, station, hospital,
+      farm, well, church, store, plaza, townhall, school, park, bigpark, station, hospital,
       stadium, ballpark, tvtower, firestation, police, postoffice, gasstation, kombini, drugstore, clinic, mall, port, airport, powerplant, university, industry,
       centralpark, big, needle, latticetower, skyspire,
       windmill, cemetery, playground, watertower, library, market, lighthouse, parkinglot, museum, theatre,

@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | No separate `factory` kind: factories are only the grown `industry` (its "Factory" style draws with `factoryShed`). | Two fixed 1x1 factories next to hundreds of grown industry lots with the same look were confusing; removing them changes cities from 2.5k. | "remove the factory kind" |
 | 2026-12-13 | Versions are made by a local script, `tools/release.mjs`, not CI or a git hook. | The user pushes without spending Claude time; CI would have to commit previews back, and a pre-push hook would slow every agent pushing to the shared repo. | "release script" |
 | 2026-12-12 | Tests live in `tools/`, in two tiers: quick after every change, heavy before a push or when asked. Model checks run in Node, not Chrome. | Scratchpad scripts kept getting wiped; full runs took minutes of every core; models build geometry and draw nothing, so a browser only added cost. Node and Chrome geometry checked byte-identical. | "quick and heavy checks in tools/" |
 | 2026-12-12 | One version per push (`src/version.js`, tags `tinycity-vN`), with a player-facing `CHANGELOG.md`; this file keeps the why. Old pushes v1–v4 not written up. | The user wants to know what each push changed; git lists commits, not changes a player sees. Backfilling ~50 old commits would cost ~10–15k tokens for little use. | "versions, changelog, docs clean-up" |

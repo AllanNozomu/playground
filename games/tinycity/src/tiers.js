@@ -63,8 +63,6 @@ export const SPECIALS = [
   { kind: 'centralpark', at: 800,    w: 7, h: 7, reserved: true },
   { kind: 'park',        at: 1400,   w: 2, h: 2, place: 'mid', ground: 'park', spread: 'rec', replaces: 'rec-none' },
   { kind: 'clinic',      at: 2200,   w: 2, h: 1, place: 'mid', rotatable: true, faceRoad: true },
-  { kind: 'factory',     at: 2500,   w: 1, h: 1, place: 'industry' },
-  { kind: 'factory',     at: 3200,   w: 1, h: 1, place: 'industry' },
   // Railway stations (at most three), the first on the line near the centre, the others further out.
   { kind: 'station',     at: 3000,   rail: true },
   { kind: 'station',     at: 30000,  rail: true },

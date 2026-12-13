@@ -30,6 +30,9 @@ Nothing yet.
   and a trash can at every bus stop.
 
 **Changed**
+- The two stand-alone factories (from 2,500 and 3,200 inhabitants) are gone; the
+  industrial zone keeps its own factories, warehouses and tank farms. Cities from
+  2,500 inhabitants on are laid out a little differently.
 - Bars and clothes shops no longer come in the big 2x2 size; those are 2x1 now.
 - Small houses counted as shops now look like shops: a shop window with a sign
   and a striped awning on the ground floor, goods or a bench outside.
