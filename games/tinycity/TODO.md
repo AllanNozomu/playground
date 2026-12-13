@@ -48,6 +48,13 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   "Bungalow": one low storey under a hipped roof, a porch along the front, a
   carport instead of the garage). Check on `models.html?kind=house2`, wide and deep.
 
+- [ ] **A 2x2 school.** Today one school, 2x1 (650 people). Add a 2x2 size:
+  a bigger school with a sports court and a schoolyard, following the "another
+  size of an existing kind" recipe in `CLAUDE.md` (`school` branches to a
+  `bigSchool` at the top). Decide with the user whether it replaces the 2x1 as a
+  growth stage (`replaces`/`growsIn`, e.g. at 20k) or is added as more schools
+  (appended `SPECIALS` entries, e.g. 20k and 120k). Changes cities from then on.
+
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
