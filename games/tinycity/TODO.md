@@ -44,11 +44,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
   Models: `station` branches by size (`station5`, `bigStation`). Changes cities
   from 3k on: note it in `DECISIONS.md`.
 
-- [ ] **People at the malls.** `models.js` → `VISITORS` has no `mall`: add
-  shoppers on the forecourt and car park for each size (3x3 → 7x3 → 7x7), with
-  `KEEP_OUT`/`VISIT_AREA` if they land on roofs or roads; maybe a kiosk in
-  `AMENITIES`. Check `models.html?kind=mall` at every size.
-
 - [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
   street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
   first if they're new (`tools/lib/parts.mjs`).
