@@ -25,6 +25,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - `node tools/why.mjs <seed> <biome> <kind>` says why a landmark never finds a
   lot: what turned each candidate lot down, at its first and last try.
 - The model check says how far a model draws past its lot edge, in tiles.
+- `tools/release.mjs` numbers its steps (Step 2/5…); on a terminal the heavy tests
+  and previews show a live line with their progress and the time since the start.
 
 ## v7 — 2026-12-13
 

@@ -17,6 +17,7 @@ import { serve, browser as launch, importMap } from './lib/serve.mjs';
 import { PARTS } from './lib/parts.mjs';
 import { GROUND, CITY, find, dirOf } from './lib/roads.mjs';
 import { createHash } from 'node:crypto';
+import { progress } from './lib/progress.mjs';
 
 const DIR = ROOT + 'previews', INDEX = DIR + '/index.json', W = 400, H = 300;
 const all = process.argv.includes('--all');
@@ -57,6 +58,7 @@ window.__render = async (specs, prev) => {
   setBiome('plains');
   const out = [];
   for (const b of specs) {
+    window.__tick?.();
     const key = b.key || b.kind;
     let model;
     if (b.draw) { const B = new M.Builder(); new Function('B', 'D', 'F', 'M', b.draw)(B, M.figD(B), F, M); model = B.build(); }
@@ -98,7 +100,8 @@ const t0 = performance.now();
 const server = await serve({ '/__previews.html': page });
 const browser = await launch();
 const tab = await browser.newPage();
-const errors = [];
+const errors = [], bar = progress(specs.length + parts.length, 'pictures');
+await tab.exposeFunction('__tick', () => bar.tick());
 tab.on('pageerror', (e) => errors.push(e.message));
 await tab.goto(`${server.base}/__previews.html`, { waitUntil: 'networkidle0' });
 await tab.waitForFunction(() => window.__ready, { timeout: 120000 });
@@ -111,6 +114,7 @@ const roadsHash = createHash('sha1').update(['growth.js', 'tiers.js', 'rng.js', 
   .map((f) => readFileSync(ROOT + 'src/' + f)).join('\0') + JSON.stringify(GROUND)).digest('hex').slice(0, 16);
 let roadsDrawn = 0;
 if (prev.roads !== roadsHash || GROUND.some((r) => !existsSync(`${DIR}/${dirOf(r)}/${r.name}.jpg`))) {
+  bar.total(specs.length + parts.length + GROUND.length);
   const spots = find(), road = await browser.newPage();
   road.on('pageerror', (e) => errors.push(e.message));
   await road.setViewport({ width: 800, height: 600 });
@@ -129,9 +133,11 @@ if (prev.roads !== roadsHash || GROUND.some((r) => !existsSync(`${DIR}/${dirOf(r
       await new Promise((r) => setTimeout(r, 1200));                // chunks near the camera redraw
       await road.screenshot({ path: `${DIR}/${dirOf(r)}/${r.name}.jpg`, type: 'jpeg', quality: 82, clip: { x: 0, y: 0, width: 800, height: 600, scale: 0.5 } });
       roadsDrawn++;
+      bar.tick();
     }
   }
 }
+bar.end();
 await browser.close();
 server.close();
 

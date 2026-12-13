@@ -20,6 +20,7 @@ import { Worker } from 'node:worker_threads';
 import { cpus, setPriority } from 'node:os';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { allKinds, touched, ROOT } from './lib/kinds.mjs';
+import { progress } from './lib/progress.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
@@ -54,7 +55,7 @@ if (kinds.length) {                                    // spread kinds over the 
   kinds.forEach((k, i) => parts[i % n].push(k));
   for (const p of parts) queue.push({ job: 'models', file: './lib/model-checks.mjs', kinds: p, variants: heavy ? 12 : 4, hash: heavy });
 }
-const results = [];
+const results = [], bar = progress(queue.length, 'jobs');
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
   while (queue.length) {
     const { file, ...data } = queue.shift();
@@ -63,8 +64,10 @@ await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () 
       w.once('message', (m) => res({ job: data.job, ...m }));
       w.once('error', (e) => res({ job: data.job, crash: `${data.seed || data.kinds.join(',')}: ${e.message}` }));
     }));
+    bar.tick();
   }
 }));
+bar.end();
 
 // ---- report
 let failed = false;
