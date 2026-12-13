@@ -239,3 +239,15 @@ Developer tooling and code structure: nothing in the game changes.
 
 - [ ] **Grown cities cached on disk for the heavy tests**, keyed by a hash of
   `growth.js` + `tiers.js`, so repeated heavy runs skip regrowing.
+
+- [ ] **Progress status while the release script runs.** Today the heavy tests
+  and the previews print nothing until they finish. Show one live status line
+  that updates in place, e.g.
+  `[1/3 heavy tests] 12/32 jobs · 0:48 elapsed`:
+  - `tools/release.mjs`: which step of 3 (heavy tests, previews, catalog) and the
+    total time since the start.
+  - `tools/test.mjs`: jobs done out of the total from the worker pool (20 growth
+    cities plus the model batches), with the time so far.
+  - `tools/previews.mjs`: pictures done out of the total.
+  - Only on a terminal (`process.stdout.isTTY`), so logs and other agents' runs
+    keep the plain one-line-per-check output.
