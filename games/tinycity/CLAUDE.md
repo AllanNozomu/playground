@@ -270,7 +270,8 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
 - Floating-point ties: models are merged per chunk, so coplanar faces z-fight.
   Offset by ≥ 0.002 (the `zfight` check finds them).
 - A landmark that never fits retries with back-off forever. If a new spec "never
-  appears", check its lot rules first (`faceRoad` without a road, `woods` in the
+  appears", run `node tools/why.mjs <seed> <biome> <kind>` to see what turns its
+  lots down, then check its lot rules (`faceRoad` without a road, `woods` in the
   desert, a reserved site).
 - `growTo` must give the same state whether you arrive growing or shrinking.
   Never keep state outside `st` that steps depend on.
@@ -284,6 +285,7 @@ puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 |---|---|---|
 | `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
 | `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind against the last heavy run (proves a refactor changed nothing). |
+| `node tools/why.mjs <seed> <biome> <kind> [pop]` | a landmark never placed | Counts why each candidate lot was turned down, at its first and last try. |
 | `node tools/release.mjs [--push]` | making a version | Everything in "One version per push" above. |
 | `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |
 

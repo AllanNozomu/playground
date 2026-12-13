@@ -64,6 +64,8 @@ Nothing yet.
 - Farms with a grain silo no longer park the tractor inside it.
 
 **For developers**
+- `node tools/why.mjs <seed> <biome> <kind>` says why a landmark never finds a
+  lot: what turned each candidate lot down, at its first and last try.
 - The model check says how far a model draws past its lot edge, in tiles.
 - `node tools/release.mjs [--push]` makes a version: heavy tests, previews,
   catalog, version bump, changelog, commit and tag.

@@ -1059,31 +1059,47 @@ function pickBusSite(st, b) {
 function placeTerminal(st, spec, n) {
   if (st.railLo > 0 || st.railHi < N) return false;                       // wait for the line to be finished
   const alongH = st.railAxis === 'h';
-  let best = null;
-  for (const a0 of [1, N - 8]) {
-    // Astride the railway on whole blocks: the two blocks (and the road between)
-    // that hold the line, so it takes a cross of roads like any 7x7.
-    const first = st.railLine - 3 - (((st.railLine - 4) % S) + S) % S;  // the block start at or before railLine - 3
-    for (const c0 of [first, first + S]) {
-      if (st.railLine < c0 || st.railLine > c0 + 6) continue;          // the line must run through it
-      const [x, y, w, h] = alongH ? [a0, c0, 7, 7] : [c0, a0, 7, 7];
-      let ok = true, cost = 0;
-      for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
-        const t = idx(x + dx, y + dy), o = st.owner[t];
-        if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && st.reserved[t] !== RESERVED_RAIL)) { ok = false; break; }
-        if (o >= 0) {
-          const k = st.buildings[o].kind;
-          if (!['house', 'farm', 'industry', 'big', 'house2', 'lhouse'].includes(k)) { ok = false; break; }
-          cost++;
+  // A small spread building (a shop, a playground…) wholly inside the site may go
+  // too, but only if no site is free without that (so cities where it fits keep it).
+  const small = (o, x, y) => NOT_LANDMARK.has(o.kind) && !PLAIN_KINDS.has(o.kind) && o.w * o.h <= 4 &&
+    o.x >= x && o.y >= y && o.x + o.w <= x + 7 && o.y + o.h <= y + 7;
+  const find = (loose) => {
+    let best = null;
+    for (const a0 of [1, N - 8]) {
+      // Astride the railway on whole blocks: the two blocks (and the road between)
+      // that hold the line, so it takes a cross of roads like any 7x7.
+      const first = st.railLine - 3 - (((st.railLine - 4) % S) + S) % S;  // the block start at or before railLine - 3
+      for (const c0 of [first, first + S]) {
+        if (st.railLine < c0 || st.railLine > c0 + 6) continue;          // the line must run through it
+        const [x, y, w, h] = alongH ? [a0, c0, 7, 7] : [c0, a0, 7, 7];
+        let ok = true, cost = 0;
+        for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+          const t = idx(x + dx, y + dy), o = st.owner[t];
+          if (st.water[t] || st.highway[t] || st.power[t] || (st.reserved[t] && st.reserved[t] !== RESERVED_RAIL)) { ok = false; break; }
+          if (o >= 0) {
+            const k = st.buildings[o].kind;
+            if (!['house', 'farm', 'industry', 'big', 'house2', 'lhouse'].includes(k) && !(loose && small(st.buildings[o], x, y))) { ok = false; break; }
+            cost++;
+          }
+          if (st.road[t]) cost += 0.5;
         }
-        if (st.road[t]) cost += 0.5;
+        if (ok && (!best || cost < best.cost)) best = { x, y, w, h, cost };
       }
-      if (ok && (!best || cost < best.cost)) best = { x, y, w, h, cost };
     }
-  }
+    return best;
+  };
+  const best = find(false) || find(true);
   if (!best) return false;
   const { x, y, w, h } = best;
-  const popBefore = st.pop, rehoused = demolishFor(st, '-', x, y, w, h);
+  const popBefore = st.pop;
+  let rehoused = demolishFor(st, '-', x, y, w, h);
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {          // small spread buildings left on the site
+    const t = idx(x + dx, y + dy), o = st.owner[t] >= 0 ? st.buildings[st.owner[t]] : null;
+    if (o && o.kind !== 'gone' && small(o, x, y)) {
+      rehoused += capacity(o); st.pop -= capacity(o); o.kind = 'gone';
+      for (let ty = o.y; ty < o.y + o.h; ty++) for (let tx = o.x; tx < o.x + o.w; tx++) st.ground[idx(tx, ty)] = G_GRASS;
+    }
+  }
   clearStreets(st, x, y, w, h);
   const towardsCentre = st.railLine < C;
   const rot = alongH ? (towardsCentre ? 0 : 2) : (towardsCentre ? 1 : 3);

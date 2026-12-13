@@ -5,23 +5,21 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Bugs (P1)
 
-- [ ] **Fix the "landmarks placed by 1M" WARN.** The tests warn when a landmark
-  never finds a lot by 1M people. Today: rail terminal (Meadowbrook, plains),
-  marina and seaport (Fieldden, beach), port (Brookden, beach, heavy only). Also in
-  `CATALOG.md` → "Never placed by 1M". Older than v5 for the beach ones; the rail
-  terminal since bars and clothes shops lost their 2x2 size.
-  - [ ] A small debug option (e.g. `tools/why.mjs seed biome kind`) that tries the
-    landmark at 1M and counts why each candidate lot was turned down (water side,
-    reserved, a building it may not clear, road).
-  - [ ] Rail terminal: `growth.js` → `placeTerminal` tries only 4 sites (the two
-    ends of the line × two block offsets) and gives up on any building that isn't
-    a house, farm or industry. Let it also clear spread buildings (shops,
-    playgrounds, fields), rehoused like the rest, or try more sites along the line.
-  - [ ] Marina, seaport, port: run the debug option, then loosen the rule it
-    points to (likely the sea-side check in `placeSpecial`, `wet` / `wetSide`, or
-    the beach reserve).
-  - [ ] Then the WARN is gone in `node tools/test.mjs heavy`; turn it into a FAIL
-    so a new one is caught.
+- [ ] **Fix the "landmarks placed by 1M" WARN: water landmarks.** Still never
+  placed: marina and seaport (Fieldden, beach), port (Brookden, beach, heavy
+  only). `node tools/why.mjs Fieldden beach marina` shows why: the coast (and in
+  Brookden the wide river) doesn't line up with the block grid. A 3x3 or 7x3 lot
+  must start at a block start, so near the water it either has water inside it or
+  stops one tile short of the water (the beach or a road line between), and needs
+  2–3 water tiles right beside it. Choose one, each changes beach cities from
+  when these landmarks appear:
+  - Let water landmarks (`water`, `sea`) start one tile off the block grid on
+    their water side, so the lot ends at the shore.
+  - Count water one tile further out for them (across the beach or an unbuilt
+    road line); the model would then reach across that tile to the water.
+  - Lay the sea's coast along a road line (`createWorld`), so blocks end at the
+    shore; changes every beach map.
+  - Then turn the WARN into a FAIL in `tools/test.mjs` so a new case is caught.
 
 - [ ] **Late ports never grow.** The 70k `dockGrow` entry is marked done even when
   no dock exists yet (`growDock` returns true without `st.dock`), so a port that
