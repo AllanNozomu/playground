@@ -23,14 +23,13 @@ line numbers don't). When it and the code disagree, the code wins: fix this file
   only before a push or when asked (see Testing).
 - **Decisions** go in `DECISIONS.md`, one line each, in the same commit. Read it
   before changing something that looks deliberate.
-- **One version per push.** When the user asks to push or to prepare a version:
-  `node tools/test.mjs heavy`; bump `src/version.js`; turn "Unreleased" in
-  `CHANGELOG.md` into the new version (player terms, from
-  `git log tinycity-vN..HEAD -- games/tinycity`); `node tools/previews.mjs` then
-  `node tools/catalog.mjs`;
-  commit "tinycity: vN+1"; tag `tinycity-vN+1`. Push only when asked
-  (`git push origin main --tags`). Between versions, add notable changes to
-  "Unreleased".
+- **One version per push.** The user makes versions with `node tools/release.mjs
+  [--push]`: it checks the changelog against the commits (y/n), runs the heavy
+  tests, previews and catalog, bumps `src/version.js`, turns "Unreleased" in
+  `CHANGELOG.md` into the version, commits "tinycity: vN+1" and tags
+  `tinycity-vN+1`. If asked to prepare a version, make sure "Unreleased" covers
+  `git log tinycity-vN..HEAD -- games/tinycity` in player terms, then run it (no
+  `--push` unless asked). Between versions, add notable changes to "Unreleased".
 
 ## Files
 
@@ -285,6 +284,7 @@ puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 |---|---|---|
 | `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
 | `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind against the last heavy run (proves a refactor changed nothing). |
+| `node tools/release.mjs [--push]` | making a version | Everything in "One version per push" above. |
 | `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |
 
 Options: `--kinds=a,b`, `--only=growth|models`, `--all`, `--since=REF`, `-v`.

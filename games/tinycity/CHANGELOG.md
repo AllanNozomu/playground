@@ -47,6 +47,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - Farms with a grain silo no longer park the tractor inside it.
 
 **For developers**
+- `node tools/release.mjs [--push]` makes a version: heavy tests, previews,
+  catalog, version bump, changelog, commit and tag.
 - `CATALOG.md` has a Fields section: a close-up of each crop (wheat, greens, corn,
   lavender, orchard, pasture).
 

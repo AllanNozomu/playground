@@ -5,7 +5,8 @@
   "description": "Checks for TinyCity: node test.mjs [quick|heavy], node shot.mjs <link>",
   "scripts": {
     "quick": "node test.mjs quick",
-    "heavy": "node test.mjs heavy"
+    "heavy": "node test.mjs heavy",
+    "release": "node release.mjs"
   },
   "devDependencies": {
     "puppeteer": "26.1.0",
