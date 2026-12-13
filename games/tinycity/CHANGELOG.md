@@ -18,6 +18,8 @@ in the game is `src/version.js` (it also appears in copied bug reports).
   line up with the streets; some beach maps never had them.
 
 **Changed**
+- The small L-shaped house has no garage any more: a flower bed and bushes
+  fill its free corner.
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach
   and the convenience store.
 

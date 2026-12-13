@@ -218,7 +218,7 @@ const look = (B, name) => { B.look = name; };
 
 function house(B, b) {
   if (b.comm) return shopHouse(B, b);
-  if ((b.v >>> 13) % 5 === 0) { look(B, 'L-shaped house with a garage'); return bigHouse(B, b); }
+  if ((b.v >>> 13) % 5 === 0) { look(B, 'L-shaped house'); return bigHouse(B, b); }
   look(B, 'Gabled house');
   const v = b.v, f = b.floors;
   const w = 0.56 + ((v >>> 3) % 4) * 0.04, d = 0.46 + ((v >>> 5) % 3) * 0.04;
@@ -250,8 +250,8 @@ function shopHouse(B, b) {
   person(B, 0.22, 0.3, v + 7, 0.004);
 }
 
-// A bigger house on one tile: an L-shaped house with an attached garage, a
-// driveway and a garden. (Pools only come with the bigger family houses.)
+// A bigger house on one tile: an L-shaped house with a garden in the corner the
+// wing leaves free. (Pools only come with the bigger family houses.)
 function bigHouse(B, b) {
   const v = b.v, f = b.floors, h = f * FLOOR_H + 0.05;
   const wall = pick(HOUSE_WALLS, v), roof = pick(ROOFS, v, 4), flip = (v >>> 15) & 1 ? -1 : 1;
@@ -259,10 +259,9 @@ function bigHouse(B, b) {
   B.gable(0.78, 0.24, 0.44, 0, h, -0.22, roof);
   B.box('wall', 0.3, h, 0.36, flip * 0.2, 0, 0.1, wall, { cell: 0.24 });           // wing
   B.gable(0.36, 0.2, 0.42, flip * 0.2, h, 0.1, roof, Math.PI / 2);
-  B.box('plain', 0.26, 0.2, 0.24, -flip * 0.27, 0, 0.085, pick(HOUSE_WALLS, v, 2)); // garage, against the house (z -0.04)
-  B.box('plain', 0.3, 0.03, 0.26, -flip * 0.27, 0.2, 0.095, '#6d6a66');
-  B.box('plain', 0.2, 0.15, 0.01, -flip * 0.27, 0, 0.205, '#e8e6e1');
-  B.box('plain', 0.22, 0.01, 0.24, -flip * 0.27, 0, 0.33, '#c9c4b8');                // driveway
+  flowerBed(B, -flip * 0.24, 0.12, 0.12, v);                                        // garden in the free corner
+  B.box('plain', 0.08, 0.01, 0.2, -flip * 0.02, 0, 0.36, '#c9c4b8');                 // path from the door to the gate
+  bush(B, -flip * 0.4, 0.36); bush(B, -flip * 0.4, -0.0, 0.8);
   B.box('plain', 0.07, 0.07, 0.07, -0.2, h + 0.05, -0.3, '#8a6f62');
   B.sphere(0.08, flip * 0.3, 0.16, 0.37, '#4f8f3e');                                // tree, clear of the wing (z 0.28)
   B.cyl(0.015, 0.02, 0.1, flip * 0.3, 0, 0.37, '#7a5634', 5);
