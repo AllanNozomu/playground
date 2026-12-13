@@ -5632,9 +5632,10 @@ const KEEP_OUT = {                                     // in model coordinates, 
 };
 const SWIMMERS = { waterpark: 18, club: 4, spahotel: 5 };
 // Kiosks and outdoor gyms (figures.js) on open floor, by kind. `paved`:
-// only on paving, not on grass (keeps them off stadium pitches).
+// only on paving, not on grass (keeps them off stadium pitches). `off(x, z)`: centres
+// to avoid, for amenities only (the small park's crossing paths, where people may walk).
 const AMENITIES = {
-  park: { gym: 1 }, bigpark: { kiosk: 1, gym: 1 }, centralpark: { kiosk: 2, gym: 1 },
+  park: { gym: 1, off: (x, z) => Math.abs(x) < 0.32 || Math.abs(z) < 0.32 }, bigpark: { kiosk: 1, gym: 1 }, centralpark: { kiosk: 2, gym: 1 },
   forestpark: { kiosk: 1, gym: 1 }, lakepark: { kiosk: 2, gym: 1 }, botanicgarden: { kiosk: 1 },
   amusementpark: { kiosk: 4 }, waterpark: { kiosk: 2 }, zoo: { kiosk: 2 },
   stadium: { kiosk: 2, paved: true }, bigstadium: { kiosk: 3, paved: true }, ballpark: { kiosk: 3, paved: true },
@@ -5721,7 +5722,7 @@ export function drawModel(B, b) {
     perimeterFence(B, b.kind === 'airport' ? 7 : Math.max(b.w, b.h), FENCED[b.kind].depth || depth, FENCED[b.kind]);
   }
   const am = AMENITIES[b.kind];
-  if (am) amenities(B, floorProbe(B), am, vb.v, [0, 0, b.w, b.h], KEEP_OUT[b.kind]);
+  if (am) { const ko = KEEP_OUT[b.kind]; amenities(B, floorProbe(B), am, vb.v, [0, 0, b.w, b.h], am.off && ko ? (x, z) => am.off(x, z) || ko(x, z) : am.off || ko); }
   const nv = VISITORS[b.kind], ns = SWIMMERS[b.kind];
   if (nv || ns) {                                      // people on open floor only, swimmers in the water
     const probe = floorProbe(B), big = Math.max(b.w, b.h);

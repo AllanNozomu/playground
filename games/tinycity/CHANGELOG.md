@@ -13,6 +13,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - People now stand around the square's fountain, and a few more visit small
   parks, cemeteries and the museum: open ground the model leaves to the lot
   counts as floor for them.
+- The small park's outdoor gym no longer stands on its paths.
 
 **Changed**
 - No more trash cans: gone from parks, squares, stadiums, bus stops, the beach

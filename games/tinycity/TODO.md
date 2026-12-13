@@ -21,13 +21,9 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
     shore; changes every beach map.
   - Then turn the WARN into a FAIL in `tools/test.mjs` so a new case is caught.
 
-- [ ] **Small park: outdoor gym on the path, and more to see.** In some variants
-  the outdoor gym stands on the park's crossing paths
-  (`models.html?kind=park&size=2x2&v=7`): the paths lie flat at ground level, so
-  `amenities` takes them for open floor, and `park` has no `KEEP_OUT`. Fix with a
-  `KEEP_OUT.park` for the path strips (or keep gyms off non-green floor). Then add:
-  benches along the paths, flower pots, and small street stalls (a food or
-  ice-cream cart). Shared parts first if they're new (`tools/lib/parts.mjs`).
+- [ ] **Small park: more to see.** Benches along the paths, flower pots, and small
+  street stalls (a food or ice-cream cart) in `models.js` → `park`. Shared parts
+  first if they're new (`tools/lib/parts.mjs`).
 
 - [ ] **Boats and missing figures on the models page.** The cargo and cruise ships
   are kinds (`ship`, `cruise`) and already listed. Missing:
