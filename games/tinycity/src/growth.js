@@ -652,6 +652,54 @@ function placeSpecial(st, spec, n) {
   return true;
 }
 
+// Placement terms: the named rules a lot is judged by once its footprint can be
+// cleared (searchLots). A spec's flags pick its terms (`on`). In this order, a term
+// may turn the lot down (`test`, false; `why` is the reason tools/why.mjs counts) or
+// give the lot its score so far (`score`). A new rule is written once here, and any
+// spec uses it through its flag. L: the lot (x, y, w, h, centre cx/cy, distance d,
+// houses and trees it clears, road and water around it, score). q: the search
+// (spec, st, pop, R, want, plan, planning, the lists to keep apart from, gapTo).
+const PLACE_TERMS = [
+  // Access and water
+  { name: 'road', on: (s, q) => !q.planning && s.needsRoad !== false, test: (L) => L.nearRoad, why: 'no road beside it' },  // a lighthouse can stand on a bare riverbank
+  { name: 'faceRoad', on: (s, q) => !q.planning && s.faceRoad, test: (L) => L.nearLong, why: 'no road along a long side' }, // its front (a long side) must be on the street
+  { name: 'offGrid', on: (s) => s.offGrid, test: (L) => DIRS[L.wetSide][0] === L.gx && DIRS[L.wetSide][1] === L.gy, why: 'its shifted edge is not the shore' },
+  { name: 'water', on: (s) => s.water, test: (L) => L.wet[L.wetSide] >= Math.min(2, L.w, L.h), why: 'too little water along its sides' }, // a 1x1 lighthouse needs only one river tile
+  { name: 'water in front', on: (s) => s.water, test: (L) => L.w === L.h || L.wetSide % 2 === (L.w >= L.h ? 0 : 1), why: 'water only along a short side' }, // the model's front is a long side
+  { name: 'sea', on: (s) => s.sea, test: (L) => L.wet[L.wetSide] >= (DIRS[L.wetSide][0] ? L.h : L.w), why: 'sea along only part of its front' },
+  { name: 'dock', on: (s) => s.dock, test: (L) => L.wet[L.wetSide] >= 3 && L.wetSide % 2 === (L.w >= L.h ? 0 : 1), why: 'no water along a long side' },
+  { name: 'reachable', on: (s, q) => !!q.planning,                    // planning: a street must be able to reach it later (ensureAccess)
+    test: (L, q) => (L.side = accessSide(q.st, L.x, L.y, L.w, L.h, q.spec)) >= 0 || q.spec.needsRoad === false, why: 'no street can reach it' },
+  // Where it wants to be: one aim per spec (`place`)
+  { name: 'ring', on: (s) => s.place !== 'industry' && s.place !== 'park', score: (L, q) => -Math.abs(L.d - q.want) },   // center, mid, edge (DIST_PREF), power
+  { name: 'industry', on: (s) => s.place === 'industry', score: (L, q) => -Math.hypot(L.cx - q.target[0], L.cy - q.target[1]) },
+  { name: 'park', on: (s) => s.place === 'park', score: (L, q) => {   // next to the central park
+    const pk = q.st.park, gx = Math.max(pk.x - (L.x + L.w), L.x - (pk.x + pk.w), 0), gy = Math.max(pk.y - (L.y + L.h), L.y - (pk.y + pk.h), 0);
+    return -(gx + gy) * 6 - Math.hypot(L.cx - (pk.x + pk.w / 2 - 0.5), L.cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - L.houses * 0.1;
+  } },
+  { name: 'power', on: (s) => s.place === 'power', score: (L, q) => {  // next to the power line
+    const st = q.st, lo = st.railAxis === 'h' ? L.y : L.x, hi = lo + (st.railAxis === 'h' ? L.h : L.w) - 1;
+    return L.score - Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10;
+  } },
+  // Rather open land than knocking houses down (replaces, clearsCore: cheaper)
+  { name: 'clearing', on: (s) => s.place !== 'park', score: (L, q) => (L.houses ? L.score - L.houses * (q.spec.replaces ? 0.5 : q.spec.clearsCore ? 0.15 : 1) : L.score) },
+  // Neighbourhood parks and fields (`rec` kinds): never in the industrial quarter,
+  // never close to one another (on a planned site that was checked when planning)
+  { name: 'rec zone', on: (s, q) => REC.has(s.kind) && !q.plan, test: (L, q) => !inIndustrialZone(q.st, L.cx, L.cy, q.pop), why: 'in the industrial quarter' },
+  { name: 'rec gap', on: (s, q) => REC.has(s.kind) && !q.plan, test: (L, q) => (L.recGap = q.gapTo(L, q.recs, 20)) >= REC_GAP, why: 'too close to other parks and fields' },
+  // Keeping apart: one of these per spec
+  { name: 'spread rec', on: (s) => s.spread === 'rec', score: (L, q) =>  // among the homes, where nothing but houses is near
+    q.gapTo(L, q.amen, 30) * 1.2 + L.recGap * 0.5 - Math.max(0, L.d - reach(q.pop) + 2) * 3 - L.houses * 0.6 - (L.d < q.R * 0.5 ? 4 : 0) },
+  { name: 'away from landmarks', on: (s, q) => q.isMark, score: (L, q) => L.score + q.gapTo(L, q.marks, 14) * 0.8 },
+  { name: 'spread', on: (s) => s.spread && s.spread !== 'rec', score: (L, q) => {   // as far as it can get from the others, within town
+    let near = 40;
+    for (const o of q.same) near = Math.min(near, Math.hypot(o.x - L.x, o.y - L.y));
+    return near - Math.max(0, L.d - reach(q.pop)) * 3 - L.houses;
+  } },
+  // Seeded noise, and trees: a lumber camp (`woods`) wants them, others don't
+  { name: 'noise', on: () => true, score: (L, q) => L.score + (hash01(L.x, L.y, q.st.seed + q.n + (q.planning ? q.planning.salt : 0)) * 3 - L.trees * (q.spec.woods ? -0.6 : 0.2)) },
+];
+
 // The best lot for a landmark at population ctx.pop: its candidate lots, what each
 // would clear, and its score (see ARCHITECTURE.md, Placing landmarks). ctx.plan: only
 // lots inside that planned site, where anything may be cleared. ctx.planning: used by
@@ -684,6 +732,9 @@ function searchLots(st, spec, n, ctx) {
   const avoidPlans = !planning && !plan && !spec.spread && st.planned;   // other landmarks keep off planned sites
   const fields = new Map();                                 // gap fields of amen, recs, marks: built when first needed
   const same = spec.spread ? st.buildings.filter((o) => o.kind === spec.kind) : [];
+  const gapTo = (L, list, cap) => lotGap(fields.get(list) || fields.set(list, gapField(list)).get(list), L.x, L.y, L.w, L.h, cap);
+  const q = { st, spec, n, pop, R, want, target, plan, planning, amen, recs, marks, isMark, same, gapTo };
+  const terms = PLACE_TERMS.filter((t) => t.on(spec, q));
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
       if (plan && (x < plan.x || y < plan.y || x + w > plan.x + plan.w || y + h > plan.y + plan.h)) continue;
@@ -752,55 +803,21 @@ function searchLots(st, spec, n, ctx) {
           if (st.water[t] && (!st.road[t] || plan) && !st.lake[t] && (!spec.sea || st.sea[t])) wet[r]++;
         }
       }
-      if (!planning) {                                      // planning: roads come later (ensureAccess)
-        if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
-        if (spec.faceRoad && !nearLong) continue;            // its front (a long side) must be on the street
+      const wetSide = wet.indexOf(Math.max(...wet)), cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
+      const L = { x, y, w, h, gx, gy, cx, cy, d: distC(cx, cy), houses, trees, nearRoad, nearLong, wet, wetSide, side: -1, recGap: 20, score: 0 };
+      let turnedDown = false;
+      for (const t of terms) {                              // PLACE_TERMS, in order
+        if (t.test && !t.test(L, q)) { turnedDown = true; break; }
+        if (t.score) L.score = t.score(L, q);
       }
-      const wetSide = wet.indexOf(Math.max(...wet));
-      if (spec.offGrid && (DIRS[wetSide][0] !== gx || DIRS[wetSide][1] !== gy)) continue;  // the shifted edge is the shore
-      if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
-      if (spec.water && w !== h && wetSide % 2 !== (w >= h ? 0 : 1)) continue;  // the water along a long side: the model's front
-      if (spec.sea && wet[wetSide] < (DIRS[wetSide][0] ? h : w)) continue;        // by the sea: water along the whole front
-      if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue; // the river along a long side
-      const side = planning ? accessSide(st, x, y, w, h, spec) : -1;
-      if (planning && side < 0 && spec.needsRoad !== false) continue;  // a street must be able to reach it
-      const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
-      const d = distC(cx, cy);
-      let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
-      if (byPark) {
-        const gx = Math.max(pk.x - (x + w), x - (pk.x + pk.w), 0);
-        const gy = Math.max(pk.y - (y + h), y - (pk.y + pk.h), 0);
-        score = -(gx + gy) * 6 - Math.hypot(cx - (pk.x + pk.w / 2 - 0.5), cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - houses * 0.1;
-      }
-      if (byPower) {
-        const lo = st.railAxis === 'h' ? y : x, hi = lo + (st.railAxis === 'h' ? h : w) - 1;
-        score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
-      }
-      if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : spec.clearsCore ? 0.15 : 1); // rather open land than knocking houses down
-      const gapTo = (list, cap) => lotGap(fields.get(list) || fields.set(list, gapField(list)).get(list), x, y, w, h, cap);
-      let recGap = 20;                                      // parks and fields: never in the industrial
-      if (REC.has(spec.kind) && !plan) {                    // quarter, never close to one another (a plan was checked)
-        if (inIndustrialZone(st, cx, cy, pop)) continue;
-        recGap = gapTo(recs, 20);
-        if (recGap < REC_GAP) continue;
-      }
-      if (spec.spread === 'rec') {                          // among the homes, where nothing but houses is near
-        const open = gapTo(amen, 30);
-        score = open * 1.2 + recGap * 0.5 - Math.max(0, d - reach(pop) + 2) * 3 - houses * 0.6 - (d < R * 0.5 ? 4 : 0);
-      } else if (isMark) {                                  // landmarks: away from other landmarks
-        score += gapTo(marks, 14) * 0.8;
-      } else if (spec.spread) {                             // as far as it can get from the others, within town
-        let near = 40;
-        for (const o of same) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
-        score = near - Math.max(0, d - reach(pop)) * 3 - houses;
-      }
-      score += hash01(x, y, st.seed + n + (planning ? planning.salt : 0)) * 3 - trees * (spec.woods ? -0.6 : 0.2); // a lumber camp wants the woods
+      if (turnedDown) continue;
+      const score = L.score;
       if (score > bestScore) {
         bestScore = score;
         const rot = spec.water ? wetSide
           : spec.faceRoad ? facing(st, x, y, w, h, w >= h ? [0, 2] : [1, 3]) // front on a long side, towards the street
           : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
-        best = { x, y, w, h, rot, houses, side, off: gx ? 'x' : gy ? 'y' : '' };
+        best = { x, y, w, h, rot, houses, side: L.side, off: gx ? 'x' : gy ? 'y' : '' };
       }
     }
   }

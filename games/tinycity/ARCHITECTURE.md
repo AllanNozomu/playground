@@ -86,10 +86,27 @@ no whole side has one, joined to the town by the shortest unbuilt way (`roadPath
 goes: buildings whole (`demolishFor(…, all)`, everyone rehoused), and the streets
 the lot spans.
 
-**Scoring** (higher wins): minus the distance from the preferred ring, minus 1 per
-house it would knock down (0.5 with `replaces`, 0.15 with `clearsCore`), plus up to
-3 of seeded noise (`hash01`), minus trees. Landmarks also like to be away from other
-landmarks (`gapTo(marks)`).
+**Placement terms** (`growth.js` → `PLACE_TERMS`). `searchLots` first lists the
+candidate lots (inside the plan or harbour, on the block grid, the bus site) and
+scans each footprint for what it may clear (below). A lot that passes is then judged
+by the spec's terms, picked by its flags (`on`), in the table's order: a term may
+turn it down (`test`; its `why` is what `tools/why.mjs` counts) or set its score
+(higher wins). A new rule is one new term, usable by any spec through a flag:
+
+- **Access and water**: `road` (a road beside it, unless `needsRoad: false`),
+  `faceRoad`, `offGrid` (the shifted edge is the shore), `water`, `water in front`,
+  `sea`, `dock`, and `reachable` when planning (`accessSide`).
+- **Aim**, one per `place`: `ring` (center, mid, edge, power: distance from
+  `DIST_PREF`), `industry` (the industrial quarter), `park` (next to the central
+  park); then `power` (next to the power line).
+- `clearing`: minus 1 per house it would knock down (0.5 with `replaces`, 0.15 with
+  `clearsCore`; not for `park`).
+- `rec zone`, `rec gap` (`rec` kinds, not on a planned site): out of the industrial
+  quarter, `REC_GAP` from other recreation.
+- **Keeping apart**, one per spec: `spread rec` (among homes, nothing but houses
+  near), `away from landmarks` (`gapTo(marks)`, landmarks), `spread` (far from its
+  own kind).
+- `noise`: plus up to 3 of seeded noise (`hash01`), minus trees (plus with `woods`).
 
 **What a landmark may knock down** (the inner loop of `placeSpecial`):
 

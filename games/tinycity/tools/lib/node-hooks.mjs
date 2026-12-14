@@ -34,16 +34,11 @@ export async function load(url, ctx, next) {
     for (const [at, reason] of [
       ['(onLattice(X, Y) && !between && !shore)) { ok = false; break; }', "st.water[t] ? 'water in the lot' : st.road[t] ? 'a road in the lot' : st.reserved[t] ? 'reserved land in the lot' : 'a future road line in the lot'"],
       ['if (!clearable) { ok = false; break; }', "'a building it may not clear: ' + o.kind"],
-      ['if (!nearRoad && spec.needsRoad !== false) continue;', "'no road beside it'"],
-      ['if (spec.faceRoad && !nearLong) continue;', "'no road along a long side'"],
-      ['if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue;', "'too little water along its sides'"],
-      ['if (spec.water && w !== h && wetSide % 2 !== (w >= h ? 0 : 1)) continue;', "'water only along a short side'"],
-      ['if (spec.sea && wet[wetSide] < (DIRS[wetSide][0] ? h : w)) continue;', "'sea along only part of its front'"],
       ['if (hb && (x !== hb.x || y !== hb.y || w !== hb.w || h !== hb.h)) continue;', "'not its harbour lot'"],
-      ['if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue;', "'no water along a long side'"],
+      ['if (t.test && !t.test(L, q)) { turnedDown = true; break; }', 't.why'],   // every placement term (PLACE_TERMS) with its own reason
     ]) {
       const out = at.endsWith('continue;') ? at.replace(/continue;$/, `{ globalThis.__why(${reason}); continue; }`)
-        : at.replace('{ ok = false;', `{ globalThis.__why(${reason}); ok = false;`);
+        : at.replace(/\{ (ok|turnedDown) = /, `{ globalThis.__why(${reason}); $1 = `);
       src = patch(src, at, out, 'why');
     }
     return { ...r, source: src };
