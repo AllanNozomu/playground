@@ -6,6 +6,7 @@ deliberate. What changed is in `git log`; this file is about **why**.
 
 | Date | Decision | Why | Commit |
 |---|---|---|---|
+| 2026-12-13 | `CLAUDE.md` keeps rules, the file map, determinism, pitfalls and tests (~9.6 KB); the detail moved unchanged to `ARCHITECTURE.md`, read by section. | `CLAUDE.md` loads in every session and after every compaction (it was 23 KB, ~9.8k tokens). | "trim CLAUDE.md" |
 | 2026-12-13 | `gableRoof` and `layout(b)` sit beside `B.gable` and raw `b.w`/`b.h`: the 18 rotated gables and the size branches use them; plain ridge-along-x gables stay `B.gable`. Growth results are cached in `tools/out/` by a hash of their inputs. | Rotated gables with swapped sizes caused two bug rounds; the helpers call the same geometry, so the heavy hash proves nothing moved. The cache keeps repeated heavy runs to the model part. | "P3 1-4" |
 | 2026-12-13 | Statistics marks have no limit: `setMarks` draws one InstancedMesh per shared model geometry plus one merged line geometry for all outlines and pins. | Measured at 1M marking 3,217 houses (headless Chrome): per-building meshes gave 11,777 draw calls, 38.5 ms a frame, 228 ms to mark; now 1,073 calls, 3 ms, 58 ms. | "mark every row" |
 | 2026-12-13 | Coal mine (plains, snow; 1k → retired 25k) and stone quarry (not beach; 2.5k → retired 40k), 2x2 at the edge, not landmarks. | The user wanted early industries the town outgrows, using the `retire` mechanism the lumber camp no longer needs. Changes cities from 1,000. | "coal mine and quarry" |
