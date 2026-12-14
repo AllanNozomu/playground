@@ -6,7 +6,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v12 at the next push)
 
-Nothing yet.
+**Changed**
+
+- Behind the scenes: each kind of building now lives in one place, landmark placement follows named rules, and farm fields are drawn like buildings. Cities grow, look and count exactly as before; new buildings are quicker to add.
+- The model viewer shows farm fields, with their six crops (wheat, greens, corn, lavender, orchard, pasture).
 
 ## v11 — 2026-12-14
 
