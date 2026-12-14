@@ -38,6 +38,8 @@ and the code disagree, the code wins: fix the doc.
   `tinycity-vN+1`. If asked to prepare a version, make sure "Unreleased" covers
   `git log tinycity-vN..HEAD -- games/tinycity` in player terms, then run it (no
   `--push` unless asked). Between versions, add notable changes to "Unreleased".
+  When a version reaches main through a pull request instead (cloud sessions can't
+  push tags), `.github/workflows/tinycity-tag.yml` adds the missing `tinycity-vN` tag.
 
 ## Files
 
