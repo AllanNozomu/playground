@@ -9,22 +9,30 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 ## Improvements (P3)
 
-Developer tooling and code structure: nothing in the game changes.
+Developer tooling, code structure and bigger redesigns, simplest first.
 
-- [ ] **Design to revisit: plan every landmark's site at world creation.** In
-  `createWorld`, place every `SPECIALS` landmark and its bigger stages on a site
-  before the first step; if any doesn't fit, try a new layout from
-  `Rng(seed + attempt)` until all fit (the same seed always gives the same layout).
-  - Feasible: each entry's preferred ring is known up front (`coreRadius`, `reach`,
-    `DIST_PREF` depend only on population: use its `at`). `faceRoad`: pave the
-    needed lattice line when it arrives. `grows`/`growsIn`: reserve the final size,
-    as `st.busSite` and the airport site do.
-  - Cost: reserved lots are empty from the start (a 7x7 at 300k is a hole in a
-    village); they could show as fields or meadows until needed, cleared without
-    the population dropping. Every city on every terrain changes completely.
-  - Measured (8 cities): only the port, its growth, the marina and the seaport ever
-    failed a try; the seaport and marina now have sites kept since the start
-    (`st.harbours`). Extend that to the river port before doing all of them.
+- [ ] **Prove growth refactors change nothing.** The model side exists
+  (`node tools/test.mjs heavy` compares a geometry hash per kind with the last
+  run). Add the same for growth: save the state fingerprints of the heavy cities
+  and compare them on the next run.
+
+- [ ] **Grown cities cached on disk for the heavy tests**, keyed by a hash of
+  `growth.js` + `tiers.js`, so repeated heavy runs skip regrowing.
+
+- [ ] **Orientation-safe roofs.** `roof(B, {w, d, h, ridge: 'x' | 'z'})` instead of
+  `B.gable` plus a rotation and swapped sizes. This bug class came up twice
+  (11 crosswise gables, then the deep house).
+
+- [ ] **Lot layout helpers.** `layout(b)` gives the lot's edges, the street side
+  and grid slots, so models stop branching by hand on 2x1/7x3/7x7.
+
+- [ ] **Model workbench.** `models.html` already lists every model with search,
+  facts, sizes, variants, terrains, orbit and zoom. Still to add:
+  - Overlays to toggle: the front (+z) arrow and the bounding box; red marks for
+    parts that stick out of the lot and for coplanar faces (z-fighting).
+  - Optional context: houses and a street around the model, to judge scale and
+    the street side.
+
 - [ ] **Crops as models** (when it's worth the usage; about half a day to a day).
   Draw each field tile's crop (wheat, greens, corn, lavender, orchard, pasture)
   with a `field` model in `models.js`, with the crops as named styles (`look`),
@@ -42,12 +50,25 @@ Developer tooling and code structure: nothing in the game changes.
   - Not as real buildings in `growth.js`: that changes every city and old links,
     for about 2–3 days and no visible gain.
 
-- [ ] **Model workbench.** `models.html` already lists every model with search,
-  facts, sizes, variants, terrains, orbit and zoom. Still to add:
-  - Overlays to toggle: the front (+z) arrow and the bounding box; red marks for
-    parts that stick out of the lot and for coplanar faces (z-fighting).
-  - Optional context: houses and a street around the model, to judge scale and
-    the street side.
+- [ ] **Parts library.** Move the shared model helpers out of `models.js` into
+  `parts.js` (`perimeterFence`, `meshFence`, `bench`, `crowd`, `carPark`,
+  `shopFront`, `cafeTable`, `hedgeMaze`, `zooTree`, `lounger`, …) and list them
+  in CLAUDE.md, so new models are mostly assembly. Split the rest of `models.js`
+  (about 6,100 lines) into files by family.
+  `DECISIONS.md` (2026-12-13) kept it one file for now: code is read by range
+  with `tools/where.mjs`, so a split is a deliberate choice, not a token saving.
+
+- [ ] **Declared model options.** `opts(b, { pool: 1/3, fence: 1/2, wall: HOUSE_WALLS })`
+  instead of `hashN(v, k) % n` dice rolls: an even spread (`hashN` is skewed), a
+  `modelKey` built from the options (no missed cache keys, as the deep house
+  almost had), and a list the workbench can step through. Changes how existing
+  variants look.
+
+- [ ] **Declarative placement rules.** Turn the hard-coded branches in
+  `placeSpecial` into named scoring and filter terms that each kind combines:
+  `place: center|mid|edge`, `zone: 'industry'`, `awayFrom: { rec: 5, landmarks: 14 }`,
+  `near: 'river'`, `woods`, `clearsCore`, … A new rule is written once as a term,
+  then any kind can use it.
 
 - [ ] **One registry entry per kind.** Today one kind is spread over about 7
   places:
@@ -64,35 +85,17 @@ Developer tooling and code structure: nothing in the game changes.
   JS rather than JSON, because the entry holds the model function. Rules stay
   declarative.
 
-- [ ] **Declarative placement rules.** Turn the hard-coded branches in
-  `placeSpecial` into named scoring and filter terms that each kind combines:
-  `place: center|mid|edge`, `zone: 'industry'`, `awayFrom: { rec: 5, landmarks: 14 }`,
-  `near: 'river'`, `woods`, `clearsCore`, … A new rule is written once as a term,
-  then any kind can use it.
-
-- [ ] **Parts library.** Move the shared model helpers out of `models.js` into
-  `parts.js` (`perimeterFence`, `meshFence`, `bench`, `crowd`, `carPark`,
-  `shopFront`, `cafeTable`, `hedgeMaze`, `zooTree`, `lounger`, …) and list them
-  in CLAUDE.md, so new models are mostly assembly. Split the rest of `models.js`
-  (5,300 lines) into files by family.
-
-- [ ] **Prove growth refactors change nothing.** The model side exists
-  (`node tools/test.mjs heavy` compares a geometry hash per kind with the last
-  run). Add the same for growth: save the state fingerprints of the heavy cities
-  and compare them on the next run.
-
-- [ ] **Declared model options.** `opts(b, { pool: 1/3, fence: 1/2, wall: HOUSE_WALLS })`
-  instead of `hashN(v, k) % n` dice rolls: an even spread (`hashN` is skewed), a
-  `modelKey` built from the options (no missed cache keys, as the deep house
-  almost had), and a list the workbench can step through. Changes how existing
-  variants look.
-
-- [ ] **Lot layout helpers.** `layout(b)` gives the lot's edges, the street side
-  and grid slots, so models stop branching by hand on 2x1/7x3/7x7.
-
-- [ ] **Orientation-safe roofs.** `roof(B, {w, d, h, ridge: 'x' | 'z'})` instead of
-  `B.gable` plus a rotation and swapped sizes. This bug class came up twice
-  (11 crosswise gables, then the deep house).
-
-- [ ] **Grown cities cached on disk for the heavy tests**, keyed by a hash of
-  `growth.js` + `tiers.js`, so repeated heavy runs skip regrowing.
+- [ ] **Design to revisit: plan every landmark's site at world creation.** In
+  `createWorld`, place every `SPECIALS` landmark and its bigger stages on a site
+  before the first step; if any doesn't fit, try a new layout from
+  `Rng(seed + attempt)` until all fit (the same seed always gives the same layout).
+  - Feasible: each entry's preferred ring is known up front (`coreRadius`, `reach`,
+    `DIST_PREF` depend only on population: use its `at`). `faceRoad`: pave the
+    needed lattice line when it arrives. `grows`/`growsIn`: reserve the final size,
+    as `st.busSite` and the airport site do.
+  - Cost: reserved lots are empty from the start (a 7x7 at 300k is a hole in a
+    village); they could show as fields or meadows until needed, cleared without
+    the population dropping. Every city on every terrain changes completely.
+  - Measured (8 cities): only the port, its growth, the marina and the seaport ever
+    failed a try; the seaport and marina now have sites kept since the start
+    (`st.harbours`). Extend that to the river port before doing all of them.
