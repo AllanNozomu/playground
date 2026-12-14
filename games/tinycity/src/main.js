@@ -17,7 +17,7 @@ const ui = {
   tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
   sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
   landmarks: $('landmarks'), landmarksBtn: $('landmarksBtn'), landmarkList: $('landmarkList'), landmarkNone: $('landmarkNone'),
-  landmarkSoon: $('landmarkSoon'), landmarkSoonHead: $('landmarkSoonHead'),
+  landmarkSoon: $('landmarkSoon'), landmarkCount: $('landmarkCount'), landmarkSoonHead: $('landmarkSoonHead'),
   lmDialog: $('lmDialog'), lmTitle: $('lmTitle'), lmBuilt: $('lmBuilt'),
 };
 
@@ -85,6 +85,13 @@ function renderLandmarks(st) {
   }
   ui.landmarkList.replaceChildren(...rows);
   ui.landmarkNone.hidden = rows.length > 0;
+  // Total: every landmark kind this terrain can have (later stages of a kind count once).
+  const kinds = new Set();
+  for (const s of SPECIALS) {
+    if (s.retire || s.dockGrow || !isLandmark(s) || (s.only && !s.only.includes(st.biome)) || s.not?.includes(st.biome)) continue;
+    kinds.add(s.kind);
+  }
+  ui.landmarkCount.textContent = `${rows.length} of ${kinds.size} landmarks`;
   // The next few landmarks still to come on this map type (not the whole list), with
   // the population each one arrives at. Later stages of a built one don't count.
   const have = new Set(st.buildings.map((b) => b.kind)), soon = [];
@@ -263,6 +270,31 @@ ui.newSeed.addEventListener('click', () => {
   let s = r() + r();
   newCity(s.charAt(0).toUpperCase() + s.slice(1));
 });
+
+// Auto-grow: every interval, add `amount` people through setPop (the path a
+// slider drag takes). A tick is skipped while the last update is still pending.
+const ag = { play: $('agPlay'), amount: $('agAmount'), every: $('agEvery'), timer: 0 };
+const agAmount = () => Math.max(1, Math.round(Number(ag.amount.value)) || 1000);
+const agEvery = () => { const v = Number(ag.every.value); return v > 0 ? Math.max(0.05, v) : 1; };
+function agStop() {
+  clearInterval(ag.timer); ag.timer = 0;
+  ag.play.textContent = '▶'; ag.play.setAttribute('aria-pressed', 'false');
+  ag.play.title = 'Start auto-grow'; ag.play.setAttribute('aria-label', 'Start auto-grow');
+}
+function agTick() {
+  if (queued) return;
+  setPop(pop + agAmount());
+  if (pop >= 1000000) agStop();
+}
+function agStart() {
+  if (pop >= 1000000) return;
+  clearInterval(ag.timer);
+  ag.timer = setInterval(agTick, agEvery() * 1000);
+  ag.play.textContent = '❚❚'; ag.play.setAttribute('aria-pressed', 'true');
+  ag.play.title = 'Pause auto-grow'; ag.play.setAttribute('aria-label', 'Pause auto-grow');
+}
+ag.play.addEventListener('click', () => (ag.timer ? agStop() : agStart()));
+ag.every.addEventListener('input', () => { if (ag.timer) agStart(); });
 
 const DIRS = ['N', 'E', 'S', 'W'];
 const rotate = (d) => { view.rotate(d); ui.compass.textContent = DIRS[view.view]; };
