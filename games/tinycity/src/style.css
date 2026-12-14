@@ -87,6 +87,12 @@ input#pop::-webkit-outer-spin-button, input#pop::-webkit-inner-spin-button { -we
 
 input[type=range] { width: 100%; margin: 10px 0 0; accent-color: var(--accent); height: 28px; }
 .marks { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.autogrow { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.autogrow label { display: flex; align-items: center; gap: 5px; }
+.autogrow input { width: 72px; font: 700 15px Nunito, sans-serif; padding: 5px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.autogrow #agEvery { width: 58px; }
+.ag-play { width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-size: 16px; cursor: pointer; box-shadow: 0 3px 0 #c0442c; }
+.ag-play:active { transform: translateY(2px); box-shadow: 0 1px 0 #c0442c; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; border-top: 1px solid var(--line); padding-top: 10px; }
 .stats div { text-align: center; }
 dt { font-size: 13px; color: var(--muted); }
