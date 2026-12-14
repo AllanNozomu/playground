@@ -4,7 +4,13 @@ One version per push, newest first. Each entry says what changed for the player;
 for every commit behind it, run the `git log` line under the heading. The version
 in the game is `src/version.js` (it also appears in copied bug reports).
 
-## Unreleased (becomes v10 at the next push)
+## Unreleased (becomes v11 at the next push)
+
+Nothing yet.
+
+## v10 — 2026-12-14
+
+`git log tinycity-v9..tinycity-v10 -- games/tinycity`
 
 **Added**
 - Early industries at the edge of town: a coal mine (headframe, winding house,
