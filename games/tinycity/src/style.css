@@ -118,6 +118,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 .landmarks[hidden] { display: none; }
 .landmarks h2 { margin: 0; font: 800 17px 'Baloo 2', sans-serif; }
+.landmarks-count { margin: 0; font-size: 13px; font-weight: 700; }
 .landmarks-sub { margin: 0 0 6px; font-size: 12px; opacity: 0.7; }
 .landmarks ol { margin: 0; padding: 0; list-style: none; }
 .landmarks li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-top: 1px solid var(--line); }

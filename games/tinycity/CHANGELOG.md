@@ -6,7 +6,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v13 at the next push)
 
-Nothing yet.
+- The landmarks list now says how many landmarks there are (for example "23 of 87 landmarks") and that each one is listed once, at the population when the first was built.
 
 ## v12 — 2026-12-14
 

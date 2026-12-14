@@ -17,7 +17,7 @@ const ui = {
   tierName: $('tierName'), tierBlurb: $('tierBlurb'), loading: $('loading'),
   sHomes: $('sHomes'), sLand: $('sLand'), sTall: $('sTall'), sFarms: $('sFarms'),
   landmarks: $('landmarks'), landmarksBtn: $('landmarksBtn'), landmarkList: $('landmarkList'), landmarkNone: $('landmarkNone'),
-  landmarkSoon: $('landmarkSoon'), landmarkSoonHead: $('landmarkSoonHead'),
+  landmarkSoon: $('landmarkSoon'), landmarkCount: $('landmarkCount'), landmarkSoonHead: $('landmarkSoonHead'),
   lmDialog: $('lmDialog'), lmTitle: $('lmTitle'), lmBuilt: $('lmBuilt'),
 };
 
@@ -85,6 +85,13 @@ function renderLandmarks(st) {
   }
   ui.landmarkList.replaceChildren(...rows);
   ui.landmarkNone.hidden = rows.length > 0;
+  // Total: every landmark kind this terrain can have (later stages of a kind count once).
+  const kinds = new Set();
+  for (const s of SPECIALS) {
+    if (s.retire || s.dockGrow || !isLandmark(s) || (s.only && !s.only.includes(st.biome)) || s.not?.includes(st.biome)) continue;
+    kinds.add(s.kind);
+  }
+  ui.landmarkCount.textContent = `${rows.length} of ${kinds.size} landmarks`;
   // The next few landmarks still to come on this map type (not the whole list), with
   // the population each one arrives at. Later stages of a built one don't count.
   const have = new Set(st.buildings.map((b) => b.kind)), soon = [];
