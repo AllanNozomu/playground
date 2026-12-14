@@ -4,7 +4,13 @@ One version per push, newest first. Each entry says what changed for the player;
 for every commit behind it, run the `git log` line under the heading. The version
 in the game is `src/version.js` (it also appears in copied bug reports).
 
-## Unreleased (becomes v12 at the next push)
+## Unreleased (becomes v13 at the next push)
+
+Nothing yet.
+
+## v12 — 2026-12-14
+
+`git log tinycity-v11..tinycity-v12 -- games/tinycity`
 
 **Changed**
 
