@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v13 at the next push)
 
-Nothing yet.
+**Changed**
+
+- The ballpark's stands are tidier: three even tiers in one seat colour, rising away from the field and wrapping smoothly from the baselines round home plate.
 
 ## v12 — 2026-12-14
 
