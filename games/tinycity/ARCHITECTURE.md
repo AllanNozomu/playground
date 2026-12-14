@@ -126,13 +126,22 @@ recreation (`tiers.js`, the `kinds` loop) is added every 17% more people up to
 100k, then every 15,000.
 
 **Random choices.** `b.v` (the building's variant seed) picks colours and options in
-`models.js` via `pick(arr, v, shift)` or `mix(v + k)`. In `renderer.js`, ground
+the model functions via `pick(arr, v, shift)` or `mix(v + k)`. In `renderer.js`, ground
 details use `hash01(x, y, salt)` with a salt unique to each use. Boats and beach life
 scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
 48 steps, so they appear gradually.
 
-## Models (`models.js`)
+## Models (`src/kinds/`, `parts.js`, `models.js`)
 
+- **Where things are**: each kind has one entry, `defineKind('zoo', {…})` in its
+  family file in `src/kinds/`, right after its model function (`registry.js`
+  documents the fields). Helpers only one family uses stay in that file; shared ones
+  are in `parts.js`. `models.js` has the `Builder`, materials, `modelKey`,
+  `getModel` and `drawModel` (the entry's `model`, then its fence, amenities,
+  visitors, swimmers and snowmen), ads and the snow/desert passes. Kind files and
+  `parts.js` never import three.js, because `growth.js` loads them in Node: use
+  `new B.three.CircleGeometry(…)` for a shape the builder lacks, and `B.biome` for
+  the terrain.
 - **Local frame**: the model is centred on (0, 0), `w` along x, `h` along z, and the
   **front faces +z** (the street side for `faceRoad`). One tile is 1 unit;
   `FLOOR_H` is one storey.
@@ -147,7 +156,7 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   `slots(n, m)`: branch on it, not on `b.w`/`b.h` by hand.
 - **Houses face a street** (`growth.js` → `buildHome`, `sideRoad`, `facing`). A 2x1
   house faces a long side if a street runs along one; otherwise a short end, and
-  `models.js` → `house2Deep(b)` (the lot's long axis runs away from the front) picks
+  `kinds/homes.js` → `house2Deep(b)` (the lot's long axis runs away from the front) picks
   the deep model `house2Long`. The deep/wide choice is part of `modelKey`. About a
   third of the variants draw the "Bungalow" style instead (`bungalow`, wide or deep). An L house
   turns its full row (the garage wing) to the street when it can; if the open
@@ -157,14 +166,14 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   `figures.js` are wrapped by `fig()`: `person(B, x, z, n, y, shirt)`, `car`,
   `horse`, …
 - **Adding a kind**: follow "Recipe: add a landmark or building" below.
-- Shared helpers: `perimeterFence` with the `FENCED` table (fences open at the
+- Shared helpers: `perimeterFence`, drawn for a kind's `fence` (open at the
   front gate), `meshFence`, `hedgeMaze`, `bench`, `crowd`, `carPark`,
   `drawPath`, `shopFront`, `cafeTable`, `bowlFans`, `zooTree`. All reusable parts,
   with pictures and who uses them: `CATALOG.md` → Reusable parts.
-- People in big parks: the `VISITORS`/`SWIMMERS` tables, with `KEEP_OUT`
-  predicates for places people must not stand.
-- Kiosks and outdoor gyms (`figures.js` → `kiosk`, `outdoorGym`): the
-  `AMENITIES` table says how many per kind; `amenities` puts them on open, flat,
+- People in big parks: the entry's `visitors`/`swimmers`, with a `keepOut`
+  predicate for places people must not stand.
+- Kiosks and outdoor gyms (`figures.js` → `kiosk`, `outdoorGym`): the entry's
+  `amenities` says how many; `amenities` puts them on open, flat,
   dry floor before the visitors (`paved: true` keeps them off pitches). The
   renderer also puts them on the beach. No trash cans: the user doesn't want them.
 - **Styles and variants.** A *style* is a different design (the water tower's
@@ -181,23 +190,24 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
    (`kind`, `at`, `w`×`h`, `place`, flags from the table above). Repeat entries
    for more copies or bigger stages (`replaces: kind` or `growsIn`). Check
    `CATALOG.md` for what already sits at that population and place.
-2. **The model**: `function kind(B, b)` in `models.js`. Front faces +z, stay inside
-   the lot (±w/2, ±h/2), lift touching flat parts by ≥ 0.002. Designs picked by
+2. **The model and its entry**: `function kind(B, b)` in the family file in
+   `src/kinds/` (homes, civic, shops, parks, sports, transport, industry, towers),
+   then `defineKind('kind', { model: kind })` right after it. Front faces +z, stay
+   inside the lot (±w/2, ±h/2), lift touching flat parts by ≥ 0.002. Designs picked by
    the variant name themselves with `look(B, 'Name')`. Reuse the shared
-   parts in `CATALOG.md` → Reusable parts. Add it to the `getModel` table
-   `({ farm, well, … })[b.kind]`. A new helper or figure that other models should
-   reuse: add it with a sample call to `tools/lib/parts.mjs`.
+   parts in `CATALOG.md` → Reusable parts (import them from `../parts.js`). A new
+   helper or figure that other models should reuse: put it in `parts.js` and add it
+   with a sample call to `tools/lib/parts.mjs`.
    **Another size of an existing kind**: keep its function and branch at the top,
    `if (b.w === 2 && b.h === 2) return fireHQ(B, b);` (as `firestation`, `police`).
    `modelKey` already keys on the size. The catalogue picture shows the largest size.
-3. **Only if needed**: `modelKey` if the shape depends on more than size and
-   variant; `FENCED`, `VISITORS`/`SWIMMERS`/`KEEP_OUT` for fences and people;
-   `AMENITIES` for kiosks and outdoor gyms;
-   `SNOWMEN` for snow maps; `renderer.js` → `PAVED_LOT` (paved ground under civic
-   buildings) or `INDUSTRIAL_LOT`.
-4. **Naming**: a landmark gets a name in `main.js` → `LANDMARK_NAMES` (else it's
-   the capitalised kind); anything else goes in `growth.js` → `NOT_LANDMARK`.
-   Optional statistics row: `main.js` → `STAT_GROUPS`.
+3. **Only if needed**, more entry fields: `key` if the shape depends on more than
+   size and variant; `fence`, `visitors`/`swimmers`/`keepOut` for fences and people;
+   `amenities` for kiosks and outdoor gyms; `snowmen` for snow maps; `lot: 'paved'`
+   (paved ground under civic buildings) or `'industrial'`.
+4. **Naming**: a landmark gets `name` (else it's the capitalised kind); anything
+   else gets `landmark: false`. Statistics: `stat: 'Row label'`, a row of
+   `main.js` → `STAT_GROUPS` (add the label there for a new row).
 5. **Test tables**: `tools/lib/kinds.mjs` → `EXTRA` if growth gives it sizes not
    in `SPECIALS`; `OVERHANG_OK` only if it reaches past its lot on purpose.
 6. **Check**: `node tools/test.mjs` (builds it, z-fighting, growth if `tiers.js`

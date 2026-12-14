@@ -1,7 +1,8 @@
 // Reusable parts: the figures and building pieces that many models share. Listed by
 // hand (what is worth reusing is a judgement), each with a sample call that draws
 // it for the catalogue picture. In the calls, B is a models.js Builder, D its figure
-// drawer (figD), F the figures.js module, M the models.js module.
+// drawer (figD), F the figures.js module, M the models.js module (which re-exports
+// the parts from parts.js).
 // Used by tools/previews.mjs (pictures) and tools/catalog.mjs (the table).
 export const PARTS = [
   // People and vehicles (figures.js: drawn in models and in the street life)
@@ -40,25 +41,25 @@ export const PARTS = [
   { name: 'monkey', group: 'Animals', file: 'figures.js', draw: 'F.monkey(D, 0, 0)' },
   { name: 'penguin', group: 'Animals', file: 'figures.js', draw: 'for (let i = 0; i < 3; i++) F.penguin(D, (i - 1) * 0.04, 0)' },
   { name: 'alligator', group: 'Animals', file: 'figures.js', draw: 'F.alligator(D, 0, 0, 0, 0)' },
-  // Plants (models.js)
-  { name: 'parkTree', group: 'Plants', file: 'models.js', draw: 'M.parkTree(B, -0.15, 0, 0.3, 1, false); M.parkTree(B, 0.15, 0, 0.6, 1, true)' },
-  { name: 'palmTree', group: 'Plants', file: 'models.js', draw: 'M.palmTree(B, 0, 0, 0.35)' },
-  { name: 'zooTree', group: 'Plants', file: 'models.js', draw: "['acacia', 'conifer', 'dark', 'palm'].forEach((k, i) => M.zooTree(B, k, (i - 1.5) * 0.22, 0))" },
-  { name: 'bush', group: 'Plants', file: 'models.js', draw: 'for (let i = 0; i < 3; i++) M.bush(B, (i - 1) * 0.1, 0)' },
-  { name: 'flowerBed', group: 'Plants', file: 'models.js', draw: 'M.flowerBed(B, 0, 0, 0.18, 7)' },
-  { name: 'flowerPot', group: 'Plants', file: 'models.js', draw: "M.flowerPot(B, -0.03, 0, '#e2574c'); M.flowerPot(B, 0.03, 0, '#f2c43d')" },
-  // Street and park furniture (models.js)
-  { name: 'bench', group: 'Street and park furniture', file: 'models.js', draw: 'M.bench(B, 0, 0, 0)' },
-  { name: 'cafeTable', group: 'Street and park furniture', file: 'models.js', draw: 'M.cafeTable(B, 0, 0, 3, 2, true)' },
-  { name: 'parasol', group: 'Street and park furniture', file: 'models.js', draw: "M.parasol(B, 0, 0, '#e2574c')" },
-  { name: 'lounger', group: 'Street and park furniture', file: 'models.js', draw: 'M.lounger(B, -0.06, 0, 0, 1, 0); M.lounger(B, 0.06, 0, 0, 2, 1)' },
-  { name: 'crowd', group: 'Street and park furniture', file: 'models.js', draw: 'M.crowd(B, 14, 5, 0, 0, 0.5, 0.3)' },
-  { name: 'carPark', group: 'Street and park furniture', file: 'models.js', draw: 'M.carPark(B, 0, 0, 1, 0.8, 3)' },
-  { name: 'windTurbine', group: 'Street and park furniture', file: 'models.js', draw: 'M.windTurbine(B, 0, 0, 0.6, 0.3, 0.4)' },
-  // Fences and enclosures (models.js)
-  { name: 'lowFence', group: 'Fences', file: 'models.js', draw: 'M.lowFence(B, -0.3, 0, 0.3, 0)' },
-  { name: 'meshFence', group: 'Fences', file: 'models.js', draw: 'M.meshFence(B, -0.3, 0, 0.3, 0)' },
-  { name: 'perimeterFence', group: 'Fences', file: 'models.js', draw: 'M.perimeterFence(B, 2, 2, { gate: 0.6 })' },
-  // Building pieces (models.js)
-  { name: 'shopFront', group: 'Building pieces', file: 'models.js', draw: "M.shopFront(B, 0, 0, 0.8, 0.6, 0.35, '#e8d9c0', '#d9302a')" },
+  // Plants (parts.js)
+  { name: 'parkTree', group: 'Plants', file: 'parts.js', draw: 'M.parkTree(B, -0.15, 0, 0.3, 1, false); M.parkTree(B, 0.15, 0, 0.6, 1, true)' },
+  { name: 'palmTree', group: 'Plants', file: 'parts.js', draw: 'M.palmTree(B, 0, 0, 0.35)' },
+  { name: 'zooTree', group: 'Plants', file: 'parts.js', draw: "['acacia', 'conifer', 'dark', 'palm'].forEach((k, i) => M.zooTree(B, k, (i - 1.5) * 0.22, 0))" },
+  { name: 'bush', group: 'Plants', file: 'parts.js', draw: 'for (let i = 0; i < 3; i++) M.bush(B, (i - 1) * 0.1, 0)' },
+  { name: 'flowerBed', group: 'Plants', file: 'parts.js', draw: 'M.flowerBed(B, 0, 0, 0.18, 7)' },
+  { name: 'flowerPot', group: 'Plants', file: 'parts.js', draw: "M.flowerPot(B, -0.03, 0, '#e2574c'); M.flowerPot(B, 0.03, 0, '#f2c43d')" },
+  // Street and park furniture (parts.js)
+  { name: 'bench', group: 'Street and park furniture', file: 'parts.js', draw: 'M.bench(B, 0, 0, 0)' },
+  { name: 'cafeTable', group: 'Street and park furniture', file: 'parts.js', draw: 'M.cafeTable(B, 0, 0, 3, 2, true)' },
+  { name: 'parasol', group: 'Street and park furniture', file: 'parts.js', draw: "M.parasol(B, 0, 0, '#e2574c')" },
+  { name: 'lounger', group: 'Street and park furniture', file: 'parts.js', draw: 'M.lounger(B, -0.06, 0, 0, 1, 0); M.lounger(B, 0.06, 0, 0, 2, 1)' },
+  { name: 'crowd', group: 'Street and park furniture', file: 'parts.js', draw: 'M.crowd(B, 14, 5, 0, 0, 0.5, 0.3)' },
+  { name: 'carPark', group: 'Street and park furniture', file: 'parts.js', draw: 'M.carPark(B, 0, 0, 1, 0.8, 3)' },
+  { name: 'windTurbine', group: 'Street and park furniture', file: 'parts.js', draw: 'M.windTurbine(B, 0, 0, 0.6, 0.3, 0.4)' },
+  // Fences and enclosures (parts.js)
+  { name: 'lowFence', group: 'Fences', file: 'parts.js', draw: 'M.lowFence(B, -0.3, 0, 0.3, 0)' },
+  { name: 'meshFence', group: 'Fences', file: 'parts.js', draw: 'M.meshFence(B, -0.3, 0, 0.3, 0)' },
+  { name: 'perimeterFence', group: 'Fences', file: 'parts.js', draw: 'M.perimeterFence(B, 2, 2, { gate: 0.6 })' },
+  // Building pieces (parts.js)
+  { name: 'shopFront', group: 'Building pieces', file: 'parts.js', draw: "M.shopFront(B, 0, 0, 0.8, 0.6, 0.35, '#e8d9c0', '#d9302a')" },
 ];

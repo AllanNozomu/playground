@@ -4,14 +4,11 @@
 import { readFileSync } from 'node:fs';
 import { PARTS } from './parts.mjs';
 import { SPECIALS } from '../../src/tiers.js';
-import { allKinds, ROOT } from './kinds.mjs';
+import { allKinds, ROOT, MODEL_FILES } from './kinds.mjs';
+import { KINDS, kindName } from '../../src/kinds/index.js';
 
 export const FLAGS = ['big', 'faceRoad', 'rotatable', 'grows', 'growsIn', 'clearsCore', 'woods', 'bridge', 'water', 'sea', 'dock', 'rail', 'airport', 'terminal', 'offshore'];
 
-// Display names, read from main.js (it needs a browser, so it isn't imported).
-const main = readFileSync(ROOT + 'src/main.js', 'utf8');
-const block = main.slice(main.indexOf('const LANDMARK_NAMES'), main.indexOf('};', main.indexOf('const LANDMARK_NAMES')));
-export const NAMES = Object.fromEntries([...block.matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
 
 export const k = (n) => (n >= 1000 ? `${+(n / 1000).toFixed(n % 1000 ? 1 : 0)}k` : String(n));
 export const allowedIn = (specs, biome) => specs.some((s) => (!s.only || s.only.includes(biome)) && !s.not?.includes(biome));
@@ -35,7 +32,8 @@ export const terrain = (specs) => {
 
 // What SPECIALS says about a kind: name, first population, stages, place, terrain,
 // flags. `real` (the entries that build something) is returned for the caller's counts.
-// Names fall back as in main.js (capitalised kind).
+// Names as main.js shows them; a kind named by lot size (town hall, port, airport)
+// by its 1x1 name, else the capitalised kind.
 export function specFacts(kind) {
   const specs = bySpec.get(kind) || [], real = specs.filter((s) => !s.retire);
   const first = real.length ? k(Math.min(...real.map((s) => s.at))) : '–';
@@ -53,7 +51,7 @@ export function specFacts(kind) {
   if (other) flags.push(`replaces ${other.replaces}`);
   return {
     real,
-    name: NAMES[kind] || kind.charAt(0).toUpperCase() + kind.slice(1), first, stages: stages || sizes.join(', ') || '–',
+    name: kindName({ kind, w: 1, h: 1 }) || kind.charAt(0).toUpperCase() + kind.slice(1), first, stages: stages || sizes.join(', ') || '–',
     place: [...new Set(real.map((s) => s.place).filter(Boolean))].join(', ') || '–',
     terrain: terrain(real), flags: flags.join(', ') || '–',
   };
@@ -61,20 +59,21 @@ export function specFacts(kind) {
 
 // Reusable parts with the kinds that draw each (directly or through helpers).
 export function partRows() {
-  const lines = readFileSync(ROOT + 'src/models.js', 'utf8').split('\n'), decls = [];
-  lines.forEach((l, i) => { const m = l.match(/^(?:export )?function (\w+)\(/); if (m) decls.push([m[1], i]); });
-  const body = new Map(decls.map(([n, s], i) => [n, lines.slice(s, decls[i + 1]?.[1] ?? lines.length).join('\n')]));
+  const body = new Map();
+  for (const f of MODEL_FILES) {
+    const lines = readFileSync(ROOT + f, 'utf8').split('\n'), decls = [];
+    lines.forEach((l, i) => { const m = l.match(/^(?:export )?(?:function (\w+)\(|const (\w+) = (?:\([^)]*\)|\w+) =>)/); if (m) decls.push([m[1] || m[2], i]); });
+    for (const [n, s] of decls.map(([n, s], i) => [n, lines.slice(s, decls[i + 1]?.[1] ?? lines.length).join('\n')])) body.set(n, s);
+  }
   const kinds = allKinds().filter((k) => body.has(k)), kindSet = new Set(kinds);
   // Functions each kind reaches through helper calls (not through other kinds).
   const names = [...body.keys()], calls = new Map(names.map((n) => [n, names.filter((m) => m !== n && new RegExp(`\\b${m}\\(`).test(body.get(n)))]));
   const reach = (k) => { const seen = new Set([k]), todo = [k]; while (todo.length) for (const m of calls.get(todo.pop())) if (!seen.has(m) && !kindSet.has(m)) { seen.add(m); todo.push(m); } return [...seen].map((n) => body.get(n)).join('\n'); };
   const reached = new Map(kinds.map((k) => [k, reach(k)]));
-  const FENCED = readFileSync(ROOT + 'src/models.js', 'utf8').match(/const FENCED = \{([\s\S]*?)\n\};/)?.[1] ?? '';
-  const fenced = [...FENCED.matchAll(/^\s+(\w+):/gm)].map((m) => m[1]);
+  const fenced = [...KINDS].filter(([, e]) => e.fence).map(([k]) => k);
   const renderer = readFileSync(ROOT + 'src/renderer.js', 'utf8');
-  // Kiosks and outdoor gyms come from the AMENITIES table, not calls.
-  const AM = readFileSync(ROOT + 'src/models.js', 'utf8').match(/const AMENITIES = \{([\s\S]*?)\n\};/)?.[1] ?? '';
-  const amUsers = (key) => [...AM.matchAll(/(\w+): \{([^}]*)\}/g)].filter((m) => new RegExp(`\\b${key}:`).test(m[2])).map((m) => m[1]);
+  // Kiosks and outdoor gyms come from the kinds' `amenities`, not calls.
+  const amUsers = (key) => [...KINDS].filter(([, e]) => e.amenities?.[key]).map(([k]) => k);
   const AM_KEY = { kiosk: 'kiosk', outdoorGym: 'gym' };
   return PARTS.map((p) => {
     const re = new RegExp(`\\b${p.name}\\(`);

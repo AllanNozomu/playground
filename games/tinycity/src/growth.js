@@ -9,6 +9,7 @@ import { Rng, hash01, hashString, valueNoise } from './rng.js';
 import {
   tierIndex, tierMaxFloors, coreRadius, reach, UPGRADE_CHANCE, SPECIALS, capacity,
 } from './tiers.js';
+import { kindsWith } from './kinds/index.js';
 
 // One more than a multiple of the street spacing, so the outermost streets run
 // along both edges of the map and the last row of blocks can be built on too.
@@ -567,7 +568,7 @@ function tryUpgrade(st, rng, tier, force) {
 }
 
 const REC_GAP = 5;            // clear tiles between neighbourhood parks and fields
-const REC = new Set(['park', 'playground', 'soccer', 'tennis', 'icerink', 'baseball', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden']);
+const REC = new Set(kindsWith('rec'));      // neighbourhood recreation (src/kinds/: `rec`)
 const DIST_PREF = {
   center: () => 0,
   mid: (pop) => coreRadius(pop) * 0.8 + 3,
@@ -1959,8 +1960,9 @@ export class City {
 // Landmarks: every one-off building, i.e. not homes, farms, industry or demolished lots.
 // Landmarks are the buildings that make a city unique; common ones (factories,
 // small parks, playgrounds, parking lots, stores, plazas, sports fields) are left out of the list and the count.
-const PLAIN_KINDS = new Set(['house', 'big', 'farm', 'industry', 'gone', 'mansion', 'store', 'house2', 'lhouse']);
-const NOT_LANDMARK = new Set(['house', 'big', 'farm', 'industry', 'gone', 'park', 'playground', 'parkinglot', 'store', 'plaza', 'soccer', 'baseball', 'watertower', 'mansion', 'tennis', 'carplant', 'aircraftfactory', 'icerink', 'pumpjack', 'ship', 'cruise', 'house2', 'lhouse', 'supermarket', 'restaurant', 'bar', 'clothes', 'cardealer', 'gym', 'lumbercamp', 'sawmill', 'gasstation', 'kombini', 'drugstore', 'parish', 'hotel', 'localschool', 'coalmine', 'quarry']);
+// `gone` (a cleared lot) is no kind; the rest come from src/kinds/ (`plain`, `landmark: false`).
+const PLAIN_KINDS = new Set(['gone', ...kindsWith('plain')]);
+const NOT_LANDMARK = new Set(['gone', ...kindsWith('landmark', false)]);
 export const isLandmark = (b) => !NOT_LANDMARK.has(b.kind);
 
 export function cityStats(st) {

@@ -18,9 +18,9 @@ and the code disagree, the code wins: fix the doc.
 - **Test in headless Chrome only**, never Firefox (it files bug reports).
 - **No secrets or tokens** in the code. Don't put the user's personal details in
   requests to outside services.
-- **Read narrowly.** The source files are big (`models.js` alone is ~100k tokens).
+- **Read narrowly.** The source files are big (`growth.js` ~2,000 lines, `parks.js` ~1,350).
   Find the range first (`node tools/where.mjs <name>`, or `grep -n`), then read only
-  those lines (`Read` with offset/limit). Never read a whole `src/*.js`,
+  those lines (`Read` with offset/limit). Never read a whole `src/*.js` or `src/kinds/*.js`,
   `CATALOG.md` or `ARCHITECTURE.md`; don't re-read a file you just edited (`git diff` shows your changes);
   after a compaction, look ranges up again. Pipe long command output through `tail`.
   For screenshots, look at `tools/out/sheet.png` only.
@@ -45,7 +45,9 @@ and the code disagree, the code wins: fix the doc.
 |---|---|
 | `src/growth.js` | The simulation. `City.growTo(pop)` returns the state for that population. Pure, deterministic, also runs in Node. |
 | `src/tiers.js` | Numbers that drive growth: `TIERS`, `tierMaxFloors`, `coreRadius`, `reach`, `UPGRADE_CHANCE`, `capacity`, and `SPECIALS`, the list of every landmark and spread building with its population. |
-| `src/models.js` | Builds one 3D model per building (`getModel(b)`, cached by `modelKey`). About 6,000 lines: one function per kind, named after the kind. |
+| `src/kinds/` | One entry per kind (`registry.js` → `defineKind`, which documents the fields): name, landmark or not, statistics row, fences, visitors, model function… Families: `homes`, `civic`, `shops`, `parks`, `sports`, `transport`, `industry`, `towers`; each holds its kinds' model functions (named after the kind) with the entry right after. No three.js here: `growth.js` reads it in Node. |
+| `src/parts.js` | Shared model parts and helpers (trees, fences, figures, `layout`, `gableRoof`, `pick`, `mix`…), three-free. |
+| `src/models.js` | The `Builder` (`B`), materials, `getModel(b)` (cached by `modelKey`), `drawModel`, snow, ads. Re-exports the parts. |
 | `src/figures.js` | Shared small figures drawn both in models and on the ground: people, cars, buses, animals, tractors, trains (`TRAINS`, `trainFor`), boats and swimmers (y is the water surface). |
 | `src/renderer.js` | `CityView`: camera, zoom and pan, the ground (instanced and cached per chunk), buildings merged per 16×16 chunk, grow and shrink animations, boats, trains, giant ads. |
 | `src/main.js` | UI: slider, URL parameters, landmark list and dialog, statistics panel, map card (name, terrain, new map), share, bug report, mobile menu. |
@@ -89,7 +91,7 @@ Models, **Recipe: add a landmark or building**, Renderer.
 ## Pitfalls
 
 - `figures.js` → `hashN(v) % 3` is badly skewed for variant values. Use
-  `mix(v + k * 7919)` in `models.js` instead.
+  `mix(v + k * 7919)` (`parts.js`) instead.
 - Floating-point ties: models are merged per chunk, so coplanar faces z-fight.
   Offset by ≥ 0.002 (the `zfight` check finds them).
 - A landmark that never fits retries with back-off forever. If a new spec "never
@@ -106,9 +108,9 @@ puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 
 | Command | When | What |
 |---|---|---|
-| `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
-| `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind and state fingerprints per city against the last heavy run (`tools/out/`; proves a refactor changed nothing). Growth results are cached by a hash of `growth.js`, `tiers.js`, `rng.js` and the checks, so unchanged cities aren't regrown (`--fresh` regrows). |
-| `node tools/where.mjs <name…> [-d2]`, `--list <file>` | before reading code | A function, const or kind: its file:line range, the helpers it calls (with ranges), who uses it, and for a kind or part its facts. Reads the code and `SPECIALS` on every run, so it needs no refresh; only counts and spacing come from `previews/catalog.json` (marked when older than `tiers.js`/`growth.js`). `--list`: every top-level declaration in a file. |
+| `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`, `parts.js`, `src/kinds/`: the kinds whose code or entry changed (found from the diff; a shared helper counts for every kind that uses it, in any file; an entry also checks growth). |
+| `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind and state fingerprints per city against the last heavy run (`tools/out/`; proves a refactor changed nothing). Growth results are cached by a hash of `growth.js`, `tiers.js`, `rng.js`, the kind entries' growth fields and the checks, so unchanged cities aren't regrown (`--fresh` regrows). |
+| `node tools/where.mjs <name…> [-d2]`, `--list <file>` | before reading code | A function, const or kind: its file:line range, the helpers it calls from its file or imports (with ranges), who uses it, and for a kind its entry and facts, for a part who draws it. Reads the code and `SPECIALS` on every run, so it needs no refresh; only counts and spacing come from `previews/catalog.json` (marked when older than `tiers.js`/`growth.js`). `--list`: every top-level declaration in a file (`--list parks.js` works). |
 | `node tools/why.mjs <seed> <biome> <kind> [pop]` | a landmark never placed | Counts why each candidate lot was turned down, at its first and last try. |
 | `node tools/release.mjs [--push]` | making a version | Everything in "One version per push" above. |
 | `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |

@@ -1,18 +1,24 @@
 // Which model kinds exist, at which lot sizes, and which ones a change touched.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { SPECIALS } from '../../src/tiers.js';
+import { KINDS } from '../../src/kinds/index.js';      // three-free: no hooks needed
 
 export const ROOT = new URL('../../', import.meta.url).pathname;   // games/tinycity/
-const MODELS = ROOT + 'src/models.js';
 
-// Every kind getModel can draw: the names in its `({ farm, well, ... })[b.kind]` table, plus house.
+// The source files models are drawn from: models.js (Builder, getModel), parts.js
+// (shared parts) and the kind families in src/kinds/ (not the registry or index).
+export const MODEL_FILES = ['src/models.js', 'src/parts.js',
+  ...readdirSync(ROOT + 'src/kinds').filter((f) => f.endsWith('.js') && f !== 'registry.js' && f !== 'index.js').sort().map((f) => 'src/kinds/' + f)];
+const REGISTRY = ['src/kinds/registry.js', 'src/kinds/index.js'];
+
+// Every kind getModel can draw: the entries in src/kinds/.
 export function allKinds() {
-  const src = readFileSync(MODELS, 'utf8');
-  const m = src.match(/\(\{([^}]*)\}\)\[b\.kind\]/);
-  if (!m) throw new Error('kinds: getModel table not found in models.js');
-  return ['house', ...m[1].split(',').map((s) => s.split(':')[0].trim()).filter(Boolean)];   // `parish: church` is the kind parish
+  return [...KINDS.keys()];
 }
+
+// The entry fields growth.js reads (REC, PLAIN_KINDS, NOT_LANDMARK), for the growth cache.
+export const growthFields = () => JSON.stringify([...KINDS].map(([k, e]) => [k, e.landmark, e.plain, e.rec]));
 
 // Lot sizes [w, h] each kind really gets. SPECIALS gives most; the rest come from growth.js.
 const EXTRA = {
@@ -48,27 +54,41 @@ export function touched(since = 'HEAD') {
     ...git('ls-files', '--others', '--exclude-standard', '--', '.').split('\n'),
   ].filter(Boolean));
   const has = (re) => [...files].some((f) => re.test(f));
-  let kinds = null;
-  if (has(/^src\/(figures|rng)\.js$/)) kinds = 'all';
-  else if (files.has('src/models.js')) kinds = kindsFromDiff(git('diff', '-U0', since, '--', 'src/models.js'));
+  let kinds = null, entries = false;
+  if (has(/^src\/(figures|rng)\.js$/) || REGISTRY.some((f) => files.has(f))) kinds = 'all';
+  else if (MODEL_FILES.some((f) => files.has(f))) {
+    const r = kindsFromDiff((f) => (files.has(f) ? diffOf(since, f) : ''));
+    kinds = r.kinds; entries = r.entries;
+  }
   return {
     files: [...files],
     kinds,
-    growth: has(/^src\/(growth|tiers|rng)\.js$/),
+    growth: has(/^src\/(growth|tiers|rng)\.js$/) || REGISTRY.some((f) => files.has(f)) || entries,
     page: has(/^(src\/(renderer|main|preview)\.js|src\/style\.css|index\.html)$/),
     tools: has(/^tools\//),
   };
 }
 
+// A new file (untracked) diffs against nothing: every line is new.
+function diffOf(since, f) {
+  const d = git('diff', '-U0', since, '--', f);
+  if (d) return d;
+  const n = readFileSync(ROOT + f, 'utf8').split('\n').length;
+  return `@@ -0,0 +1,${n} @@`;
+}
+
 // Top-level declarations of a source file, in order: { name, line (where the
 // declaration starts), start (with the comment lines just above it), end (last
 // non-blank line before the next one), text (line .. up to the next declaration) }.
-// Shared by kindsFromDiff and tools/where.mjs.
+// A kind's registry entry, `defineKind('zoo', …)`, is the declaration `defineKind:zoo`
+// with `entry: 'zoo'`. Shared by kindsFromDiff and tools/where.mjs.
 export function scanDecls(file) {
   const lines = readFileSync(file, 'utf8').split('\n'), out = [];
   lines.forEach((l, i) => {
     const m = l.match(/^(?:export )?(?:async )?(?:function\*? |class |const |let )(\w+)/);
     if (m) out.push({ name: m[1], line: i + 1 });
+    const e = l.match(/^defineKind\('(\w+)'/);
+    if (e) out.push({ name: 'defineKind:' + e[1], entry: e[1], line: i + 1 });
   });
   out.forEach((d, i) => {
     const next = out[i + 1]?.line ?? lines.length + 1;
@@ -83,31 +103,44 @@ export function scanDecls(file) {
   return out;
 }
 
-// Map changed lines of models.js to the kinds that draw them: a kind's own function,
-// or any kind that calls (directly or not) a changed helper. Shared code reached
-// through getModel itself (Builder, FENCED, ...) means all kinds.
-const HOUSE_STYLES = new Set(['house', 'block', 'apartment', 'tower']);
-function kindsFromDiff(diff) {
-  const scan = scanDecls(MODELS), decls = scan.map((d) => [d.name, d.line]);
-  const body = new Map(scan.map((d) => [d.name, d.text]));
-  const owner = (ln) => { let o = null; for (const [n, s] of decls) { if (s > ln) break; o = n; } return o; };
-  const changed = new Set();
-  for (const m of diff.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
-    const start = +m[1], n = m[2] === undefined ? 1 : +m[2];
-    for (let ln = start; ln <= start + Math.max(0, n - 1); ln++) { const o = owner(ln); if (o) changed.add(o); }
+// Map changed lines of the model files to the kinds that draw them: a kind's entry
+// or its own function, or any kind that calls (directly or not) a changed helper,
+// across files. Shared code reached through getModel itself (Builder, modelKey,
+// drawModel, ...) means all kinds. `entries`: a registry entry changed (growth reads
+// some of their fields, so growth is checked too).
+const ALL_OF = new Set(['getModel', 'modelKey', 'drawModel', 'Builder', 'makeMaterials', 'paint']);
+function kindsFromDiff(diffOf) {
+  const decls = [], changed = new Set();
+  for (const f of MODEL_FILES) {
+    const scan = scanDecls(ROOT + f);
+    decls.push(...scan);
+    const owner = (ln) => { let o = null; for (const d of scan) { if (d.line > ln) break; o = d; } return o; };
+    for (const m of diffOf(f).matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
+      const start = +m[1], n = m[2] === undefined ? 1 : +m[2];
+      for (let ln = start; ln <= start + Math.max(0, n - 1); ln++) { const o = owner(ln); if (o) changed.add(o.name); }
+    }
   }
-  if (process.env.DEBUG_KINDS) console.error('changed in models.js:', [...changed].join(', '));
-  const kinds = new Set(allKinds());
+  if (process.env.DEBUG_KINDS) console.error('changed:', [...changed].join(', '));
+  const kinds = new Set(allKinds()), byName = new Map(decls.map((d) => [d.name, d]));
+  // Functions that draw a kind: its entry's `model` (house: house, block, apartment, tower).
+  const drawer = new Map();
+  for (const d of decls) if (d.entry) for (const m of d.text.matchAll(/\b(\w+)\(B, b\)|model: (\w+)/g)) {
+    const fn = m[1] || m[2];
+    if (byName.has(fn)) (drawer.get(fn) || drawer.set(fn, new Set()).get(fn)).add(d.entry);
+  }
   const out = new Set(), seen = new Set(), queue = [...changed];
+  let entries = false;
   while (queue.length) {
     const name = queue.pop();
     if (seen.has(name)) continue;
     seen.add(name);
-    if (name === 'getModel' || name === 'modelKey') return 'all';
-    if (HOUSE_STYLES.has(name)) { out.add('house'); continue; }  // getModel picks these by height
-    if (kinds.has(name)) { out.add(name); continue; }           // a kind's own function: stop here
-    const re = new RegExp(`\\b${name}\\b`);
-    for (const [n, text] of body) if (n !== name && !seen.has(n) && re.test(text)) queue.push(n);
+    if (ALL_OF.has(name)) return { kinds: 'all', entries: true };
+    const d = byName.get(name);
+    if (d?.entry) { out.add(d.entry); entries = true; continue; }
+    if (drawer.has(name)) { for (const k of drawer.get(name)) out.add(k); continue; }   // a kind's own function: stop here
+    const re = new RegExp(`(?<![\\w.])${name}\\b`);
+    for (const x of decls) if (x.name !== name && !seen.has(x.name) && re.test(x.text)) queue.push(x.name);
   }
-  return out;
+  for (const k of out) if (!kinds.has(k)) out.delete(k);
+  return { kinds: out, entries };
 }

@@ -3,7 +3,8 @@
 //
 //   quick (default)  after every change, seconds. Checks only what the uncommitted
 //                    changes touch: growth.js/tiers.js -> 4 cities (one per terrain);
-//                    models.js -> the kinds whose code changed (4 variants each).
+//                    models.js, parts.js, src/kinds/ -> the kinds whose code or
+//                    entry changed (4 variants each; an entry also checks growth).
 //   heavy            before a push, or when asked. 20 cities (5 seeds × 4 terrains)
 //                    with a random walk up and down; every kind, 12 variants; and a
 //                    geometry hash per kind, compared with the last heavy run.
@@ -21,7 +22,7 @@ import { Worker } from 'node:worker_threads';
 import { cpus, setPriority } from 'node:os';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { allKinds, touched, ROOT } from './lib/kinds.mjs';
+import { allKinds, touched, growthFields, ROOT } from './lib/kinds.mjs';
 import { progress } from './lib/progress.mjs';
 
 const args = process.argv.slice(2);
@@ -49,12 +50,14 @@ if (!growth && !kinds.length) {
   process.exit(0);
 }
 
-// ---- growth results cached on disk: a city's checks depend only on these files, so
-// while none of them changes, its result is reused instead of growing it again.
+// ---- growth results cached on disk: a city's checks depend only on these files and
+// the kind entries' growth fields, so while none of them changes, its result is reused
+// instead of growing it again (a model edit in src/kinds/ keeps the cache).
 const OUT = ROOT + 'tools/out', CACHE = OUT + '/growth-cache.json';
-const GROWTH_INPUTS = ['src/growth.js', 'src/tiers.js', 'src/rng.js', 'tools/lib/growth-checks.mjs', 'tools/lib/node-hooks.mjs'];
+const GROWTH_INPUTS = ['src/growth.js', 'src/tiers.js', 'src/rng.js', 'src/kinds/registry.js', 'tools/lib/growth-checks.mjs', 'tools/lib/node-hooks.mjs'];
 const srcHash = createHash('sha1');
 for (const f of GROWTH_INPUTS) srcHash.update(readFileSync(ROOT + f));
+srcHash.update(growthFields());
 const srcKey = srcHash.digest('hex').slice(0, 16), cacheKey = (c) => `${srcKey}/${c.seed}/${c.biome}/${heavy ? 'heavy' : 'quick'}`;
 const cache = !args.includes('--fresh') && existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : {};
 
