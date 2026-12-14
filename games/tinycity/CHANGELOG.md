@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v13 at the next push)
 
-Nothing yet.
+**Added**
+
+- A golf course (7x7) at the edge of town from about 40,000 people, on every map but snow: five striped fairways with flags, bunkers, a pond, golfers, carts and a clubhouse. Desert courses have sandy rough and palms.
 
 ## v12 — 2026-12-14
 

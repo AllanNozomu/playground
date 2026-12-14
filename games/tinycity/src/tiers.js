@@ -305,3 +305,7 @@ SPECIALS.push(
   { kind: 'coalmine',    at: 25000,  retire: true },
   { kind: 'quarry',      at: 40000,  retire: true },
 );
+// A golf course at the edge of town (not on snow maps: the ski resort is there).
+SPECIALS.push(
+  { kind: 'golf',        at: 40000,  w: 7, h: 7, place: 'edge', ground: 'lawn', big: true, not: ['snow'] },
+);

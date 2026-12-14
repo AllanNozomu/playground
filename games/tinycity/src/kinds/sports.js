@@ -3,6 +3,7 @@
 import { defineKind } from './registry.js';
 import {
   pick, crowd, layout, carPark, placed, person, BRIGHT, mix, seated, truck, raceCar, kart, kiosk,
+  gableRoof, drawPath, parkTree, palmTree,
 } from '../parts.js';
 import { hashN } from '../figures.js';
 
@@ -656,3 +657,132 @@ function icerink(B, b) {
 }
 
 defineKind('icerink', { landmark: false, rec: true, stat: 'Sports fields', model: icerink });
+
+// Golf course on 7x7 tiles: five holes, each a mowed, striped fairway from a raised
+// tee to a round green with a flag, sand bunkers by the greens, a pond, trees in the
+// rough, a cart path, golfers and carts, and the clubhouse with a practice green and
+// car park on the street side (+z). The variant mirrors the holes and recolours.
+// Desert maps: sandy rough and palms. Flat layers sit 0.003 apart (no z-fighting).
+const GOLF_Y = { rough: 0.01, fwA: 0.013, fwB: 0.016, path: 0.006, pond: 0.019, sand: 0.022, collar: 0.025, green: 0.028, tee: 0.031 };
+function golfCart(B, x, z, rot, color) {
+  placed(B, x, z, rot, () => {
+    for (const s of [-1, 1]) for (const t of [-1, 1]) B.box('plain', 0.012, 0.022, 0.022, s * 0.032, 0, t * 0.035, '#1d1f22');
+    B.box('plain', 0.06, 0.025, 0.12, 0, 0.012, 0, color);                         // body
+    B.box('plain', 0.056, 0.02, 0.03, 0, 0.037, 0.005, '#3a3a3a');                    // seat
+    B.box('plain', 0.03, 0.04, 0.025, 0, 0.037, -0.045, '#2f5d8a');                   // golf bag behind
+    for (const s of [-1, 1]) for (const t of [-0.04, 0.035]) B.box('plain', 0.004, 0.07, 0.004, s * 0.026, 0.037, t, '#d9d9d9');
+    B.box('plain', 0.066, 0.008, 0.1, 0, 0.107, -0.003, '#f2f2ee');                   // roof
+  });
+}
+function golf(B, b) {
+  const v = b.v, Y = GOLF_Y, desert = B.biome === 'desert';
+  const f = mix(v + 7919) & 1 ? -1 : 1;                                            // mirror the holes
+  const P = ([x, z]) => [x * f, z];
+  const flags = pick([['#d9302a', '#f2c43d'], ['#f2c43d', '#d9302a'], ['#f08a3c', '#f2f2ee']], v, 2);
+  B.box('plain', 7, Y.rough, 7, 0, 0, 0, desert ? '#d8c08a' : '#5f9346');
+  // Holes: tee, fairway start, (fairway end, unused: it runs to the green), green centre and
+  // radius, bunkers [dx, dz, r] around the green and on the fairway.
+  const holes = [
+    { tee: [-2.9, 2.6], a: [-2.75, 2.15], b: [-2.6, -1.6], g: [-2.55, -2.45], r: 0.42, sand: [[0.5, 0.12, 0.15], [-0.05, 0.5, 0.12]], fw: [[0.42, 1.0, 0.14]] },
+    { tee: [-1.65, -3.05], a: [-1.2, -2.95], b: [0.7, -2.5], g: [1.45, -2.35], r: 0.4, sand: [[-0.1, 0.48, 0.14]], fw: [] },
+    { tee: [2.95, -3.0], a: [2.85, -2.5], b: [2.6, 0.7], g: [2.55, 1.45], r: 0.4, sand: [[-0.5, 0.05, 0.14], [-0.35, -0.38, 0.1]], fw: [[-0.45, 0.6, 0.13]] },
+    { tee: [1.35, 1.75], a: [1.05, 1.35], b: [-0.6, -0.4], g: [-1.0, -0.95], r: 0.38, sand: [[0.5, -0.2, 0.13]], fw: [] },
+    { tee: [-1.55, 2.55], a: [-1.4, 2.1], b: [-1.2, 0.75], g: [-1.25, 0.15], r: 0.34, sand: [[0.42, -0.15, 0.12]], fw: [] },
+  ].map((h) => {
+    const a = P(h.a), g = P(h.g), d = Math.hypot(g[0] - a[0], g[1] - a[1]);           // the fairway runs on under the green's collar
+    const end = [g[0] - (g[0] - a[0]) / d * h.r * 0.6, g[1] - (g[1] - a[1]) / d * h.r * 0.6];
+    return { ...h, tee: P(h.tee), a, b: end, g, sand: h.sand.map(([x, z, r]) => [x * f, z, r]), fw: h.fw.map(([x, z, r]) => [x * f, z, r]) };
+  });
+  const segDist = (x, z, [x1, z1], [x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - x1 - dx * t, z - z1 - dz * t);
+  };
+  const FW = 0.66;                                                                 // fairway width
+  holes.forEach((h, i) => {
+    const [x1, z1] = h.a, [x2, z2] = h.b, len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(3, Math.round(len / 0.26));
+    const rot = Math.atan2(-(z2 - z1), x2 - x1);
+    for (let k = 0; k < n; k++) {                                                  // mowed stripes across the fairway
+      const t = (k + 0.5) / n, lo = k % 2 === 0;
+      B.box('plain', len / n + (lo ? 0.004 : 0), lo ? Y.fwA : Y.fwB, FW, x1 + (x2 - x1) * t, 0, z1 + (z2 - z1) * t, lo ? '#7fc55c' : '#6db24c', { rot });
+    }
+    const [gx, gz] = h.g;
+    B.cyl(h.r + 0.07, h.r + 0.07, Y.collar, gx, 0, gz, '#78bf56', 22);             // collar and green
+    B.cyl(h.r, h.r, Y.green, gx, 0, gz, '#93d86b', 22);
+    const px = gx + (((v >>> (i * 3)) & 3) - 1.5) * 0.08 * h.r, pz = gz + ((((v >>> (i * 3 + 1)) & 3) - 1.5) * 0.08) * h.r;
+    B.cyl(0.014, 0.014, 0.003, px, Y.green, pz, '#1b1b1b', 8);                    // the hole, pin and flag
+    B.cyl(0.004, 0.004, 0.24, px, Y.green, pz, '#f2f2ee', 4);
+    B.box('plain', 0.07, 0.045, 0.004, px + 0.036, Y.green + 0.19, pz, flags[i % 2]);
+    for (const [dx, dz, r] of h.sand) B.cyl(r, r, Y.sand, gx + dx, 0, gz + dz, '#ead9a6', 14);
+    const along = (t) => [x1 + (x2 - x1) * t, z1 + (z2 - z1) * t];
+    for (const [dx, dz, r] of h.fw) { const [fx, fz] = along(0.55); B.cyl(r, r, Y.sand, fx + dx * 0.9, 0, fz + dz * 0.3, '#ead9a6', 14); }
+    const [tx, tz] = h.tee;                                                        // the tee box and its markers
+    B.box('plain', 0.3, Y.tee, 0.3, tx, 0, tz, '#8fd165', { rot });
+    for (const s of [-1, 1]) B.sphere(0.014, tx + Math.sin(rot) * s * 0.1, Y.tee + 0.01, tz + Math.cos(rot) * s * 0.1, flags[1]);
+  });
+  // Pond between the holes, with reeds.
+  const pond = P([0.75, -0.95]);
+  B.cyl(0.5, 0.52, Y.pond, pond[0], 0, pond[1], '#4f9fd0', 20);
+  for (let k = 0; k < 7; k++) { const a = k * 0.9 + 0.3; B.cyl(0.006, 0.006, 0.07, pond[0] + Math.cos(a) * 0.5, 0, pond[1] + Math.sin(a) * 0.5, '#6f8f3a', 3); }
+  // Clubhouse on the street side: veranda, roof, flagpole; practice green; car park.
+  const cx = 1.75 * f, cz = 2.45, cw = 1.3, cd = 0.55;
+  B.box('wall', cw, 0.34, cd, cx, 0, cz, pick(['#f2efe8', '#efe3cf', '#e9eef2'], v, 4), { cell: 0.16, floorH: 0.17 });
+  gableRoof(B, { w: cw + 0.1, d: cd + 0.1, h: 0.2 }, cx, 0.34, cz, pick(['#2e6b4a', '#7a3b2e', '#3d4f63'], v, 6));
+  B.box('plain', cw * 0.7, 0.02, 0.2, cx, 0.22, cz - cd / 2 - 0.1, '#e7e1d2');      // veranda roof over the course side
+  for (const s of [-1, 1]) B.box('plain', 0.02, 0.22, 0.02, cx + s * cw * 0.33, 0, cz - cd / 2 - 0.18, '#e7e1d2');
+  B.box('plain', cw * 0.7, Y.tee + 0.003, 0.2, cx, 0, cz - cd / 2 - 0.1, '#b9a98c');  // veranda floor
+  for (let k = 0; k < 3; k++) cafe(B, cx - 0.3 + k * 0.3, cz - cd / 2 - 0.1, v + k);
+  B.cyl(0.006, 0.006, 0.6, cx + f * (cw / 2 + 0.12), 0, cz + 0.25, '#d9d9d9', 4);
+  B.box('plain', 0.12, 0.07, 0.004, cx + f * (cw / 2 + 0.18), 0.5, cz + 0.25, flags[0]);
+  const pg = P([0.35, 2.65]);                                                       // practice putting green
+  B.cyl(0.32, 0.32, Y.green, pg[0], 0, pg[1], '#93d86b', 18);
+  for (const [dx, dz] of [[-0.12, -0.08], [0.14, 0.1]]) B.cyl(0.003, 0.003, 0.09, pg[0] + dx, Y.green, pg[1] + dz, '#f2f2ee', 3);
+  person(B, pg[0] - 0.1, pg[1] + 0.12, v + 3, Y.green); person(B, pg[0] + 0.18, pg[1] - 0.05, v + 5, Y.green);
+  carPark(B, cx, 3.18, 1.6, 0.56, v);
+  // Cart path from the clubhouse round the course.
+  const path = [P([1.2, 2.2]), P([1.9, 1.7]), P([2.05, 0.4]), P([2.05, -1.6]), P([2.3, -2.55]), P([0.2, -1.85]), P([-0.55, -2.1]), P([-1.6, -2.25]), P([-2.0, -1.0]), P([-2.0, 1.3]), P([-1.9, 2.95]), P([-0.4, 3.0]), P([0.9, 2.9])];
+  drawPath(B, path, 0.08, desert ? '#c9b48a' : '#d8d2c2', Y.path);
+  const nearPath = (x, z) => path.some((p, i) => i + 1 < path.length && segDist(x, z, p, path[i + 1]) < 0.16);
+  // Golfers: putting on the greens, driving from the tees, walking with a caddie cart.
+  holes.forEach((h, i) => {
+    const [gx, gz] = h.g, a = (v >>> i) % 6;
+    for (let k = 0; k < 2 + (i % 2); k++) {
+      const ang = a + k * 2.1, r = h.r * 0.6;
+      person(B, gx + Math.cos(ang) * r, gz + Math.sin(ang) * r, v + i * 7 + k, Y.green, pick(['#f2f2ee', '#e2574c', '#3a78c2', '#f2c43d', '#9b6fd1'], v + i + k, 1));
+    }
+    if (i % 2 === 0) {
+      const [tx, tz] = h.tee;
+      person(B, tx, tz, v + i * 11, Y.tee, '#f2f2ee');
+      B.beam(tx + 0.02, Y.tee + 0.07, tz, tx + 0.09, Y.tee + 0.11, tz - 0.02, 0.004, '#c9c9c9', 3);   // club raised in the backswing
+    }
+  });
+  const carts = ['#f2f2ee', '#f2f2ee', '#3aa776', '#f2c43d'];
+  [[2, 0.35], [0, 0.65], [3, 0.5]].forEach(([i, t], k) => {
+    const h = holes[i], [x1, z1] = h.a, [x2, z2] = h.b;
+    const nx = -(z2 - z1), nz = x2 - x1, nl = Math.hypot(nx, nz), side = 0.45;
+    const x = x1 + (x2 - x1) * t + (nx / nl) * side, z = z1 + (z2 - z1) * t + (nz / nl) * side;
+    golfCart(B, x, z, Math.atan2(x2 - x1, z2 - z1), pick(carts, v, k * 2));
+    person(B, x + 0.07, z + 0.03, v + 40 + k, 0.01, pick(['#e2574c', '#3a78c2', '#f2f2ee'], v, k));
+  });
+  // Trees in the rough: between and along the holes, off the play, the path and the buildings.
+  const clear = (x, z) => holes.every((h) => segDist(x, z, h.a, h.b) > FW / 2 + 0.2 && Math.hypot(x - h.g[0], z - h.g[1]) > h.r + 0.3 &&
+      Math.hypot(x - h.tee[0], z - h.tee[1]) > 0.35 && h.sand.every(([dx, dz, r]) => Math.hypot(x - h.g[0] - dx, z - h.g[1] - dz) > r + 0.2)) &&
+    Math.hypot(x - pond[0], z - pond[1]) > 0.7 && !nearPath(x, z) && !(z > 1.8 && Math.abs(x - cx) < 1.2) && Math.hypot(x - pg[0], z - pg[1]) > 0.55;
+  let i = 0;
+  for (let gz = -3.25; gz <= 3.3; gz += 0.38) for (let gx = -3.25; gx <= 3.3; gx += 0.38) {
+    i++;
+    const r1 = (mix(v + i * 31) % 1000) / 1000, r2 = (mix(v + i * 37 + 5) % 1000) / 1000, r3 = (mix(v + i * 41 + 9) % 1000) / 1000;
+    const x = gx + (r1 - 0.5) * 0.25, z = gz + (r2 - 0.5) * 0.25, s = 0.8 + r3 * 0.45;
+    const edge = 3.5 - 0.2 * s, rim = Math.max(Math.abs(x), Math.abs(z)) > 2.9;
+    if (Math.abs(x) > edge || Math.abs(z) > edge || !clear(x, z) || r3 < (rim ? 0.15 : 0.62)) continue;
+    if (desert) { if (Math.max(Math.abs(x), Math.abs(z)) < 3.2) palmTree(B, x, z, 0.3 + r1 * 0.12); } // fronds reach 0.27
+    else parkTree(B, x, z, r2, s, r1 < 0.35);
+  }
+}
+function cafe(B, x, z, v) {
+  B.cyl(0.03, 0.03, 0.006, x, 0.06, z, '#f2f2ee', 8);
+  B.cyl(0.005, 0.005, 0.06, x, Y0, z, '#5d6b78', 4);
+  seated(B, x - 0.05, z, v, Y0 + 0.02);
+}
+const Y0 = GOLF_Y.tee + 0.003;
+
+defineKind('golf', { name: 'Golf course', stat: 'Sports fields', model: golf });
