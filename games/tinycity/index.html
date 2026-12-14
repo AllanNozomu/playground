@@ -98,6 +98,11 @@
     </div>
     <input id="slider" type="range" min="0" max="1000" value="267" aria-label="Population, log scale">
     <div class="marks"><span>1</span><span>100</span><span>10k</span><span>1M</span></div>
+    <div class="autogrow" role="group" aria-label="Auto-grow">
+      <button id="agPlay" class="ag-play" type="button" aria-pressed="false" aria-label="Start auto-grow" title="Start auto-grow">▶</button>
+      <label>Add <input id="agAmount" type="number" inputmode="numeric" min="1" step="1" value="1000" aria-label="People to add per tick" title="People to add per tick"></label>
+      <label>every <input id="agEvery" type="number" inputmode="decimal" min="0.1" step="0.1" value="1" aria-label="Seconds between ticks" title="Seconds between ticks"> s</label>
+    </div>
     <dl class="stats">
       <div><dt>Homes</dt><dd id="sHomes">0</dd></div>
       <div><dt>Landmarks</dt><dd id="sLand">0</dd></div>

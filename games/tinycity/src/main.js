@@ -264,6 +264,31 @@ ui.newSeed.addEventListener('click', () => {
   newCity(s.charAt(0).toUpperCase() + s.slice(1));
 });
 
+// Auto-grow: every interval, add `amount` people through setPop (the path a
+// slider drag takes). A tick is skipped while the last update is still pending.
+const ag = { play: $('agPlay'), amount: $('agAmount'), every: $('agEvery'), timer: 0 };
+const agAmount = () => Math.max(1, Math.round(Number(ag.amount.value)) || 1000);
+const agEvery = () => { const v = Number(ag.every.value); return v > 0 ? Math.max(0.05, v) : 1; };
+function agStop() {
+  clearInterval(ag.timer); ag.timer = 0;
+  ag.play.textContent = '▶'; ag.play.setAttribute('aria-pressed', 'false');
+  ag.play.title = 'Start auto-grow'; ag.play.setAttribute('aria-label', 'Start auto-grow');
+}
+function agTick() {
+  if (queued) return;
+  setPop(pop + agAmount());
+  if (pop >= 1000000) agStop();
+}
+function agStart() {
+  if (pop >= 1000000) return;
+  clearInterval(ag.timer);
+  ag.timer = setInterval(agTick, agEvery() * 1000);
+  ag.play.textContent = '❚❚'; ag.play.setAttribute('aria-pressed', 'true');
+  ag.play.title = 'Pause auto-grow'; ag.play.setAttribute('aria-label', 'Pause auto-grow');
+}
+ag.play.addEventListener('click', () => (ag.timer ? agStop() : agStart()));
+ag.every.addEventListener('input', () => { if (ag.timer) agStart(); });
+
 const DIRS = ['N', 'E', 'S', 'W'];
 const rotate = (d) => { view.rotate(d); ui.compass.textContent = DIRS[view.view]; };
 $('rotL').addEventListener('click', () => rotate(-1));

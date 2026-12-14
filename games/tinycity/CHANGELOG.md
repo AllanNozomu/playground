@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v13 at the next push)
 
-Nothing yet.
+**Added**
+
+- Auto-grow: a play/pause button under the slider that adds a set number of people (default 1,000) every set number of seconds (default 1). Change both while it runs; it stops at 1,000,000.
 
 ## v12 — 2026-12-14
 
