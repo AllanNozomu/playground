@@ -271,11 +271,30 @@ ui.newSeed.addEventListener('click', () => {
   newCity(s.charAt(0).toUpperCase() + s.slice(1));
 });
 
-// Auto-grow: every interval, add `amount` people through setPop (the path a
-// slider drag takes). A tick is skipped while the last update is still pending.
-const ag = { play: $('agPlay'), amount: $('agAmount'), every: $('agEvery'), timer: 0 };
-const agAmount = () => Math.max(1, Math.round(Number(ag.amount.value)) || 1000);
+// Auto-grow: every interval, add `amount` people, or `amount` percent of the
+// population (at least 1 person), through setPop (the path a slider drag takes).
+// A tick is skipped while the last update is still pending. Each unit keeps its
+// own amount, so switching back and forth restores what was typed.
+const ag = { play: $('agPlay'), amount: $('agAmount'), unit: $('agUnit'), every: $('agEvery'), timer: 0 };
+const AG_UNITS = {
+  people: { value: '1000', min: '1', step: '1', label: 'People to add per tick' },
+  percent: { value: '5', min: '0.1', step: '0.1', label: 'Percent of the population to add per tick' },
+};
+const agPercent = () => ag.unit.value === 'percent';
+const agAmount = () => {
+  const n = Number(ag.amount.value);
+  if (agPercent()) return Math.max(1, Math.round(pop * ((n > 0 ? n : 5) / 100)));
+  return Math.max(1, Math.round(n) || 1000);
+};
 const agEvery = () => { const v = Number(ag.every.value); return v > 0 ? Math.max(0.05, v) : 1; };
+let agUnitWas = ag.unit.value;
+function agSetUnit() {
+  AG_UNITS[agUnitWas].value = ag.amount.value;
+  const u = AG_UNITS[ag.unit.value];
+  Object.assign(ag.amount, { value: u.value, min: u.min, step: u.step, title: u.label });
+  ag.amount.setAttribute('aria-label', u.label);
+  agUnitWas = ag.unit.value;
+}
 function agStop() {
   clearInterval(ag.timer); ag.timer = 0;
   ag.play.textContent = '▶'; ag.play.setAttribute('aria-pressed', 'false');
@@ -295,6 +314,7 @@ function agStart() {
 }
 ag.play.addEventListener('click', () => (ag.timer ? agStop() : agStart()));
 ag.every.addEventListener('input', () => { if (ag.timer) agStart(); });
+ag.unit.addEventListener('change', agSetUnit);
 
 const DIRS = ['N', 'E', 'S', 'W'];
 const rotate = (d) => { view.rotate(d); ui.compass.textContent = DIRS[view.view]; };

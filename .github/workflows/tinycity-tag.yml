@@ -1,0 +1,49 @@
+# Tags each TinyCity version once it is on main.
+#
+# A version is made by `node tools/release.mjs` (games/tinycity), which bumps
+# src/version.js in a commit "tinycity: vN". When that reaches main (pushed, or
+# merged from a pull request), this job tags the commit that last changed
+# src/version.js as tinycity-vN, unless that tag already exists. It never moves
+# or deletes a tag. Run it by hand from the Actions tab to tag a missed version.
+name: TinyCity version tag
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - games/tinycity/src/version.js
+      - .github/workflows/tinycity-tag.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tinycity-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # history, to find the commit that bumped the version, and tags
+
+      - name: Tag the version if it is new
+        run: |
+          set -euo pipefail
+          file=games/tinycity/src/version.js
+          version=$(sed -n "s/.*VERSION = 'v\([0-9][0-9]*\)'.*/\1/p" "$file")
+          if [ -z "$version" ]; then echo "::error::no VERSION = 'vN' in $file"; exit 1; fi
+          tag="tinycity-v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists at $(git rev-list -n1 "$tag"), nothing to do"
+            exit 0
+          fi
+          commit=$(git log -1 --format=%H -- "$file")
+          echo "Tagging $commit ($(git log -1 --format=%s "$commit")) as $tag"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "TinyCity v$version" "$commit"
+          git push origin "refs/tags/$tag"

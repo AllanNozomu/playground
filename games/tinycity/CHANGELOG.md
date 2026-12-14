@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v14 at the next push)
 
-Nothing yet.
+**Added**
+
+- Auto-grow can now add a percentage of the population each tick instead of a fixed number: pick "%" next to the amount (default 5%). The city then grows faster as it gets bigger, by at least one person a tick; switching back to "people" brings back the number you had typed.
 
 ## v13 — 2026-12-14
 
