@@ -9,6 +9,16 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **Added**
 
 - A golf course (7x7) at the edge of town from about 40,000 people, on every map but snow: five striped fairways with flags, bunkers, a pond, golfers, carts and a clubhouse. Desert courses have sandy rough and palms.
+- Auto-grow: a play/pause button under the slider that adds a set number of people (default 1,000) every set number of seconds (default 1). Change both while it runs; it stops at 1,000,000.
+
+**Changed**
+
+- The ballpark's stands are tidier: three even tiers in one seat colour wrap smoothly from the baselines round home plate, under a new sun roof, and there are now bleachers behind the outfield wall, around the scoreboard.
+- The landmarks list now says how many landmarks there are (for example "37 of 51 landmarks") and that each one is listed once, at the population when the first was built.
+
+**Fixed**
+
+- The market hall's stall awnings no longer float: each stall now has front posts as well as back ones.
 
 ## v12 — 2026-12-14
 
