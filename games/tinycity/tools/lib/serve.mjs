@@ -31,5 +31,8 @@ export async function browser() {
 // The import map of index.html, so a generated page can import src/ modules.
 export function importMap() {
   const html = readFileSync(ROOT + 'index.html', 'utf8');
-  return html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0];
+  // three comes from tools/node_modules (pinned to the CDN version), so the tools
+  // also work where the CDN can't be reached.
+  return html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0]
+    .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\//g, '/tools/node_modules/three/');
 }
