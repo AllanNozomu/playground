@@ -35,14 +35,6 @@ Developer tooling, code structure and bigger redesigns, simplest first.
   - Not as real buildings in `growth.js`: that changes every city and old links,
     for about 2–3 days and no visible gain.
 
-- [ ] **Parts library.** Move the shared model helpers out of `models.js` into
-  `parts.js` (`perimeterFence`, `meshFence`, `bench`, `crowd`, `carPark`,
-  `shopFront`, `cafeTable`, `hedgeMaze`, `zooTree`, `lounger`, …) and list them
-  in CLAUDE.md, so new models are mostly assembly. Split the rest of `models.js`
-  (about 6,100 lines) into files by family.
-  `DECISIONS.md` (2026-12-13) kept it one file for now: code is read by range
-  with `tools/where.mjs`, so a split is a deliberate choice, not a token saving.
-
 - [ ] **Declared model options.** `opts(b, { pool: 1/3, fence: 1/2, wall: HOUSE_WALLS })`
   instead of `hashN(v, k) % n` dice rolls: an even spread (`hashN` is skewed), a
   `modelKey` built from the options (no missed cache keys, as the deep house
