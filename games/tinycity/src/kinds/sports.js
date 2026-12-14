@@ -260,6 +260,28 @@ function ballpark(B, b) {
       B.box('plain', 2 * (o + 0.15) * Math.tan(dA / 2) + 0.02, hgt + (i % 2) * 0.002 + e, 0.3, hx + Math.cos(a) * o, 0, hz + Math.sin(a) * o, seat, { rot: -a - Math.PI / 2 });
     }
   }
+  const M = 24, dM = Math.PI / 2 / M;                                                // outfield bleachers behind the wall, open to the sky, gap for the scoreboard
+  for (let t = 0; t < 2; t++) {
+    const rc = 3.8 + t * 0.26, hgt = 0.14 + t * 0.14;
+    for (let i = 0; i < M; i++) {
+      const a = -Math.PI * 0.75 + (i + 0.5) * dM;
+      if (Math.abs(a + Math.PI / 2) < 0.27) continue;
+      B.box('plain', 2 * (rc + 0.13) * Math.tan(dM / 2) + 0.02, hgt + (i % 2) * 0.002, 0.26, hx + Math.cos(a) * rc, 0, hz + Math.sin(a) * rc, seat, { rot: -a - Math.PI / 2 });
+      if (hashN(v, i * 11 + t * 5) % 3 === 0) continue;
+      seated(B, hx + Math.cos(a) * rc, hz + Math.sin(a) * rc, v + i * 17 + t, hgt);
+    }
+  }
+  const RF = 0.78, rd = 0.85;                                                        // cantilevered roof over the main stands, thin posts at the back
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI / 4 + (i + 0.5) * dA;
+    B.box('plain', 2 * (rd + 0.4) * Math.tan(dA / 2) + 0.02, 0.03, 0.8, hx + Math.cos(a) * rd, RF + (i % 2) * 0.002, hz + Math.sin(a) * rd, '#e8ecef', { rot: -a - Math.PI / 2 });
+    if (i % 3 === 1) B.cyl(0.02, 0.025, RF, hx + Math.cos(a) * 1.15, 0, hz + Math.sin(a) * 1.15, '#9aa3ab', 6);
+  }
+  for (const sg of [-1, 1]) {
+    const a = sg > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, dx = Math.cos(a), dz = Math.sin(a), nx = sg * Math.SQRT1_2, nz = Math.SQRT1_2;
+    B.box('plain', 1.8, 0.03, 0.8, hx + dx * 0.9 + nx * rd, RF, hz + dz * 0.9 + nz * rd, '#e8ecef', { rot: -a });
+    for (const tm of [0.35, 0.95, 1.6]) B.cyl(0.02, 0.025, RF, hx + dx * tm + nx * 1.15, 0, hz + dz * tm + nz * 1.15, '#9aa3ab', 6);
+  }
   B.box('plain', 0.9, 0.22, 0.3, hx, 0.482, hz + 0.92, '#3a3f45');                 // press box over the top tier
   const team = pick(['#f2f2ee', '#2f6db5', '#c22f2f'], v, 4);
   for (const [x, z] of [[0, 0.9], [0, 2.0], [0.62, 1.22], [-0.62, 1.22], [0.25, 0.5], [-0.3, 0.55], [0, -0.3], [1.3, 0.0], [-1.3, 0.0]]) person(B, hx + x, z, v + x * 99, 0.02, team); // fielders

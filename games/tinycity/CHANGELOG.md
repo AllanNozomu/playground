@@ -8,7 +8,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 **Changed**
 
-- The ballpark's stands are tidier: three even tiers in one seat colour, rising away from the field and wrapping smoothly from the baselines round home plate.
+- The ballpark's stands are tidier: three even tiers in one seat colour wrap smoothly from the baselines round home plate, under a new sun roof, and there are now bleachers behind the outfield wall, around the scoreboard.
 
 ## v12 — 2026-12-14
 
