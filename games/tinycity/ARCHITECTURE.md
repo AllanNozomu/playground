@@ -52,7 +52,7 @@ A spec (`tiers.js` → `SPECIALS`) has `kind`, `at` and `w`×`h`, plus flags:
 | `ground` | `plaza`, `lawn` or `park` under it. |
 | `spread` | Common, not a landmark: placed as far as possible from others of its kind. `spread: 'rec'` (parks, fields, playgrounds) also keeps `REC_GAP` = 5 tiles from other recreation and stays out of the industrial zone. |
 | `replaces: kind` | Knocks down the old building of that kind, anywhere (`demolishFor`). |
-| `grows` | The bus station: grows in place inside a reserved 7×3 site (`st.busSite`, `pickBusSite`). |
+| `grows` | The bus station: grows in place inside its 7×3 site (`st.busSite`, set from its planned site). |
 | `growsIn` | Grows in place if it can (the new lot must contain the old one), else anywhere (the market hall). |
 | `retire` | No building: removes every building of that kind and puts houses on their tiles (`retireKind`). |
 | `clearsCore` | May clear small houses downtown and take over the street there (the cathedral). |
@@ -62,6 +62,29 @@ A spec (`tiers.js` → `SPECIALS`) has `kind`, `at` and `w`×`h`, plus flags:
 | `water`, `sea`, `dock`, `rail`, `airport`, `terminal`, `offshore` | Special placers: `placeStation`, `placeAirport`, `placeTerminal`, `placeOffshore`, `openDock`. |
 | `stationGrow` | The main station (`b.main`, the first one) grows along the line to that length (`growStation`): 5 tiles over the next cross street, then a 7x3 terminal on whole blocks, moved along the line if it can't grow in place. |
 | `opens`, `dockGrow` | The port: `opens` is the dockyard's first size (2 = 2x2) on its w×h site; the `dockGrow` entry grows it to the whole site (`growDock`). |
+
+**Planned sites** (`planLandmarks`, run at the end of `createWorld`). Every
+landmark entry gets its site before the first step, so it opens on time and always
+in the same place. Entries that grow in place (`grows`, `growsIn`; `PLAN_HEAD`)
+share the first one's site, sized for the biggest (`planSpec`). Not planned:
+`spread` kinds and the entries with their own placer (stations, airport, rail
+terminal, offshore, bridges, the central park, `retire`, `dockGrow`). The planner
+runs the same lot search (`searchLots` with `ctx.planning`) on the empty world, at
+population `at` for the ring. No road is needed yet, but a side on a dry, free
+street line is (`accessSide`). It keeps clear of other sites, the main streets
+(except on the coast), the block row the railway runs through, and the rail
+terminal's two corners (`planBlock`). Order: sea first (the harbours), then water,
+then by `at`. If a site doesn't fit it plans again with other noise, up to 8 times;
+whatever still fits nowhere is left in `st.planMiss` and searches as before. The
+results live in `st.plans`, `st.planned` (plan index + 1 per tile) and `st.planOf`
+(`SPECIALS` index → plan). They never change, so `clone` shares them.
+Until its landmark comes, a site is **ordinary land**: houses, towers, shops and
+parks go up there. Other landmarks keep off it (`avoidPlans`), and so do bridges
+(`planWet`). When the landmark comes, `ensureAccess` paves a street along a side if
+no whole side has one, joined to the town by the shortest unbuilt way (`roadPath`).
+`placeSpecial` then looks only inside the site (`ctx.plan`), and everything there
+goes: buildings whole (`demolishFor(…, all)`, everyone rehoused), and the streets
+the lot spans.
 
 **Scoring** (higher wins): minus the distance from the preferred ring, minus 1 per
 house it would knock down (0.5 with `replaces`, 0.15 with `clearsCore`), plus up to

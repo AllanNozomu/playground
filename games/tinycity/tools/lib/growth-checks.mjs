@@ -84,6 +84,17 @@ export function checkCity({ seed, biome, heavy }) {
   const st = c.st;
   for (const m of misaligned(st).slice(0, 3)) fail('lots line up with blocks', m);
   for (const m of missingSpecials(st)) fail('landmarks placed by 1M', `never placed: ${m}`);
+  // Planned sites (planLandmarks): each landmark opens inside its own, at the first try.
+  for (const k of st.planMiss) warn('landmarks on their sites', `no site planned for ${k}`);
+  SPECIALS.forEach((s, i) => {
+    if (st.planOf[i] >= 0 && st.specialFails[i]) fail('landmarks on their sites', `${s.kind} (${s.at.toLocaleString('en-US')}) turned down ${st.specialFails[i]}×`);
+  });
+  for (const b of st.buildings) {
+    const own = st.plans.filter((p) => p.kind === b.kind);
+    if (b.kind === 'gone' || !own.length) continue;
+    if (!own.some((p) => b.x >= p.x && b.y >= p.y && b.x + b.w <= p.x + p.w && b.y + b.h <= p.y + p.h))
+      fail('landmarks on their sites', `${b.kind} ${b.w}x${b.h} at ${b.x},${b.y} outside its planned site`);
+  }
   const L = st.buildings.filter(isLandmark);
   if (L.length !== cityStats(st).landmarks) fail('landmark count', `list ${L.length} vs stats ${cityStats(st).landmarks}`);
   if (L.filter((b) => b.kind === 'station').length > 3) fail('landmark count', 'more than 3 train stations');

@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v11 at the next push)
 
-Nothing yet.
+**Changed**
+
+- Every landmark has its place from the start and opens on time: the river port, the marina and the seaport no longer come late or not at all. Houses and shops built on a landmark's future site make way for it, and a street is laid to it if none reaches it. Every city grows differently from before.
 
 ## v10 — 2026-12-14
 

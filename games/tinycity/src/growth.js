@@ -195,6 +195,7 @@ function createWorld(seedText, biome = 'plains') {
   // The founding road: a dirt track through the centre.
   buildEdge(st, 'h', CI - 1, CI, R_DIRT);
   buildEdge(st, 'h', CI, CI, R_DIRT);
+  planLandmarks(st);                                        // every landmark's site, kept from the start
   return st;
 }
 
@@ -290,6 +291,9 @@ function edgeScan(st, o, i, j) {
   return { blocked: false, wet };
 }
 
+// A wet edge touching a planned site: its bridge would end inside the site, where
+// the landmark could never clear the street.
+const planWet = (st, o, i, j) => !!st.planned && edgeTiles(o ? 'v' : 'h', i, j).some(([x, y]) => st.planned[idx(x, y)]);
 const nodeWet = (st, i, j) => inside(i * S, j * S) && st.water[idx(i * S, j * S)] > 0;
 
 function extendRoad(st, rng, tier, maxD = Infinity, minD = 0) {
@@ -305,7 +309,7 @@ function extendRoad(st, rng, tier, maxD = Infinity, minD = 0) {
     if (d > maxD || d < minD) continue;
     if (!nodeDegree(st, i, j) && !nodeDegree(st, o ? i : i + 1, o ? j + 1 : j)) continue;
     let { wet, blocked } = edgeScan(st, o, i, j);
-    if (blocked || wet > 3) continue;
+    if (blocked || wet > 3 || (wet && planWet(st, o, i, j))) continue;
     // A new end in the water would leave a bridge going nowhere: carry the road on
     // one more edge to dry land (or a road) in the same go, or not at all.
     let extra = null;
@@ -316,7 +320,7 @@ function extendRoad(st, rng, tier, maxD = Infinity, minD = 0) {
       if (ci < 0 || cj < 0 || (o ? cj >= NI - 1 : ci >= NI - 1)) { blocked = true; break; }
       const fi = o ? ci : (k ? ci + 1 : ci), fj = o ? (k ? cj + 1 : cj) : cj;
       const c = edgeScan(st, o, ci, cj);
-      if (c.blocked || c.wet > 3 || (nodeWet(st, fi, fj) && !nodeDegree(st, fi, fj))) { blocked = true; break; }
+      if (c.blocked || c.wet > 3 || (c.wet && planWet(st, o, ci, cj)) || (nodeWet(st, fi, fj) && !nodeDegree(st, fi, fj))) { blocked = true; break; }
       extra = [dir, ci, cj];
       wet += c.wet;
     }
@@ -477,10 +481,10 @@ function growFarm(st, rng) {
 }
 
 // Is this spot in the industrial quarter (a wedge out from the centre)?
-function inIndustrialZone(st, x, y) {
+function inIndustrialZone(st, x, y, pop = st.pop) {
   let a = Math.atan2(y - C, x - C) - st.industryAngle;
   a = Math.atan2(Math.sin(a), Math.cos(a));
-  return Math.abs(a) < 0.55 && distC(x, y) > coreRadius(st.pop) * 0.8;
+  return Math.abs(a) < 0.55 && distC(x, y) > coreRadius(pop) * 0.8;
 }
 
 // Returns true (built), false (no lot), or 'far' (only far-flung lots left).
@@ -566,8 +570,8 @@ const REC_GAP = 5;            // clear tiles between neighbourhood parks and fie
 const REC = new Set(['park', 'playground', 'soccer', 'tennis', 'icerink', 'baseball', 'bigpark', 'centralpark', 'forestpark', 'lakepark', 'botanicgarden']);
 const DIST_PREF = {
   center: () => 0,
-  mid: (st) => coreRadius(st.pop) * 0.8 + 3,
-  edge: (st) => reach(st.pop) + 3,
+  mid: (pop) => coreRadius(pop) * 0.8 + 3,
+  edge: (pop) => reach(pop) + 3,
 };
 
 // Some buildings are swapped for a local kind on other map types.
@@ -605,154 +609,23 @@ function placeSpecial(st, spec, n) {
   }
   // A later, bigger version may already stand (this one kept failing): skip it.
   if (spec.replaces && st.buildings.some((b) => b.kind === spec.replaces && b.w * b.h > spec.w * spec.h)) return true;
-  const R = coreRadius(st.pop);
-  const target = spec.place === 'industry'
-    ? [C + Math.cos(st.industryAngle + (spec.angle || 0)) * (R + 6), C + Math.sin(st.industryAngle + (spec.angle || 0)) * (R + 6)]
-    : null;
-  const byPark = spec.place === 'park';                 // grows next to the central park
-  const byPower = spec.place === 'power';               // on the power line, just outside town
-  const clearsSuburbs = !NOT_LANDMARK.has(spec.kind) || spec.clears; // landmarks may clear houses outside downtown
-  const want = target || byPark ? 0 : byPower ? reach(st.pop) + 4 : DIST_PREF[spec.place](st);
-  const pk = st.park;
-  // What already stands that is not plain housing or industry, to keep new ones
-  // apart from: neighbourhood parks and fields, and landmarks.
-  const amen = st.buildings.filter((o) => !PLAIN_KINDS.has(o.kind));
-  const recs = amen.filter((o) => REC.has(o.kind));
-  const marks = amen.filter((o) => !NOT_LANDMARK.has(o.kind));
-  const isMark = clearsSuburbs && !REC.has(spec.kind) && !target && !byPark && !byPower && !spec.spread;
-  const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
-  // A growing building (the bus station) grows in place: the new lot takes in the
-  // old one; only if that cannot be done anywhere does it move.
-  const prev = (spec.grows || spec.growsIn) && !spec.anywhere ? st.buildings.find((o) => o.kind === spec.kind) : null;
-  let best = null, bestScore = -Infinity;
-  const hb = spec.sea && !spec.anyHarbour ? st.harbours?.[spec.kind] : null;   // its stretch of the coast, kept since the start
-  for (const [w, h] of shapes) {
-    for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
-      if (hb && (x !== hb.x || y !== hb.y || w !== hb.w || h !== hb.h)) continue;
-      // Lots as long as a block start where a block starts: a 3-tile side fills one
-      // block, a 7-tile side spans two blocks and the one road between them (so a
-      // 7x3 covers at most 3 road tiles, a 7x7 a cross), never parts of two roads.
-      // Water landmarks whose coast doesn't meet a block (spec.offGrid, a second pass):
-      // one tile off the grid towards the water, taking the unbuilt road line on that edge.
-      const gx = w < 3 || x % S === 1 ? 0 : spec.offGrid && x % S === 2 ? 1 : spec.offGrid && x % S === 0 ? -1 : null;
-      const gy = h < 3 || y % S === 1 ? 0 : spec.offGrid && y % S === 2 ? 1 : spec.offGrid && y % S === 0 ? -1 : null;
-      if (gx === null || gy === null || (spec.offGrid && !gx === !gy)) continue;   // off the grid along one axis only
-      if (prev && (prev.x < x || prev.y < y || prev.x + prev.w > x + w || prev.y + prev.h > y + h)) continue;
-      if (spec.grows && spec.big && (x % S !== 1 || y % S !== 1)) continue;   // whole blocks
-      // A small stage opens only where its final 7x3 lot will fit.
-      if (spec.grows && (!st.busSite || spec.anywhere) && w * h < 21 && !spec.loose &&
-        !pickBusSite(st, { x, y, w, h, kind: spec.kind })) continue;
-      const bs = st.busSite;                                // the bus station's future lot: kept for it
-      if (bs && spec.grows && !spec.anywhere && (x < bs.x || y < bs.y || x + w > bs.x + bs.w || y + h > bs.y + bs.h)) continue;
-      if (bs && !spec.grows && x < bs.x + bs.w && bs.x < x + w && y < bs.y + bs.h && bs.y < y + h) continue;
-      let ok = true, trees = 0, houses = 0;
-      for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
-        const t = idx(x + dx, y + dy);
-        // A landmark bigger than a block, outside downtown, may take over the road
-        // between the blocks it joins: a road line running through its inside (not
-        // along its edge). Never the railway, the highway, the power line or bridges;
-        // smaller lots never remove roads. Such tiles count like houses.
-        const X = x + dx, Y = y + dy;
-        const between = (w > 3 && X % S === 0 && X > x && X < x + w - 1) || (h > 3 && Y % S === 0 && Y > y && Y < y + h - 1);
-        const street = st.road[t] && spec.big && (clearsSuburbs || spec.grows) && between && !st.rail[t] && !st.highway[t] && !st.power[t] &&
-          (distC(X, Y) > R || prev || spec.clearsCore);
-        const bridgeEnd = street && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => inside(X + ex, Y + ey) && st.road[idx(X + ex, Y + ey)] && st.water[idx(X + ex, Y + ey)]);
-        if (street && !bridgeEnd && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; } // never cut a bridge off
-        const sand = spec.sea && st.reserved[t] === RESERVED_BEACH;              // a seaside building may use the beach
-        const shore = (gx > 0 && dx === w - 1) || (gx < 0 && dx === 0) || (gy > 0 && dy === h - 1) || (gy < 0 && dy === 0);
-        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (onLattice(X, Y) && !between && !shore)) { ok = false; break; }
-        if (st.owner[t] >= 0) {
-          // A replacement may clear small houses and the building it replaces; any
-          // landmark may clear small houses and farms outside downtown.
-          const o = st.buildings[st.owner[t]];
-          const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
-          const suburb = clearsSuburbs && (spec.clearsCore || distC(x + dx, y + dy) > R); // clearsCore: may take small houses downtown too
-          const small = (o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb))) || HOMES.has(o.kind);
-          const plant = (suburb && spec.place === 'industry' || spec.grows) && o.kind === 'industry' && within; // in the industrial quarter
-          const clearable = plant || (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
-            (spec.replaces && (o.kind === spec.replaces || (o.kind === 'big' && !spec.spread)) && within));
-          if (!clearable) { ok = false; break; }
-          houses += o.kind === 'big' ? 3 : 1;
-        }
-        trees += st.trees[t];
-      }
-      if (!ok) continue;
-      // Look around the footprint: it needs a road, and a port needs the river.
-      let nearRoad = false, nearLong = false;
-      const wet = [0, 0, 0, 0];
-      for (let r = 0; r < 4; r++) {
-        const [ddx, ddy] = DIRS[r];
-        for (let k = 0; k < (ddx ? h : w); k++) {
-          const sx = ddx > 0 ? x + w : ddx < 0 ? x - 1 : x + k;
-          const sy = ddy > 0 ? y + h : ddy < 0 ? y - 1 : y + k;
-          if (!inside(sx, sy)) continue;
-          const t = idx(sx, sy);
-          if (st.road[t] && !st.water[t]) { nearRoad = true; if (r % 2 === (w >= h ? 0 : 1)) nearLong = true; }
-          if (st.water[t] && !st.road[t] && !st.lake[t] && (!spec.sea || st.sea[t])) wet[r]++;
-        }
-      }
-      if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
-      if (spec.faceRoad && !nearLong) continue;            // its front (a long side) must be on the street
-      const wetSide = wet.indexOf(Math.max(...wet));
-      if (spec.offGrid && (DIRS[wetSide][0] !== gx || DIRS[wetSide][1] !== gy)) continue;  // the shifted edge is the shore
-      if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
-      if (spec.water && w !== h && wetSide % 2 !== (w >= h ? 0 : 1)) continue;  // the water along a long side: the model's front
-      if (spec.sea && wet[wetSide] < (DIRS[wetSide][0] ? h : w)) continue;        // by the sea: water along the whole front
-      if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue; // the river along a long side
-      const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
-      const d = distC(cx, cy);
-      let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
-      if (byPark) {
-        const gx = Math.max(pk.x - (x + w), x - (pk.x + pk.w), 0);
-        const gy = Math.max(pk.y - (y + h), y - (pk.y + pk.h), 0);
-        score = -(gx + gy) * 6 - Math.hypot(cx - (pk.x + pk.w / 2 - 0.5), cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - houses * 0.1;
-      }
-      if (byPower) {
-        const lo = st.railAxis === 'h' ? y : x, hi = lo + (st.railAxis === 'h' ? h : w) - 1;
-        score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
-      }
-      if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : spec.clearsCore ? 0.15 : 1); // rather open land than knocking houses down
-      const gapTo = (list, cap) => {
-        let g = cap;
-        for (const o of list) g = Math.min(g, Math.max(o.x - (x + w), x - (o.x + o.w), o.y - (y + h), y - (o.y + o.h), 0));
-        return g;
-      };
-      let recGap = 20;                                      // parks and fields: never in the industrial
-      if (REC.has(spec.kind)) {                             // quarter, never close to one another
-        if (inIndustrialZone(st, cx, cy)) continue;
-        recGap = gapTo(recs, 20);
-        if (recGap < REC_GAP) continue;
-      }
-      if (spec.spread === 'rec') {                          // among the homes, where nothing but houses is near
-        const open = gapTo(amen, 30);
-        score = open * 1.2 + recGap * 0.5 - Math.max(0, d - reach(st.pop) + 2) * 3 - houses * 0.6 - (d < R * 0.5 ? 4 : 0);
-      } else if (isMark) {                                  // landmarks: away from other landmarks
-        score += gapTo(marks, 14) * 0.8;
-      } else if (spec.spread) {                             // as far as it can get from the others, within town
-        let near = 40;
-        for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
-        score = near - Math.max(0, d - reach(st.pop)) * 3 - houses;
-      }
-      score += hash01(x, y, st.seed + n) * 3 - trees * (spec.woods ? -0.6 : 0.2); // a lumber camp wants the woods
-      if (score > bestScore) {
-        bestScore = score;
-        const rot = spec.water ? wetSide
-          : spec.faceRoad ? facing(st, x, y, w, h, w >= h ? [0, 2] : [1, 3]) // front on a long side, towards the street
-          : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
-        best = { x, y, w, h, rot, houses, off: gx ? 'x' : gy ? 'y' : '' };
-      }
-    }
-  }
+  const pi = st.planOf ? st.planOf[n] : -1;
+  const plan = pi >= 0 ? st.plans[pi] : null;           // its site, planned when the world was made
+  if (plan) ensureAccess(st, plan, spec);
+  const best = searchLots(st, plan?.off ? { ...spec, offGrid: true } : spec, n, { pop: st.pop, plan });
+  if (!best && plan) return false;                      // its site always fits: only a missing road can hold it up
+  const hb = spec.sea && !spec.anyHarbour ? st.harbours?.[spec.kind] : null;
   if (!best && hb) return st.pop >= spec.at * 4 && placeSpecial(st, { ...spec, anyHarbour: true }, n); // its lot waits (reserved sand) for a street to reach it; elsewhere only as a last resort
   if (!best && (spec.grows || spec.growsIn) && !spec.anywhere) return placeSpecial(st, { ...spec, anywhere: true }, n);
   if (!best && spec.grows && !spec.loose) return placeSpecial(st, { ...spec, anywhere: true, loose: true }, n);
   if (!best && spec.water && !spec.offGrid) return placeSpecial(st, { ...spec, offGrid: true }, n);
   if (!best) return false;
-  if (spec.dock) return openDock(st, spec, best, n);
+  if (spec.dock) return openDock(st, spec, best, n, !!plan);
   const { x, y, w, h, rot } = best;
   const popBefore = st.pop;
-  const rehoused = spec.replaces || best.houses ? demolishFor(st, spec.replaces || '-', x, y, w, h) : 0;
-  if (best.houses) clearStreets(st, x, y, w, h);
+  // On its planned site everything goes (houses, towers, shops, parks), all rehoused.
+  const rehoused = plan || spec.replaces || best.houses ? demolishFor(st, spec.replaces || '-', x, y, w, h, !!plan) : 0;
+  if (plan || best.houses) clearStreets(st, x, y, w, h);
   const b = {
     id: 0, kind: spec.kind, x, y, w, h, floors: 1, rot,
     d: distC(x + w / 2 - 0.5, y + h / 2 - 0.5),
@@ -778,6 +651,329 @@ function placeSpecial(st, spec, n) {
   return true;
 }
 
+// The best lot for a landmark at population ctx.pop: its candidate lots, what each
+// would clear, and its score (see ARCHITECTURE.md, Placing landmarks). ctx.plan: only
+// lots inside that planned site, where anything may be cleared. ctx.planning: used by
+// planLandmarks on the empty world (no roads needed yet; other plans and
+// planning.block kept clear).
+function searchLots(st, spec, n, ctx) {
+  const { pop, plan, planning } = ctx;
+  const R = coreRadius(pop);
+  const target = spec.place === 'industry'
+    ? [C + Math.cos(st.industryAngle + (spec.angle || 0)) * (R + 6), C + Math.sin(st.industryAngle + (spec.angle || 0)) * (R + 6)]
+    : null;
+  const byPark = spec.place === 'park';                 // grows next to the central park
+  const byPower = spec.place === 'power';               // on the power line, just outside town
+  const clearsSuburbs = !NOT_LANDMARK.has(spec.kind) || spec.clears; // landmarks may clear houses outside downtown
+  const want = target || byPark ? 0 : byPower ? reach(pop) + 4 : DIST_PREF[spec.place](pop);
+  const pk = st.park;
+  // What already stands that is not plain housing or industry, to keep new ones
+  // apart from: neighbourhood parks and fields, and landmarks.
+  // Planning: the sites planned so far stand in for what will stand.
+  const amen = planning ? planning.sites : st.buildings.filter((o) => !PLAIN_KINDS.has(o.kind));
+  const recs = planning ? [pk, ...amen.filter((o) => REC.has(o.kind))] : amen.filter((o) => REC.has(o.kind));
+  const marks = planning ? amen : amen.filter((o) => !NOT_LANDMARK.has(o.kind));
+  const isMark = clearsSuburbs && !REC.has(spec.kind) && !target && !byPark && !byPower && !spec.spread;
+  const shapes = spec.rotatable ? [[spec.w, spec.h], [spec.h, spec.w]] : [[spec.w, spec.h]];
+  // A growing building (the bus station) grows in place: the new lot takes in the
+  // old one; only if that cannot be done anywhere does it move.
+  const prev = !planning && (spec.grows || spec.growsIn) && !spec.anywhere ? st.buildings.find((o) => o.kind === spec.kind) : null;
+  let best = null, bestScore = -Infinity;
+  const hb = !plan && spec.sea && !spec.anyHarbour ? st.harbours?.[spec.kind] : null;   // its stretch of the coast, kept since the start
+  const avoidPlans = !planning && !plan && !spec.spread && st.planned;   // other landmarks keep off planned sites
+  for (const [w, h] of shapes) {
+    for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
+      if (plan && (x < plan.x || y < plan.y || x + w > plan.x + plan.w || y + h > plan.y + plan.h)) continue;
+      if (hb && (x !== hb.x || y !== hb.y || w !== hb.w || h !== hb.h)) continue;
+      // Lots as long as a block start where a block starts: a 3-tile side fills one
+      // block, a 7-tile side spans two blocks and the one road between them (so a
+      // 7x3 covers at most 3 road tiles, a 7x7 a cross), never parts of two roads.
+      // Water landmarks whose coast doesn't meet a block (spec.offGrid, a second pass):
+      // one tile off the grid towards the water, taking the unbuilt road line on that edge.
+      const gx = w < 3 || x % S === 1 ? 0 : spec.offGrid && x % S === 2 ? 1 : spec.offGrid && x % S === 0 ? -1 : null;
+      const gy = h < 3 || y % S === 1 ? 0 : spec.offGrid && y % S === 2 ? 1 : spec.offGrid && y % S === 0 ? -1 : null;
+      if (gx === null || gy === null || (spec.offGrid && !gx === !gy)) continue;   // off the grid along one axis only
+      if (prev && (prev.x < x || prev.y < y || prev.x + prev.w > x + w || prev.y + prev.h > y + h)) continue;
+      if (spec.grows && spec.big && (x % S !== 1 || y % S !== 1)) continue;   // whole blocks
+      // A small stage opens only where its final 7x3 lot will fit.
+      if (spec.grows && (!st.busSite || spec.anywhere) && w * h < 21 && !spec.loose &&
+        !pickBusSite(st, { x, y, w, h, kind: spec.kind })) continue;
+      const bs = st.busSite;                                // the bus station's future lot: kept for it
+      if (bs && spec.grows && !spec.anywhere && (x < bs.x || y < bs.y || x + w > bs.x + bs.w || y + h > bs.y + bs.h)) continue;
+      let ok = true, trees = 0, houses = 0;
+      for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+        const t = idx(x + dx, y + dy);
+        if ((planning && (planning.block[t] || planning.taken[t])) || (avoidPlans && st.planned[t])) { ok = false; break; }
+        // A landmark bigger than a block, outside downtown, may take over the road
+        // between the blocks it joins: a road line running through its inside (not
+        // along its edge). Never the railway, the highway, the power line or bridges;
+        // smaller lots never remove roads. Such tiles count like houses.
+        const X = x + dx, Y = y + dy;
+        const between = (w > 3 && X % S === 0 && X > x && X < x + w - 1) || (h > 3 && Y % S === 0 && Y > y && Y < y + h - 1);
+        if (planning && between && !spec.sea && (X === C || Y === C)) { ok = false; break; }   // never across the main streets (they end at the coast)
+        // On its planned site any street the lot spans may go (between blocks, or the shore line off the grid).
+        const shore = (gx > 0 && dx === w - 1) || (gx < 0 && dx === 0) || (gy > 0 && dy === h - 1) || (gy < 0 && dy === 0);
+        const street = st.road[t] && !st.rail[t] && !st.highway[t] && !st.power[t] && ((!!plan && (between || shore)) ||
+          (spec.big && (clearsSuburbs || spec.grows) && between && (distC(X, Y) > R || prev || spec.clearsCore)));
+        const bridgeEnd = street && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => inside(X + ex, Y + ey) && st.road[idx(X + ex, Y + ey)] && st.water[idx(X + ex, Y + ey)]);
+        if (street && !bridgeEnd && !st.water[t] && !st.reserved[t]) { houses += 0.5; continue; } // never cut a bridge off
+        const sand = spec.sea && st.reserved[t] === RESERVED_BEACH;              // a seaside building may use the beach
+        if (st.water[t] || st.road[t] || (st.reserved[t] && !sand) || (onLattice(X, Y) && !between && !shore)) { ok = false; break; }
+        if (st.owner[t] >= 0) {
+          // A replacement may clear small houses and the building it replaces; any
+          // landmark may clear small houses and farms outside downtown.
+          const o = st.buildings[st.owner[t]];
+          const within = o.x >= x && o.y >= y && o.x + o.w <= x + w && o.y + o.h <= y + h;
+          const suburb = clearsSuburbs && (spec.clearsCore || distC(x + dx, y + dy) > R); // clearsCore: may take small houses downtown too
+          const small = (o.w === 1 && o.h === 1 && (o.kind === 'house' || (o.kind === 'farm' && suburb))) || HOMES.has(o.kind);
+          const plant = (suburb && spec.place === 'industry' || spec.grows) && o.kind === 'industry' && within; // in the industrial quarter
+          const clearable = !!plan || plant || (spec.replaces || suburb) && ((small && (!spec.spread || o.floors <= 3)) ||
+            (spec.replaces && (o.kind === spec.replaces || (o.kind === 'big' && !spec.spread)) && within));
+          if (!clearable) { ok = false; break; }
+          houses += o.kind === 'big' ? 3 : 1;
+        }
+        trees += st.trees[t];
+      }
+      if (!ok) continue;
+      // Look around the footprint: it needs a road, and a port needs the river.
+      let nearRoad = false, nearLong = false;
+      const wet = [0, 0, 0, 0];
+      for (let r = 0; r < 4; r++) {
+        const [ddx, ddy] = DIRS[r];
+        for (let k = 0; k < (ddx ? h : w); k++) {
+          const sx = ddx > 0 ? x + w : ddx < 0 ? x - 1 : x + k;
+          const sy = ddy > 0 ? y + h : ddy < 0 ? y - 1 : y + k;
+          if (!inside(sx, sy)) continue;
+          const t = idx(sx, sy);
+          if (st.road[t] && !st.water[t]) { nearRoad = true; if (r % 2 === (w >= h ? 0 : 1)) nearLong = true; }
+          if (st.water[t] && (!st.road[t] || plan) && !st.lake[t] && (!spec.sea || st.sea[t])) wet[r]++;
+        }
+      }
+      if (!planning) {                                      // planning: roads come later (ensureAccess)
+        if (!nearRoad && spec.needsRoad !== false) continue; // a lighthouse can stand on a bare riverbank
+        if (spec.faceRoad && !nearLong) continue;            // its front (a long side) must be on the street
+      }
+      const wetSide = wet.indexOf(Math.max(...wet));
+      if (spec.offGrid && (DIRS[wetSide][0] !== gx || DIRS[wetSide][1] !== gy)) continue;  // the shifted edge is the shore
+      if (spec.water && wet[wetSide] < Math.min(2, w, h)) continue; // a 1x1 lighthouse needs only one river tile
+      if (spec.water && w !== h && wetSide % 2 !== (w >= h ? 0 : 1)) continue;  // the water along a long side: the model's front
+      if (spec.sea && wet[wetSide] < (DIRS[wetSide][0] ? h : w)) continue;        // by the sea: water along the whole front
+      if (spec.dock && (wet[wetSide] < 3 || wetSide % 2 !== (w >= h ? 0 : 1))) continue; // the river along a long side
+      const side = planning ? accessSide(st, x, y, w, h, spec) : -1;
+      if (planning && side < 0 && spec.needsRoad !== false) continue;  // a street must be able to reach it
+      const cx = x + w / 2 - 0.5, cy = y + h / 2 - 0.5;
+      const d = distC(cx, cy);
+      let score = target ? -Math.hypot(cx - target[0], cy - target[1]) : -Math.abs(d - want);
+      if (byPark) {
+        const gx = Math.max(pk.x - (x + w), x - (pk.x + pk.w), 0);
+        const gy = Math.max(pk.y - (y + h), y - (pk.y + pk.h), 0);
+        score = -(gx + gy) * 6 - Math.hypot(cx - (pk.x + pk.w / 2 - 0.5), cy - (pk.y + pk.h / 2 - 0.5)) * 0.3 - houses * 0.1;
+      }
+      if (byPower) {
+        const lo = st.railAxis === 'h' ? y : x, hi = lo + (st.railAxis === 'h' ? h : w) - 1;
+        score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
+      }
+      if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : spec.clearsCore ? 0.15 : 1); // rather open land than knocking houses down
+      const gapTo = (list, cap) => {
+        let g = cap;
+        for (const o of list) g = Math.min(g, Math.max(o.x - (x + w), x - (o.x + o.w), o.y - (y + h), y - (o.y + o.h), 0));
+        return g;
+      };
+      let recGap = 20;                                      // parks and fields: never in the industrial
+      if (REC.has(spec.kind) && !plan) {                    // quarter, never close to one another (a plan was checked)
+        if (inIndustrialZone(st, cx, cy, pop)) continue;
+        recGap = gapTo(recs, 20);
+        if (recGap < REC_GAP) continue;
+      }
+      if (spec.spread === 'rec') {                          // among the homes, where nothing but houses is near
+        const open = gapTo(amen, 30);
+        score = open * 1.2 + recGap * 0.5 - Math.max(0, d - reach(pop) + 2) * 3 - houses * 0.6 - (d < R * 0.5 ? 4 : 0);
+      } else if (isMark) {                                  // landmarks: away from other landmarks
+        score += gapTo(marks, 14) * 0.8;
+      } else if (spec.spread) {                             // as far as it can get from the others, within town
+        let near = 40;
+        for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
+        score = near - Math.max(0, d - reach(pop)) * 3 - houses;
+      }
+      score += hash01(x, y, st.seed + n + (planning ? planning.salt : 0)) * 3 - trees * (spec.woods ? -0.6 : 0.2); // a lumber camp wants the woods
+      if (score > bestScore) {
+        bestScore = score;
+        const rot = spec.water ? wetSide
+          : spec.faceRoad ? facing(st, x, y, w, h, w >= h ? [0, 2] : [1, 3]) // front on a long side, towards the street
+          : spec.rotatable ? (w >= h ? 0 : 1) : facing(st, x, y, w, h);
+        best = { x, y, w, h, rot, houses, side, off: gx ? 'x' : gy ? 'y' : '' };
+      }
+    }
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- planned sites
+
+// Every landmark's site is planned when the world is made (planLandmarks), so it
+// opens on time, always in the same place. Until then the site is ordinary land:
+// houses, towers, shops and parks may go up there, and make way (rehoused) when
+// the landmark comes. Entries that grow in place (grows, growsIn) share the site of
+// the first, sized for the biggest; the others each have their own. Not planned:
+// spread kinds, and the ones with a placer of their own (stations, the airport,
+// the rail terminal, offshore, bridges, the central park, retirements, the dock's growth).
+const UNPLANNED = (s) => s.spread || s.retire || s.bridge || s.offshore || s.rail || s.stationGrow ||
+  s.airport || s.terminal || s.reserved || s.dockGrow;
+const PLAN_HEAD = (() => {                                  // SPECIALS index -> the entry whose site it uses
+  const head = new Int16Array(SPECIALS.length).fill(-1), last = {};
+  const order = SPECIALS.map((_, i) => i).sort((a, b) => SPECIALS[a].at - SPECIALS[b].at || a - b);
+  for (const i of order) {
+    const s = SPECIALS[i];
+    if (UNPLANNED(s)) continue;
+    head[i] = (s.grows || s.growsIn) && last[s.kind] !== undefined ? head[last[s.kind]] : i;
+    last[s.kind] = i;
+  }
+  return head;
+})();
+
+// What the planner looks for: the first entry's place and population, the biggest
+// entry's size.
+function planSpec(head) {
+  const s = SPECIALS[head];
+  let big = s;
+  SPECIALS.forEach((o, i) => { if (PLAN_HEAD[i] === head && o.w * o.h > big.w * big.h) big = o; });
+  return {
+    kind: s.kind, at: s.at, place: s.place, angle: s.angle, water: s.water, sea: s.sea, dock: s.dock, woods: s.woods,
+    clearsCore: s.clearsCore, clears: s.clears, needsRoad: s.needsRoad, faceRoad: s.faceRoad || big.faceRoad,
+    big: s.big || big.big, rotatable: s.rotatable || big.rotatable, w: big.w, h: big.h,
+  };
+}
+
+// Land no site may take: the block row the railway runs through (where the main
+// station grows) and the two places the rail terminal may go, at the ends of the line.
+function planBlock(st) {
+  const block = new Uint8Array(N * N), alongH = st.railAxis === 'h';
+  const row0 = st.railLine - ((st.railLine - 1) % S + S) % S;          // the block holding the line
+  const first = st.railLine - 3 - (((st.railLine - 4) % S) + S) % S;    // as in placeTerminal
+  for (let a = 0; a < N; a++) for (let p = 0; p < N; p++) {
+    const rail = p >= row0 && p < row0 + 3;
+    const term = (a < 8 || a >= N - 8) && p >= first && p <= first + S + 6;
+    if (rail || term) block[alongH ? idx(a, p) : idx(p, a)] = 1;
+  }
+  return block;
+}
+
+// The lattice edges along side r of a lot, and their end nodes; null if that side
+// is not on a street line.
+function sideEdges(x, y, w, h, r) {
+  const [dx, dy] = DIRS[r], edges = [], nodes = [];
+  const line = dy > 0 ? y + h : dy < 0 ? y - 1 : dx > 0 ? x + w : x - 1;
+  if (line < 0 || line >= N || line % S !== 0) return null;
+  const j = line / S;
+  if (dy) for (let i = Math.floor(x / S); i <= Math.floor((x + w - 1) / S); i++) { edges.push(['h', i, j]); nodes.push([i, j], [i + 1, j]); }
+  else for (let i = Math.floor(y / S); i <= Math.floor((y + h - 1) / S); i++) { edges.push(['v', j, i]); nodes.push([j, i], [j, i + 1]); }
+  return { edges, nodes };
+}
+const edgeFree = (st, [d, i, j]) => { const c = edgeScan(st, d === 'v' ? 1 : 0, i, j); return !c.blocked && !c.wet; };
+const sideOk = (spec, w, h, r) => !(spec.faceRoad && r % 2 !== (w >= h ? 0 : 1)); // the front: a long side (±y if square, as in searchLots)
+
+// The side (rot 0..3) a street will reach the lot from: on a street line whose
+// edges are dry and not reserved, a long side if it must face the street; the one
+// nearest the centre. -1 if none.
+function accessSide(st, x, y, w, h, spec) {
+  let best = -1, bestD = Infinity;
+  for (let r = 0; r < 4; r++) {
+    const se = sideOk(spec, w, h, r) && sideEdges(x, y, w, h, r);
+    if (!se || !se.edges.every((e) => edgeFree(st, e))) continue;
+    const [dx, dy] = DIRS[r];
+    const d = distC(dx > 0 ? x + w : dx < 0 ? x - 1 : x + w / 2, dy > 0 ? y + h : dy < 0 ? y - 1 : y + h / 2);
+    if (d < bestD) { bestD = d; best = r; }
+  }
+  return best;
+}
+
+function planLandmarks(st) {
+  const here = (s) => !(s.only && !s.only.includes(st.biome)) && !s.not?.includes(st.biome);
+  const heads = [];
+  for (let i = 0; i < SPECIALS.length; i++) if (PLAN_HEAD[i] === i && here(SPECIALS[i])) heads.push(i);
+  const specs = new Map(heads.map((i) => [i, planSpec(i)]));
+  heads.sort((a, b) => !!specs.get(b).sea - !!specs.get(a).sea || !!specs.get(b).water - !!specs.get(a).water || specs.get(a).at - specs.get(b).at || a - b); // the coast, then the shore, are scarce: first
+  const block = planBlock(st);
+  const find = (spec, i, planning) => {
+    const ctx = { pop: spec.at, planning };
+    const tries = spec.water ? [spec, { ...spec, anyHarbour: true }, { ...spec, anyHarbour: true, offGrid: true }] : [spec];
+    for (const t of tries) { const b = searchLots(st, t, i, ctx); if (b) return b; }
+    return null;
+  };
+  // A site that doesn't fit: plan again with other noise, unless it fits nowhere even alone.
+  let run = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const taken = new Int16Array(N * N), sites = [], miss = [];
+    const planning = { salt: attempt * 7919, taken, block, sites };
+    for (const i of heads) {
+      const spec = specs.get(i), b = find(spec, i, planning);
+      if (!b) { miss.push(i); continue; }
+      sites.push({ x: b.x, y: b.y, w: b.w, h: b.h, off: b.off, side: b.side, kind: spec.kind, head: i });
+      for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) taken[idx(b.x + dx, b.y + dy)] = sites.length;
+    }
+    if (!run || miss.length < run.miss.length) run = { taken, sites, miss };
+    const empty = { salt: 0, taken: new Int16Array(N * N), block, sites: [] };
+    if (!run.miss.some((i) => find(specs.get(i), i, empty))) break;
+  }
+  st.plans = run.sites;
+  st.planned = run.taken;                                   // plan index + 1 on its tiles
+  st.planMiss = run.miss.map((i) => SPECIALS[i].kind);      // left to find a lot when they come
+  st.planOf = new Int16Array(SPECIALS.length).fill(-1);
+  const at = new Map(run.sites.map((p, k) => [p.head, k]));
+  for (let i = 0; i < SPECIALS.length; i++) if (at.has(PLAN_HEAD[i])) st.planOf[i] = at.get(PLAN_HEAD[i]);
+  const bus = run.sites.find((p) => p.kind === 'busstation');
+  if (bus) st.busSite = { x: bus.x, y: bus.y, w: bus.w, h: bus.h };
+}
+
+// Before a landmark opens on its site: a street along its access side, joined to
+// the town's streets by the shortest way over unbuilt lattice lines (no bridges).
+function ensureAccess(st, plan, spec) {
+  const { x, y, w, h, side } = plan;
+  if (side < 0) return;
+  for (let r = 0; r < 4; r++) {                             // a whole side on a street already
+    const se = sideOk(spec, w, h, r) && sideEdges(x, y, w, h, r);
+    if (se && se.edges.every((e) => edgeLevel(st, ...e))) return;
+  }
+  // Its own side, else any other that can still take a street (something may stand on the first by now).
+  for (const r of [side, 0, 1, 2, 3]) {
+    const se = sideOk(spec, w, h, r) && sideEdges(x, y, w, h, r);
+    const fresh = se ? se.edges.filter((e) => !edgeLevel(st, ...e) && edgeFree(st, e)) : [];
+    if (!fresh.length) continue;
+    const path = roadPath(st, se.nodes) || [];
+    const tier = tierIndex(st.pop);
+    for (const [d, i, j] of [...fresh, ...path]) buildEdge(st, d, i, j, desiredRoadLevel(tier, d, i, j, st.pop));
+    return;
+  }
+}
+
+// The lattice edges from one of the nodes to the nearest node on a street, at most
+// maxLen long; [] if one of them is on a street already, null if none is in reach.
+function roadPath(st, nodes, maxLen = 12) {
+  const from = new Int32Array(NI * NI).fill(-2), len = new Int16Array(NI * NI), q = [];
+  for (const [i, j] of nodes) if (i >= 0 && j >= 0 && i < NI && j < NI && from[i + j * NI] === -2) { from[i + j * NI] = -1; q.push(i + j * NI); }
+  for (let k = 0; k < q.length; k++) {
+    const c = q[k], i = c % NI, j = (c / NI) | 0;
+    if (nodeDegree(st, i, j)) {
+      const path = [];
+      for (let e = c; from[e] >= 0; e = from[e]) {
+        const a = from[e], ai = a % NI, aj = (a / NI) | 0, ei = e % NI, ej = (e / NI) | 0;
+        path.push(ai === ei ? ['v', ai, Math.min(aj, ej)] : ['h', Math.min(ai, ei), aj]);
+      }
+      return path;
+    }
+    if (len[c] >= maxLen) continue;
+    for (const [di, dj] of DIRS) {
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= NI || nj >= NI || from[ni + nj * NI] !== -2) continue;
+      const o = di ? 0 : 1, ei = Math.min(i, ni), ej = Math.min(j, nj);
+      const sc = edgeScan(st, o, ei, ej);
+      if (sc.blocked || sc.wet || edgeTiles(o ? 'v' : 'h', ei, ej).some(([tx, ty]) => st.planned[idx(tx, ty)])) continue;
+      from[ni + nj * NI] = c; len[ni + nj * NI] = len[c] + 1; q.push(ni + nj * NI);
+    }
+  }
+  return null;
+}
+
 // Takes the streets off a landmark's lot: the road tiles inside it and every
 // lattice edge that runs through it (so they are never paved over it again).
 function clearStreets(st, x, y, w, h) {
@@ -792,8 +988,9 @@ function clearStreets(st, x, y, w, h) {
 // Clears the footprint (small houses, big buildings inside it) and takes down
 // every building of kind `old`, the one being replaced. Land left outside the
 // footprint is freed for new houses. Returns the homes lost, which the new
-// building keeps (`rehoused`), so the population never drops.
-function demolishFor(st, old, x, y, w, h) {
+// building keeps (`rehoused`), so the population never drops. all: on a planned
+// site, everything standing there goes (towers, shops, parks), whole.
+function demolishFor(st, old, x, y, w, h, all = false) {
   const inside = (t) => { const tx = t % N, ty = (t / N) | 0; return tx >= x && ty >= y && tx < x + w && ty < y + h; };
   let lost = 0;
   const knock = (b) => { lost += capacity(b); st.pop -= capacity(b); b.kind = 'gone'; };
@@ -802,6 +999,19 @@ function demolishFor(st, old, x, y, w, h) {
     if (o < 0) continue;
     const ob = st.buildings[o];
     if (ob.kind === 'farm') st.farmCount--;
+    if (all) {
+      if (ob.kind === 'gone') continue;
+      knock(ob);
+      for (let ty = ob.y; ty < ob.y + ob.h; ty++) for (let tx = ob.x; tx < ob.x + ob.w; tx++) {
+        const t = idx(tx, ty);
+        if (st.owner[t] !== ob.id) continue;
+        st.ground[t] = G_GRASS;
+        if (inside(t)) continue;
+        st.owner[t] = -1;
+        if (!st.inLots[t]) { st.inLots[t] = 1; st.lots.push(t); }
+      }
+      continue;
+    }
     if (ob.kind === 'house' || ob.kind === 'big' || ob.kind === 'farm' || ob.kind === 'industry') knock(ob);
     else if (HOMES.has(ob.kind)) {                      // a family house goes whole: free its tiles outside the site
       knock(ob);
@@ -1165,10 +1375,10 @@ function placeTerminal(st, spec, n) {
 // of its site along the river (found like any other lot, spec.w x spec.h) and keeps
 // the rest free, so it can later grow to the whole site in place (growDock).
 // st.dock is replaced, never changed.
-function openDock(st, spec, site, n) {
+function openDock(st, spec, site, n, planned = false) {
   const { x, y, w, h, rot } = site;
-  const before = st.pop, rehoused = site.houses ? demolishFor(st, '-', x, y, w, h) : 0;  // the site may take houses and streets
-  if (site.houses) clearStreets(st, x, y, w, h);
+  const before = st.pop, rehoused = site.houses || planned ? demolishFor(st, '-', x, y, w, h, planned) : 0;  // the site may take houses and streets
+  if (site.houses || planned) clearStreets(st, x, y, w, h);
   const o = spec.opens;
   const bx = rot === 1 ? x + w - o : rot === 3 ? x : x + 1;
   const by = rot === 0 ? y + h - o : rot === 2 ? y : y + 1;

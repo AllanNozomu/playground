@@ -97,10 +97,14 @@ for (const r of results) if (r.crash) line('FAIL', 'worker crashed', '', [r.cras
 
 const G = results.filter((r) => r.job === 'growth' && !r.crash);
 if (G.length) {
-  const checks = ['pop never drops', 'no dead-end bridges', 'lots line up with blocks', 'landmark count', 'landmarks placed by 1M', 'same state up and down'];
+  const checks = ['pop never drops', 'no dead-end bridges', 'lots line up with blocks', 'landmark count', 'landmarks placed by 1M', 'landmarks on their sites', 'same state up and down'];
   for (const c of checks) {
     const items = G.flatMap((r) => r.fails[c] || []);
     line(items.length ? 'FAIL' : 'PASS', `growth: ${c}`, items.length ? `${items.length} problem(s)` : `${G.length} cities${reused ? ` (${reused} from cache)` : ''}`, items);
+  }
+  for (const c of new Set(G.flatMap((r) => Object.keys(r.warns || {})))) {
+    const items = G.flatMap((r) => r.warns[c] || []);
+    line('WARN', `growth: ${c}`, `${items.length} warning(s)`, items);
   }
   // Keep this run's results for the next (only this source version: old keys go).
   const keep = Object.fromEntries(Object.entries(existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : {}).filter(([k]) => k.startsWith(srcKey + '/')));
