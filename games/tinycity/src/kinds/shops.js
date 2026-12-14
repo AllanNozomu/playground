@@ -599,6 +599,7 @@ function marketHall(B, b) {
     B.box('plain', 0.04, 0.05, 0.04, x - 0.05, 0.1, row, k % 2 ? '#d8433a' : '#7fbf4f');
     B.box('plain', 0.04, 0.04, 0.04, x + 0.05, 0.1, row, '#e9a23b');
     for (const s of [-1, 1]) B.box('plain', 0.012, 0.22, 0.012, x + s * 0.11, 0, row - 0.07, '#6b4a33');
+    for (const s of [-1, 1]) B.box('plain', 0.012, 0.22, 0.012, x + s * 0.11, 0, row + 0.085, '#6b4a33'); // front posts: the awning no longer floats
     B.box('plain', 0.26, 0.012, 0.2, x, 0.22, row, c);
     person(B, x, row + 0.12, v + k * 3, 0);
   }
