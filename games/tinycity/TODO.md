@@ -11,12 +11,22 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 Developer tooling, code structure and bigger redesigns, simplest first.
 
-- [ ] **Model workbench.** `models.html` already lists every model with search,
-  facts, sizes, variants, terrains, orbit and zoom. Still to add:
-  - Overlays to toggle: the front (+z) arrow and the bounding box; red marks for
-    parts that stick out of the lot and for coplanar faces (z-fighting).
-  - Optional context: houses and a street around the model, to judge scale and
-    the street side.
+**Doing these together.** They overlap: the registry entry (`defineKind`) is
+where placement `rules:` and model `opts:` would live, and the `field` crop
+becomes one more entry. Design the entry shape once, but commit in this order
+(not the simplest-first order below), one commit each, so the heavy test can
+still prove what changed:
+1. **Registry**: pure refactor; `test.mjs heavy` geometry hashes and growth
+   fingerprints must be identical.
+2. **Placement rules** into each entry's `rules`: pure refactor; growth
+   fingerprints identical.
+3. **Model options**: geometry changes on purpose; new heavy baseline, check
+   turntables (`shot.mjs --model=…`), CHANGELOG line.
+4. **Crops as models**: growth unchanged; compare screenshots of the 4 terrains
+   at several populations before and after.
+
+Moving the model functions (1) and rewriting their dice rolls (3) in one diff
+would hide move mistakes behind the changes made on purpose.
 
 - [ ] **Crops as models** (when it's worth the usage; about half a day to a day).
   Draw each field tile's crop (wheat, greens, corn, lavender, orchard, pasture)
