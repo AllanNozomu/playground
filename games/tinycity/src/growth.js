@@ -681,6 +681,8 @@ function searchLots(st, spec, n, ctx) {
   let best = null, bestScore = -Infinity;
   const hb = !plan && spec.sea && !spec.anyHarbour ? st.harbours?.[spec.kind] : null;   // its stretch of the coast, kept since the start
   const avoidPlans = !planning && !plan && !spec.spread && st.planned;   // other landmarks keep off planned sites
+  const fields = new Map();                                 // gap fields of amen, recs, marks: built when first needed
+  const same = spec.spread ? st.buildings.filter((o) => o.kind === spec.kind) : [];
   for (const [w, h] of shapes) {
     for (let y = 0; y + h <= N; y++) for (let x = 0; x + w <= N; x++) {
       if (plan && (x < plan.x || y < plan.y || x + w > plan.x + plan.w || y + h > plan.y + plan.h)) continue;
@@ -774,11 +776,7 @@ function searchLots(st, spec, n, ctx) {
         score -= Math.max(st.powerLine - hi - 1, lo - st.powerLine - 1, 0) * 10; // next to the line
       }
       if (!byPark && houses) score -= houses * (spec.replaces ? 0.5 : spec.clearsCore ? 0.15 : 1); // rather open land than knocking houses down
-      const gapTo = (list, cap) => {
-        let g = cap;
-        for (const o of list) g = Math.min(g, Math.max(o.x - (x + w), x - (o.x + o.w), o.y - (y + h), y - (o.y + o.h), 0));
-        return g;
-      };
+      const gapTo = (list, cap) => lotGap(fields.get(list) || fields.set(list, gapField(list)).get(list), x, y, w, h, cap);
       let recGap = 20;                                      // parks and fields: never in the industrial
       if (REC.has(spec.kind) && !plan) {                    // quarter, never close to one another (a plan was checked)
         if (inIndustrialZone(st, cx, cy, pop)) continue;
@@ -792,7 +790,7 @@ function searchLots(st, spec, n, ctx) {
         score += gapTo(marks, 14) * 0.8;
       } else if (spec.spread) {                             // as far as it can get from the others, within town
         let near = 40;
-        for (const o of st.buildings) if (o.kind === spec.kind) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
+        for (const o of same) near = Math.min(near, Math.hypot(o.x - x, o.y - y));
         score = near - Math.max(0, d - reach(pop)) * 3 - houses;
       }
       score += hash01(x, y, st.seed + n + (planning ? planning.salt : 0)) * 3 - trees * (spec.woods ? -0.6 : 0.2); // a lumber camp wants the woods
@@ -806,6 +804,43 @@ function searchLots(st, spec, n, ctx) {
     }
   }
   return best;
+}
+
+// Per tile, the Chebyshev distance to the nearest tile of any rectangle in list
+// (0 on them): two chamfer passes. lotGap reads from it the clear tiles between a
+// lot and the nearest of them, capped: what looping over the list would give, at a
+// cost that doesn't grow with the list (placements in a big city looped over thousands).
+function gapField(list) {
+  const f = new Int16Array(N * N).fill(N);
+  for (const o of list) for (let ty = Math.max(0, o.y); ty < Math.min(N, o.y + o.h); ty++) for (let tx = Math.max(0, o.x); tx < Math.min(N, o.x + o.w); tx++) f[idx(tx, ty)] = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const t = idx(x, y);
+    let v = f[t];
+    if (x > 0) v = Math.min(v, f[t - 1] + 1);
+    if (y > 0) {
+      v = Math.min(v, f[t - N] + 1);
+      if (x > 0) v = Math.min(v, f[t - N - 1] + 1);
+      if (x < N - 1) v = Math.min(v, f[t - N + 1] + 1);
+    }
+    f[t] = v;
+  }
+  for (let y = N - 1; y >= 0; y--) for (let x = N - 1; x >= 0; x--) {
+    const t = idx(x, y);
+    let v = f[t];
+    if (x < N - 1) v = Math.min(v, f[t + 1] + 1);
+    if (y < N - 1) {
+      v = Math.min(v, f[t + N] + 1);
+      if (x < N - 1) v = Math.min(v, f[t + N + 1] + 1);
+      if (x > 0) v = Math.min(v, f[t + N - 1] + 1);
+    }
+    f[t] = v;
+  }
+  return f;
+}
+function lotGap(f, x, y, w, h, cap) {
+  let m = Infinity;
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) m = Math.min(m, f[idx(x + dx, y + dy)]);
+  return Math.min(cap, Math.max(0, m - 1));
 }
 
 // ---------------------------------------------------------------- planned sites

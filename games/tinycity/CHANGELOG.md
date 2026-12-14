@@ -9,6 +9,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **Changed**
 
 - Every landmark has its place from the start and opens on time: the river port, the marina and the seaport no longer come late or not at all. Houses and shops built on a landmark's future site make way for it, and a street is laid to it if none reaches it. Every city grows differently from before.
+- Dragging the population slider in a big city is much faster (growth about 12× faster around 300k).
 
 ## v10 — 2026-12-14
 
