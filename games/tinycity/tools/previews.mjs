@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 // Pictures for CATALOG.md (400×300): every model kind, previews/<kind>.jpg, and every
 // reusable part (tools/lib/parts.mjs: people, vehicles, animals, plants, furniture),
-// previews/parts/<name>.jpg; and every road and bridge type (tools/lib/roads.mjs),
-// previews/roads/<name>.jpg, as close-ups of a real grown city in the game page.
-// Roads are retaken only when the code that grows or draws them changed.
+// previews/parts/<name>.jpg. Roads and fields are ground, not models: not pictured.
 // From games/tinycity:  node tools/previews.mjs [--all]
 //
 // Headless Chrome (never Firefox) on a tiny generated page that imports
@@ -15,15 +13,11 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
 import { serve, browser as launch, importMap } from './lib/serve.mjs';
 import { PARTS } from './lib/parts.mjs';
-import { GROUND, CITY, find, dirOf } from './lib/roads.mjs';
-import { createHash } from 'node:crypto';
 import { progress } from './lib/progress.mjs';
 
 const DIR = ROOT + 'previews', INDEX = DIR + '/index.json', W = 400, H = 300;
 const all = process.argv.includes('--all');
 mkdirSync(DIR + '/parts', { recursive: true });
-mkdirSync(DIR + '/roads', { recursive: true });
-mkdirSync(DIR + '/fields', { recursive: true });
 const prev = existsSync(INDEX) && !all ? JSON.parse(readFileSync(INDEX, 'utf8')) : {};
 
 // One model per kind: its largest real lot, variant 0, plains.
@@ -108,40 +102,11 @@ await tab.waitForFunction(() => window.__ready, { timeout: 120000 });
 const results = await tab.evaluate((s, p) => window.__render(s, p), [...specs, ...parts], prev);
 await tab.close();
 
-// Roads and bridges: one page load per population, then a close-up of each spot
-// with the UI hidden. 800×600 shrunk to 400×300.
-const roadsHash = createHash('sha1').update(['growth.js', 'tiers.js', 'rng.js', 'renderer.js', 'figures.js', 'main.js']
-  .map((f) => readFileSync(ROOT + 'src/' + f)).join('\0') + JSON.stringify(GROUND)).digest('hex').slice(0, 16);
-let roadsDrawn = 0;
-if (prev.roads !== roadsHash || GROUND.some((r) => !existsSync(`${DIR}/${dirOf(r)}/${r.name}.jpg`))) {
-  bar.total(specs.length + parts.length + GROUND.length);
-  const spots = find(), road = await browser.newPage();
-  road.on('pageerror', (e) => errors.push(e.message));
-  await road.setViewport({ width: 800, height: 600 });
-  await road.setRequestInterception(true);
-  road.on('request', (req) => req.url().endsWith('/src/main.js')
-    ? req.respond({ status: 200, contentType: 'text/javascript', body: readFileSync(ROOT + 'src/main.js', 'utf8') + '\nwindow.__look = (x, y, z, d) => { for (const g of view.chunks) g.visible = false; view.animGroup.visible = false; showView(x, y, z, d); };\n' })
-    : req.continue());
-  for (const pop of [...new Set(GROUND.map((r) => r.pop))]) {
-    await road.goto(`${server.base}/?seed=${CITY.seed}&biome=${CITY.biome}&pop=${pop}`, { waitUntil: 'networkidle0' });
-    await road.waitForSelector('#loading.hidden', { timeout: 300000 });
-    await road.addStyleTag({ content: 'body > :not(canvas) { display: none !important }' });
-    await new Promise((r) => setTimeout(r, 2500));                  // grow-in animations settle
-    for (const r of GROUND.filter((r) => r.pop === pop)) {
-      if (!spots[r.name]) { errors.push(`no ${r.name} in ${CITY.seed} at ${pop}`); continue; }
-      await road.evaluate((x, y, z) => window.__look(x, y, z, 'N'), ...spots[r.name], r.zoom);
-      await new Promise((r) => setTimeout(r, 1200));                // chunks near the camera redraw
-      await road.screenshot({ path: `${DIR}/${dirOf(r)}/${r.name}.jpg`, type: 'jpeg', quality: 82, clip: { x: 0, y: 0, width: 800, height: 600, scale: 0.5 } });
-      roadsDrawn++;
-      bar.tick();
-    }
-  }
-}
 bar.end();
 await browser.close();
 server.close();
 
-const index = { roads: roadsHash };
+const index = {};
 let drawn = 0;
 for (const r of results) {
   index[r.key] = r.hash;
@@ -150,5 +115,5 @@ for (const r of results) {
 }
 writeFileSync(INDEX, JSON.stringify(index, null, 1) + '\n');
 for (const e of errors) console.log('PAGE ERROR', e);
-console.log(`previews: ${drawn} drawn, ${roadsDrawn} road pictures, ${results.length - drawn} unchanged, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`previews: ${drawn} drawn, ${results.length - drawn} unchanged, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(errors.length ? 1 : 0);

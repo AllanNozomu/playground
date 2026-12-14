@@ -38,8 +38,7 @@ would hide move mistakes behind the changes made on purpose.
     grow-in animation; shadows on.
   - Cows and horses statistics from a rule shared with the model, not a tally.
   - Snow rows, fences, scarecrows and tractors as today.
-  - Then the fields appear on `models.html` and in the catalogue as a grown kind;
-    remove `FIELDS` from `tools/lib/roads.mjs` and `previews/fields/`.
+  - Then the fields appear on `models.html` and in the catalogue as a grown kind.
   - Check with screenshots at several populations and terrains that fields look
     the same. 50–150 field tiles per city, so the cost is negligible.
   - Not as real buildings in `growth.js`: that changes every city and old links,
