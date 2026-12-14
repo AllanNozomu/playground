@@ -248,19 +248,42 @@ function ballpark(B, b) {
     const a = -Math.PI * 0.75 + ((i + 0.5) / 16) * Math.PI * 0.5;
     B.box('plain', 2 * R * Math.sin(Math.PI / 64) + 0.03, 0.18, 0.05, hx + Math.cos(a) * R, 0, hz + Math.sin(a) * R, '#1f4a33', { rot: -a - Math.PI / 2 });
   }
-  for (let t = 0; t < 3; t++) {                                                      // stands, three tiers rising outwards
-    const o = 0.32 + t * 0.3, hgt = 0.12 + t * 0.18, col = t % 2 ? '#e8e6e1' : seat;
-    for (const s of [-1, 1]) {                                                       // along both foul lines
+  const N = 12, dA = Math.PI / 2 / N;                                                // stands: three stepped tiers, one seat colour
+  for (let t = 0; t < 3; t++) {                                                      // rising away from the field, same offsets on lines and round
+    const o = 0.32 + t * 0.3, hgt = 0.12 + t * 0.18, e = (t % 2) * 0.002;
+    for (const s of [-1, 1]) {                                                       // along both foul lines, from the home-plate corner outwards
       const a = s > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, dx = Math.cos(a), dz = Math.sin(a);
-      const nx = s * Math.SQRT1_2, nz = Math.SQRT1_2, tm = 1.65;
-      B.box('plain', 2.3, hgt, 0.3, hx + dx * tm + nx * o, 0, hz + dz * tm + nz * o, col, { rot: -a });
+      const nx = s * Math.SQRT1_2, nz = Math.SQRT1_2, tm = 1.4;
+      B.box('plain', 2.8, hgt + e, 0.3, hx + dx * tm + nx * o, 0, hz + dz * tm + nz * o, seat, { rot: -a });
     }
-    for (let i = 0; i < 8; i++) {                                                    // round behind home plate
-      const a = Math.PI / 4 + ((i + 0.5) / 8) * Math.PI / 2, r = o + 0.12;
-      B.box('plain', 2 * r * Math.sin(Math.PI / 32) + 0.05, hgt, 0.3, hx + Math.cos(a) * r, 0, hz + Math.sin(a) * r, col, { rot: -a - Math.PI / 2 });
+    for (let i = 0; i < N; i++) {                                                    // curve behind home plate, joined to the lines
+      const a = Math.PI / 4 + (i + 0.5) * dA;
+      B.box('plain', 2 * (o + 0.15) * Math.tan(dA / 2) + 0.02, hgt + (i % 2) * 0.002 + e, 0.3, hx + Math.cos(a) * o, 0, hz + Math.sin(a) * o, seat, { rot: -a - Math.PI / 2 });
     }
   }
-  B.box('plain', 0.9, 0.22, 0.3, hx, 0.48, hz + 1.12, '#3a3f45');                 // press box over the top tier
+  const M = 24, dM = Math.PI / 2 / M;                                                // outfield bleachers behind the wall, open to the sky, gap for the scoreboard
+  for (let t = 0; t < 2; t++) {
+    const rc = 3.8 + t * 0.26, hgt = 0.14 + t * 0.14;
+    for (let i = 0; i < M; i++) {
+      const a = -Math.PI * 0.75 + (i + 0.5) * dM;
+      if (Math.abs(a + Math.PI / 2) < 0.27) continue;
+      B.box('plain', 2 * (rc + 0.13) * Math.tan(dM / 2) + 0.02, hgt + (i % 2) * 0.002, 0.26, hx + Math.cos(a) * rc, 0, hz + Math.sin(a) * rc, seat, { rot: -a - Math.PI / 2 });
+      if (hashN(v, i * 11 + t * 5) % 3 === 0) continue;
+      seated(B, hx + Math.cos(a) * rc, hz + Math.sin(a) * rc, v + i * 17 + t, hgt);
+    }
+  }
+  const RF = 0.78, rd = 0.85;                                                        // cantilevered roof over the main stands, thin posts at the back
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI / 4 + (i + 0.5) * dA;
+    B.box('plain', 2 * (rd + 0.4) * Math.tan(dA / 2) + 0.02, 0.03, 0.8, hx + Math.cos(a) * rd, RF + (i % 2) * 0.002, hz + Math.sin(a) * rd, '#e8ecef', { rot: -a - Math.PI / 2 });
+    if (i % 3 === 1) B.cyl(0.02, 0.025, RF, hx + Math.cos(a) * 1.15, 0, hz + Math.sin(a) * 1.15, '#9aa3ab', 6);
+  }
+  for (const sg of [-1, 1]) {
+    const a = sg > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, dx = Math.cos(a), dz = Math.sin(a), nx = sg * Math.SQRT1_2, nz = Math.SQRT1_2;
+    B.box('plain', 1.8, 0.03, 0.8, hx + dx * 0.9 + nx * rd, RF, hz + dz * 0.9 + nz * rd, '#e8ecef', { rot: -a });
+    for (const tm of [0.35, 0.95, 1.6]) B.cyl(0.02, 0.025, RF, hx + dx * tm + nx * 1.15, 0, hz + dz * tm + nz * 1.15, '#9aa3ab', 6);
+  }
+  B.box('plain', 0.9, 0.22, 0.3, hx, 0.482, hz + 0.92, '#3a3f45');                 // press box over the top tier
   const team = pick(['#f2f2ee', '#2f6db5', '#c22f2f'], v, 4);
   for (const [x, z] of [[0, 0.9], [0, 2.0], [0.62, 1.22], [-0.62, 1.22], [0.25, 0.5], [-0.3, 0.55], [0, -0.3], [1.3, 0.0], [-1.3, 0.0]]) person(B, hx + x, z, v + x * 99, 0.02, team); // fielders
   person(B, hx + 0.08, hz + 0.02, v + 5, 0.02, '#2b3440');                           // batter
