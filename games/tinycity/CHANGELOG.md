@@ -6,7 +6,9 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 ## Unreleased (becomes v13 at the next push)
 
-Nothing yet.
+**Fixed**
+
+- The market hall's stall awnings no longer float: each stall now has front posts as well as back ones.
 
 ## v12 — 2026-12-14
 
