@@ -13,12 +13,14 @@
 //   --kinds=a,b      check these model kinds (skips change detection for models)
 //   --only=growth|models
 //   --jobs=N         worker threads (default: half the cores)
+//   --fresh          regrow every city, ignoring the cache of growth results
 //   -v               print every problem, not just the first 10 per check
 //
 // Prints one line per check; exits 1 if any check fails. WARN lines don't fail.
 import { Worker } from 'node:worker_threads';
 import { cpus, setPriority } from 'node:os';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { allKinds, touched, ROOT } from './lib/kinds.mjs';
 import { progress } from './lib/progress.mjs';
 
@@ -47,15 +49,29 @@ if (!growth && !kinds.length) {
   process.exit(0);
 }
 
+// ---- growth results cached on disk: a city's checks depend only on these files, so
+// while none of them changes, its result is reused instead of growing it again.
+const OUT = ROOT + 'tools/out', CACHE = OUT + '/growth-cache.json';
+const GROWTH_INPUTS = ['src/growth.js', 'src/tiers.js', 'src/rng.js', 'tools/lib/growth-checks.mjs', 'tools/lib/node-hooks.mjs'];
+const srcHash = createHash('sha1');
+for (const f of GROWTH_INPUTS) srcHash.update(readFileSync(ROOT + f));
+const srcKey = srcHash.digest('hex').slice(0, 16), cacheKey = (c) => `${srcKey}/${c.seed}/${c.biome}/${heavy ? 'heavy' : 'quick'}`;
+const cache = !args.includes('--fresh') && existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : {};
+
 // ---- a small worker pool
-const queue = [];
-if (growth) for (const c of CITIES) queue.push({ job: 'growth', file: './lib/growth-checks.mjs', ...c, heavy });
+const queue = [], results = [];
+let reused = 0;
+if (growth) for (const c of CITIES) {
+  const hit = cache[cacheKey(c)];
+  if (hit) { results.push({ job: 'growth', ...hit }); reused++; }
+  else queue.push({ job: 'growth', file: './lib/growth-checks.mjs', ...c, heavy });
+}
 if (kinds.length) {                                    // spread kinds over the workers, big ones first
   const n = Math.min(jobs * 2, kinds.length), parts = Array.from({ length: n }, () => []);
   kinds.forEach((k, i) => parts[i % n].push(k));
   for (const p of parts) queue.push({ job: 'models', file: './lib/model-checks.mjs', kinds: p, variants: heavy ? 12 : 4, hash: heavy });
 }
-const results = [], bar = progress(queue.length, 'jobs');
+const bar = progress(queue.length, 'jobs');
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
   while (queue.length) {
     const { file, ...data } = queue.shift();
@@ -84,7 +100,27 @@ if (G.length) {
   const checks = ['pop never drops', 'no dead-end bridges', 'lots line up with blocks', 'landmark count', 'landmarks placed by 1M', 'same state up and down'];
   for (const c of checks) {
     const items = G.flatMap((r) => r.fails[c] || []);
-    line(items.length ? 'FAIL' : 'PASS', `growth: ${c}`, items.length ? `${items.length} problem(s)` : `${G.length} cities`, items);
+    line(items.length ? 'FAIL' : 'PASS', `growth: ${c}`, items.length ? `${items.length} problem(s)` : `${G.length} cities${reused ? ` (${reused} from cache)` : ''}`, items);
+  }
+  // Keep this run's results for the next (only this source version: old keys go).
+  const keep = Object.fromEntries(Object.entries(existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : {}).filter(([k]) => k.startsWith(srcKey + '/')));
+  for (const r of G) { const [seed, biome] = r.name.split('/'); const { job, ...res } = r; keep[cacheKey({ seed, biome })] = res; }
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(CACHE, JSON.stringify(keep));
+  if (heavy) {                                         // state fingerprints per city, against the last heavy run
+    const file = OUT + '/growth.json', prints = Object.fromEntries(G.map((r) => [r.name, r.prints]));
+    const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    writeFileSync(file, JSON.stringify(prints));
+    if (!prev) line('INFO', 'growth: state fingerprints', `saved for ${G.length} cities (compared on the next heavy run)`);
+    else {
+      const diff = G.flatMap((r) => {
+        const old = prev[r.name];
+        if (!old) return [`${r.name}: new city`];
+        const at = Object.keys(r.prints).map(Number).sort((a, b) => a - b).find((p) => old[p] !== r.prints[p]);
+        return at === undefined ? [] : [`${r.name}: first differs at ${at.toLocaleString('en-US')}`];
+      });
+      line(diff.length ? 'INFO' : 'PASS', 'growth: states vs last heavy', diff.length ? `${diff.length} city(ies) changed` : 'unchanged', diff);
+    }
   }
 }
 
@@ -96,7 +132,7 @@ if (Mr.length) {
   line(zf.length ? 'FAIL' : 'PASS', 'models: no z-fighting', zf.length ? `${zf.length} place(s)` : 'none', zf);
   if (over.length) line('WARN', 'models: inside the lot', `${over.length} draw past their lot edge, in tiles (by-design kinds: OVERHANG_OK in lib/kinds.mjs)`, over);
   if (heavy) {                                         // geometry hash per kind, against the last heavy run
-    const hashes = Object.assign({}, ...Mr.map((r) => r.hashes)), dir = ROOT + 'tools/out', file = dir + '/geometry.json';
+    const hashes = Object.assign({}, ...Mr.map((r) => r.hashes)), dir = OUT, file = dir + '/geometry.json';
     const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     mkdirSync(dir, { recursive: true });
     writeFileSync(file, JSON.stringify(hashes, null, 1));

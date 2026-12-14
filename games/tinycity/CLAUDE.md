@@ -186,6 +186,10 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
   color, seg)`, `B.sphere`, `B.beam(x1, y1, z1, x2, y2, z2, r, color, sides)`,
   `B.pyramid`, `B.gable`, `B.drum`. `mat` is `plain`, `wall` (windows from
   `cell`/`floorH`) or `glass`.
+- **Roofs and lot sizes**: `gableRoof(B, {w, d, h, ridge: 'x'|'z'}, x, y, z, color)`
+  takes the footprint as drawn (no swapped sizes or rotation, unlike `B.gable`).
+  `layout(b)` gives `size` ('7x3'), `area`, `long`/`short`, edges, `tiles` and
+  `slots(n, m)`: branch on it, not on `b.w`/`b.h` by hand.
 - **Houses face a street** (`growth.js` → `buildHome`, `sideRoad`, `facing`). A 2x1
   house faces a long side if a street runs along one; otherwise a short end, and
   `models.js` → `house2Deep(b)` (the lot's long axis runs away from the front) picks
@@ -288,13 +292,13 @@ puppeteer with its own Chrome in `tools/.cache`). Run from `games/tinycity`:
 | Command | When | What |
 |---|---|---|
 | `node tools/test.mjs` | **after every change** (seconds) | Checks only what uncommitted changes touch. `growth.js`/`tiers.js`: 4 cities, one per terrain. `models.js`: the kinds whose code changed (found from the diff; a shared helper counts for every kind that uses it). |
-| `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind against the last heavy run (proves a refactor changed nothing). |
+| `node tools/test.mjs heavy` | **before a push, or when asked** (minutes) | 20 cities with a random walk up and down; every kind, 12 variants; geometry hash per kind and state fingerprints per city against the last heavy run (`tools/out/`; proves a refactor changed nothing). Growth results are cached by a hash of `growth.js`, `tiers.js`, `rng.js` and the checks, so unchanged cities aren't regrown (`--fresh` regrows). |
 | `node tools/where.mjs <name…> [-d2]`, `--list <file>` | before reading code | A function, const or kind: its file:line range, the helpers it calls (with ranges), who uses it, and for a kind or part its facts. Reads the code and `SPECIALS` on every run, so it needs no refresh; only counts and spacing come from `previews/catalog.json` (marked when older than `tiers.js`/`growth.js`). `--list`: every top-level declaration in a file. |
 | `node tools/why.mjs <seed> <biome> <kind> [pop]` | a landmark never placed | Counts why each candidate lot was turned down, at its first and last try. |
 | `node tools/release.mjs [--push]` | making a version | Everything in "One version per push" above. |
 | `node tools/shot.mjs '<link>' [N,E,S,W]` | page or drawing changes, bug links | Screenshots of the view; `--model=kind:w:h:v,…` for turntables. Look at `tools/out/sheet.png` (one picture). |
 
-Options: `--kinds=a,b`, `--only=growth|models`, `--all`, `--since=REF`, `-v`.
+Options: `--kinds=a,b`, `--only=growth|models`, `--all`, `--since=REF`, `--fresh`, `-v`.
 Output is one line per check; `WARN` lines don't fail. What the checks catch:
 population dropping in any step, different states up and down, dead-end bridges,
 lots off the street grid, model errors, z-fighting, parts outside the lot (allowed

@@ -105,7 +105,9 @@ export function checkCity({ seed, biome, heavy }) {
       if (a !== fresh.get(p)) fail('same state up and down', `random walk differs at ${p}`);
     }
   }
-  return { name, fails, warns };
+  // The state fingerprint at each population of the sweep up: test.mjs heavy compares
+  // them with the last heavy run, to prove a growth refactor changed nothing.
+  return { name, fails, warns, prints: Object.fromEntries(up) };
 }
 
 if (parentPort && workerData?.job === 'growth') parentPort.postMessage(checkCity(workerData));

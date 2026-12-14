@@ -11,21 +11,6 @@ Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
 
 Developer tooling, code structure and bigger redesigns, simplest first.
 
-- [ ] **Prove growth refactors change nothing.** The model side exists
-  (`node tools/test.mjs heavy` compares a geometry hash per kind with the last
-  run). Add the same for growth: save the state fingerprints of the heavy cities
-  and compare them on the next run.
-
-- [ ] **Grown cities cached on disk for the heavy tests**, keyed by a hash of
-  `growth.js` + `tiers.js`, so repeated heavy runs skip regrowing.
-
-- [ ] **Orientation-safe roofs.** `roof(B, {w, d, h, ridge: 'x' | 'z'})` instead of
-  `B.gable` plus a rotation and swapped sizes. This bug class came up twice
-  (11 crosswise gables, then the deep house).
-
-- [ ] **Lot layout helpers.** `layout(b)` gives the lot's edges, the street side
-  and grid slots, so models stop branching by hand on 2x1/7x3/7x7.
-
 - [ ] **Model workbench.** `models.html` already lists every model with search,
   facts, sizes, variants, terrains, orbit and zoom. Still to add:
   - Overlays to toggle: the front (+z) arrow and the bounding box; red marks for

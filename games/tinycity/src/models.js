@@ -213,6 +213,23 @@ class Builder {
 // concrete or steel tower, the skyscraper shapes): models.html groups the variants
 // by it. Not for colours, or for things that only move or turn.
 const look = (B, name) => { B.look = name; };
+// A gable roof on a footprint w (along x) by d (along z), its ridge along x or z.
+// Sizes are always the footprint as seen in the model's frame: never swapped, no
+// rotation to add (B.gable's ridge is always along x).
+const gableRoof = (B, { w, d, h, ridge = 'x' }, x, y, z, color) =>
+  ridge === 'z' ? B.gable(d, h, w, x, y, z, color, Math.PI / 2) : B.gable(w, h, d, x, y, z, color);
+// The lot in the model's frame (front = +z, the street side for faceRoad kinds):
+// size ('7x3', w along x first), area, long/short side, half sizes, the edges, every
+// tile's centre, and slots(n, m): the centres of an even n (along x) by m grid.
+const layout = (b) => {
+  const w = b.w, d = b.h;
+  return {
+    w, d, hw: w / 2, hd: d / 2, size: `${w}x${d}`, area: w * d, long: Math.max(w, d), short: Math.min(w, d),
+    left: -w / 2, right: w / 2, back: -d / 2, front: d / 2,
+    tiles: Array.from({ length: w * d }, (_, i) => [(i % w) + 0.5 - w / 2, Math.floor(i / w) + 0.5 - d / 2]),
+    slots: (n, m) => Array.from({ length: n * m }, (_, i) => [((i % n) + 0.5) * w / n - w / 2, (Math.floor(i / n) + 0.5) * d / m - d / 2]),
+  };
+};
 
 // ------------------------------------------------------------- models
 
@@ -258,7 +275,7 @@ function bigHouse(B, b) {
   B.box('wall', 0.7, h, 0.36, 0, 0, -0.22, wall, { cell: 0.24 });
   B.gable(0.78, 0.24, 0.44, 0, h, -0.22, roof);
   B.box('wall', 0.3, h, 0.36, flip * 0.2, 0, 0.1, wall, { cell: 0.24 });           // wing
-  B.gable(0.36, 0.2, 0.42, flip * 0.2, h, 0.1, roof, Math.PI / 2);
+  gableRoof(B, { w: 0.42, d: 0.36, h: 0.2, ridge: 'z' }, flip * 0.2, h, 0.1, roof);
   flowerBed(B, -flip * 0.24, 0.12, 0.12, v);                                        // garden in the free corner
   B.box('plain', 0.08, 0.01, 0.2, -flip * 0.02, 0, 0.36, '#c9c4b8');                 // path from the door to the gate
   bush(B, -flip * 0.4, 0.36); bush(B, -flip * 0.4, -0.0, 0.8);
@@ -274,7 +291,7 @@ function farm(B, b) {
   B.box('wall', 0.42, 0.32, 0.36, -0.2, 0, 0.12, pick(HOUSE_WALLS, v), { cell: 0.22 });
   B.gable(0.5, 0.2, 0.44, -0.2, 0.32, 0.12, pick(ROOFS, v, 4));
   B.box('plain', 0.36, 0.34, 0.42, 0.2, 0, -0.18, '#b8432f', { rot: Math.PI / 2 }); // barn
-  B.gable(0.48, 0.24, 0.44, 0.2, 0.34, -0.18, '#5c3b2e', Math.PI / 2);
+  gableRoof(B, { w: 0.44, d: 0.48, h: 0.24, ridge: 'z' }, 0.2, 0.34, -0.18, '#5c3b2e');
   B.box('plain', 0.12, 0.2, 0.02, 0.2, 0, 0.04, '#f1e6d0');
   const extra = (v >>> 6) % 3;
   if (extra === 1) {
@@ -516,7 +533,7 @@ function bigSchool(B, b) {
 }
 
 function school(B, b) {
-  if (b.w === 2 && b.h === 2) return bigSchool(B, b);
+  if (layout(b).size === '2x2') return bigSchool(B, b);
   const brick = pick(['#cf7a55', '#c46a4a', '#d48c62'], b.v);
   B.box('wall', 1.15, 0.6, 0.5, -0.4, 0, -0.18, brick, { cell: 0.18, floorH: 0.3 });
   B.box('plain', 1.19, 0.04, 0.54, -0.4, 0.6, -0.18, '#8d8a86');
@@ -540,7 +557,7 @@ function library(B, b) {
   for (let i = 0; i < 3; i++) B.box('plain', 0.7, 0.05 - i * 0.015, 0.06, 0, 0, 0.33 + i * 0.05, '#d8d0be'); // steps
   for (let i = 0; i < 8; i++) B.cyl(0.022, 0.026, 0.4, -0.7 + i * 0.2, 0.05, 0.17, '#faf6ee', 8);
   B.box('plain', 1.56, 0.05, 0.16, 0, 0.45, 0.17, '#e6dcc6');                         // entablature
-  B.gable(0.16, 0.14, 0.62, 0, 0.5, 0.17, stone, Math.PI / 2);                        // pediment over the door
+  gableRoof(B, { w: 0.62, d: 0.16, h: 0.14, ridge: 'z' }, 0, 0.5, 0.17, stone);                        // pediment over the door
   B.gable(1.66, 0.16, 0.52, 0, 0.55, -0.16, '#6d7a80');                               // roof
   B.drum('glass', 0.16, 0.12, 0, 0.71, -0.16, '#cfe3ee', { cell: 0.1, floorH: 0.12 });  // reading-room lantern
   B.sphere(0.16, 0, 0.83, -0.16, '#6d8a8a');
@@ -563,7 +580,7 @@ function clinic(B, b) {
 
 // The town hall grows with the city: 2x1 town hall, 2x2 city hall, 3x3 palace.
 function townhall(B, b) {
-  const area = b.w * b.h;
+  const area = layout(b).area;
   if (area >= 9) return townhallPalace(B, b);
   if (area === 4) return cityhall(B, b);
   if (area === 2) return townhallSmall(B, b);
@@ -584,7 +601,7 @@ function portico(B, x, z, width, colH, n, stone, trim) {
   B.box('plain', width + 0.04, 0.04, 0.3, x, 0.06, z + 0.1, trim);
   for (let i = 0; i < n; i++) B.cyl(0.03, 0.034, colH, x - width / 2 + 0.05 + (i * (width - 0.1)) / (n - 1), 0.1, z + 0.18, '#faf6ee', 8);
   B.box('plain', width + 0.04, 0.07, 0.3, x, 0.1 + colH, z + 0.1, stone);       // entablature
-  B.gable(0.3, 0.2, width + 0.06, x, 0.17 + colH, z + 0.1, stone, Math.PI / 2);
+  gableRoof(B, { w: width + 0.06, d: 0.3, h: 0.2, ridge: 'z' }, x, 0.17 + colH, z + 0.1, stone);
   B.add('plain', new THREE.CircleGeometry(0.05, 14), '#f4f1ea', x, 0.24 + colH, z + 0.255); // clock
 }
 
@@ -635,7 +652,7 @@ function townhallPalace(B, b) {
   for (const s of [-1, 1]) {
     B.box('wall', 0.55, H - 0.1, 1.5, s * 1.12, 0, -0.05, stone, { cell: 0.17 });
     B.box('plain', 0.59, 0.05, 1.54, s * 1.12, H - 0.1, -0.05, trim);
-    B.gable(1.5, 0.2, 0.55, s * 1.12, H - 0.05, -0.05, roof, Math.PI / 2);
+    gableRoof(B, { w: 0.55, d: 1.5, h: 0.2, ridge: 'z' }, s * 1.12, H - 0.05, -0.05, roof);
     // Corner pavilion at the front end of each wing.
     B.box('wall', 0.68, H + 0.1, 0.5, s * 1.12, 0, 0.82, stone, { cell: 0.17 });
     B.box('plain', 0.72, 0.05, 0.54, s * 1.12, H + 0.1, 0.82, trim);
@@ -718,7 +735,7 @@ function park(B, b) {
 function factoryShed(B, b) {                          // the industry "Factory" style
   const v = b.v;
   B.box('plain', 0.82, 0.42, 0.56, 0, 0, 0.1, '#a9aaa6');
-  for (let i = 0; i < 3; i++) B.gable(0.56, 0.16, 0.27, -0.27 + i * 0.27, 0.42, 0.1, '#7f8a92', Math.PI / 2);
+  for (let i = 0; i < 3; i++) gableRoof(B, { w: 0.27, d: 0.56, h: 0.16, ridge: 'z' }, -0.27 + i * 0.27, 0.42, 0.1, '#7f8a92');
   B.box('plain', 0.6, 0.06, 0.02, 0, 0.3, 0.38, '#5c88a8');
   const cx = 0.28, cz = -0.32;
   B.cyl(0.06, 0.08, 0.5, cx, 0, cz, '#d8d2c8', 10);
@@ -791,8 +808,8 @@ function bigStation(B, b) {
 // Railway station on the track (3 x 1 tiles, track along x): two platforms with
 // canopies, a footbridge hall over the line, and often a train waiting.
 function station(B, b) {
-  if (b.w * b.h >= 21) return bigStation(B, b);
-  if (Math.max(b.w, b.h) === 5) return station5(B, b);
+  if (layout(b).area >= 21) return bigStation(B, b);
+  if (layout(b).long === 5) return station5(B, b);
   for (const z of [-0.37, 0.37]) {
     B.box('plain', 2.9, 0.07, 0.22, 0, 0, z, '#cbc4b6');
     B.box('plain', 2.9, 0.005, 0.03, 0, 0.07, z - Math.sign(z) * 0.09, '#f0d34a');
@@ -1161,7 +1178,7 @@ function athletics(B, b) {
 // roof, a striped pitch in a running track, floodlights, a big screen and
 // gates on the street side (+z); a plaza at one end and parking at the other.
 function bigstadium(B, b) {
-  if (b.w === 7 && b.h === 7 && !b.bowlOnly) return grandStadium(B, b);
+  if (layout(b).size === '7x7' && !b.bowlOnly) return grandStadium(B, b);
   const v = b.v;
   const ring = (rx, rz, n, fn) => {
     for (let i = 0; i < n; i++) {
@@ -1286,7 +1303,7 @@ function digits(B, str, x, y, z, hgt, color) {
 
 // Fire station on 2x1 tiles: three engine bays, an office wing, a hose tower, "193".
 function firestation(B, b) {
-  if (b.w === 2 && b.h === 2) return fireHQ(B, b);
+  if (layout(b).size === '2x2') return fireHQ(B, b);
   const red = '#b9473a', dark = '#7c3028', fz = 0.27;
   B.box('plain', 1.8, 0.012, 0.36, -0.1, 0, 0.32, '#c9c4ba');                     // apron, to the lot edge
   B.box('wall', 1.3, 0.62, 0.7, -0.3, 0, -0.08, red, { cell: 0.2, floorH: 0.31 });
@@ -1311,7 +1328,7 @@ function firestation(B, b) {
 // Police station on 2x1 tiles: a two-storey block with a blue band, an entrance
 // canopy under "190", a radio mast, a flag and two patrol cars.
 function police(B, b) {
-  if (b.w === 2 && b.h === 2) return policeHQ(B, b);
+  if (layout(b).size === '2x2') return policeHQ(B, b);
   const blue = '#2f5fa8', fz = 0.2;
   B.box('wall', 1.3, 0.62, 0.62, -0.3, 0, -0.11, '#e3e8ee', { cell: 0.2 });
   B.box('plain', 1.31, 0.08, 0.63, -0.3, 0.3, -0.11, blue);
@@ -1548,8 +1565,8 @@ function megaMall(B, b) {
 
 // Shopping mall: a 3x3 block, or at 7x3 a mega mall with a parking garage.
 function mall(B, b) {
-  if (b.w === 7 && b.h === 7) return megaMall(B, b);
-  const v = b.v, mega = Math.max(b.w, b.h) >= 7;
+  if (layout(b).size === '7x7') return megaMall(B, b);
+  const v = b.v, mega = layout(b).long >= 7;
   const W = mega ? 4.6 : 2.8;                  // main building width (along x)
   const x0 = mega ? -1.0 : 0;                  // the mega mall leaves room for the garage on the right
   const zb = -1.45, zf = 0.3, D = zf - zb, zc = (zb + zf) / 2;
@@ -1647,7 +1664,7 @@ function bigHarbour(B, b) {
 // quay with three gantry cranes reaching over two moored ships, a container
 // yard, straddle carriers, a warehouse, the harbour office and trucks.
 function harbour(B, b) {
-  if (Math.max(b.w, b.h) >= 7) return bigHarbour(B, b);
+  if (layout(b).long >= 7) return bigHarbour(B, b);
   const v = b.v, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
   B.box('plain', 4.0, 0.12, 0.4, 0, -0.06, 1.3, '#8a7f72');                       // quay edge
   for (let k = 0; k < 8; k++) B.cyl(0.025, 0.03, 0.05, -1.75 + k * 0.5, 0, 1.45, '#3a3f45', 6); // bollards
@@ -1691,7 +1708,7 @@ function harbour(B, b) {
 }
 
 function port(B, b) {
-  if (b.w * b.h >= 12) return harbour(B, b);
+  if (layout(b).area >= 12) return harbour(B, b);
   // Front (+z) faces the river: quay along the water, pier out over it.
   B.box('plain', 1.9, 0.12, 0.5, 0, -0.06, 0.95, '#8a7f72');                    // quay edge
   B.box('plain', 0.3, 0.08, 0.9, 0.55, -0.02, 1.4, '#9a8f84');                  // pier
@@ -1985,7 +2002,7 @@ function airportIntl(B, b) {
   ctrlTower(B, 0, 1.25, 1.9);
   for (const z of [-0.2, 0.75]) {                                                 // cargo hangars
     B.box('plain', 0.62, 0.38, 0.8, -3.1, 0, z, '#b8c0c8');
-    B.gable(0.84, 0.2, 0.66, -3.1, 0.38, z, '#8e98a2', Math.PI / 2);
+    gableRoof(B, { w: 0.66, d: 0.84, h: 0.2, ridge: 'z' }, -3.1, 0.38, z, '#8e98a2');
   }
   for (let k = 0; k < 3; k++) { B.cyl(0.15, 0.15, 0.22, 3.15, 0, -0.35 + k * 0.38, '#e8e6e1', 12); B.cyl(0.15, 0.15, 0.015, 3.15, 0.22, -0.35 + k * 0.38, '#c94a3a', 12); } // fuel
   B.box('plain', 6.6, 0.012, 0.28, 0, 0, 2.4, '#5d6168');                        // kerb road
@@ -2144,8 +2161,8 @@ function ballpark(B, b) {
 // Power plant: cooling towers, a turbine hall and a chimney; the 3x3 one has
 // three bigger towers, two chimneys and a transformer yard.
 function powerplant(B, b) {
-  if (b.w * b.h >= 49) return powerComplex(B, b);
-  if (b.w * b.h >= 21) return powerstation(B, b);
+  if (layout(b).area >= 49) return powerComplex(B, b);
+  if (layout(b).area >= 21) return powerstation(B, b);
   const big = b.w >= 3, k = big ? 1.35 : 1;
   const towers = big ? [[-0.85, -0.75], [0.1, -0.8], [0.93, -0.7]] : [[-0.45, -0.4], [0.4, -0.45]];
   for (const [x, z] of towers) {
@@ -2390,7 +2407,7 @@ function railSiding(B, x1, x2, z) {
 // a container depot and a maintenance depot; in front, a bus station, a
 // taxi rank and a car park.
 function railterminal(B, b) {
-  if (b.w === 7 && b.h === 7 && !b.core) {
+  if (layout(b).size === '7x7' && !b.core) {
     const v = b.v, cc = ['#d65a3a', '#3b82c4', '#e0b13c', '#4c9a6a', '#8a5bb0', '#e8e6e1'];
     B.box('plain', 7, 0.008, 7, 0, 0, 0, '#a9a59c');
     railterminal(B, { ...b, w: 7, h: 3, core: true });
@@ -2700,7 +2717,7 @@ function windmill(B, b) {
 // to the back (and a cross path on bigger ones), rows of graves, cypresses, and
 // on bigger ones a chapel and a few mausoleums.
 function cemetery(B, b) {
-  const v = b.v, wall = '#b9b2a6', L = Math.max(b.w, b.h), D = Math.min(b.w, b.h);
+  const v = b.v, wall = '#b9b2a6', L = layout(b).long, D = layout(b).short;
   const hx = L / 2 - 0.07, hz = D / 2 - 0.07, big = D >= 3;
   B.box('plain', 2 * hx, 0.08, 0.05, 0, 0, -hz, wall);
   for (const s of [-1, 1]) {
@@ -2745,7 +2762,7 @@ function cemetery(B, b) {
   if (!big) return;
   // Chapel at the end of the main path.
   B.box('wall', 0.5, 0.36, 0.42, 0, 0, chapelZ, '#ece6da', { cell: 0.2, floorH: 0.36 });
-  B.gable(0.42, 0.22, 0.54, 0, 0.36, chapelZ, '#5a4a45', Math.PI / 2);
+  gableRoof(B, { w: 0.54, d: 0.42, h: 0.22, ridge: 'z' }, 0, 0.36, chapelZ, '#5a4a45');
   B.box('plain', 0.12, 0.2, 0.012, 0, 0, chapelZ + 0.216, '#5a3e2b');
   B.box('wall', 0.14, 0.75, 0.14, 0, 0, chapelZ + 0.24, '#ece6da', { cell: 0.14, floorH: 0.25 }); // bell tower
   B.pyramid(0.12, 0.26, 0, 0.75, chapelZ + 0.24, '#5a4a45');
@@ -2761,7 +2778,7 @@ function cemetery(B, b) {
 
 function playground(B, b) {
   const v = b.v;
-  if (b.w * b.h === 2) return playground2(B, b);
+  if (layout(b).area === 2) return playground2(B, b);
   B.box('plain', 0.86, 0.008, 0.42, 0, 0, -0.22, '#d79a6c');                      // soft floor under slide and swings
   B.box('plain', 0.3, 0.04, 0.3, 0.22, 0, 0.22, '#8a6a48');                       // sandbox
   B.box('plain', 0.26, 0.046, 0.26, 0.22, 0, 0.22, '#ecd9a0');
@@ -2846,7 +2863,7 @@ function watertower(B, b) {
 
 function market(B, b) {
   const v = b.v;
-  if (b.w * b.h > 2) return marketHall(B, b);
+  if (layout(b).area > 2) return marketHall(B, b);
   for (const x of [-0.85, -0.425, 0, 0.425, 0.85]) for (const z of [-0.33, 0.33]) {
     B.box('plain', 0.05, 0.42, 0.05, x, 0, z, '#6b4a33');                        // posts
   }
@@ -2888,7 +2905,7 @@ function lighthouse(B, b) {
 // (rotatable lots turn it to fit). One row of bays on a 1-deep lot, two rows
 // facing a middle aisle on deeper ones.
 function parkinglot(B, b) {
-  const v = b.v, L = Math.max(b.w, b.h), D = Math.min(b.w, b.h);
+  const v = b.v, L = layout(b).long, D = layout(b).short;
   B.box('plain', L - 0.12, 0.012, D - 0.12, 0, 0, 0, '#5a5f66');
   const cars = ['#d9433a', '#3a78c2', '#f2f2ee', '#2f2f2f', '#9aa0a6', '#f2c43d', '#3aa776', '#7a4b9a'];
   const n = Math.floor((L - 0.34) / 0.22), x0 = -((n - 1) * 0.22) / 2;
@@ -2924,7 +2941,7 @@ function museum(B, b) {
   B.box('wall', 1.5, 0.55, 0.95, 0, 0.08, -0.25, stone, { cell: 0.25, floorH: 0.55 });
   for (let i = 0; i < 6; i++) B.cyl(0.03, 0.035, 0.5, -0.5 + i * 0.2, 0.08, 0.42, '#faf6ee', 8);
   B.box('plain', 1.22, 0.07, 0.24, 0, 0.58, 0.38, '#e6dcc6');                    // entablature
-  B.gable(0.24, 0.18, 1.24, 0, 0.65, 0.38, stone, Math.PI / 2);                   // pediment
+  gableRoof(B, { w: 1.24, d: 0.24, h: 0.18, ridge: 'z' }, 0, 0.65, 0.38, stone);                   // pediment
   B.box('plain', 1.54, 0.04, 1.0, 0, 0.63, -0.25, '#b8ae98');                     // flat roof
   B.cyl(0.3, 0.3, 0.18, 0, 0.67, -0.28, stone, 16);                              // drum
   B.add('plain', new THREE.SphereGeometry(0.31, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -3437,7 +3454,7 @@ function cathedral(B, b) {
   const tz = -0.6;                                                               // transept centre
   // Nave.
   B.box('wall', 1.15, H, n1 - n0, cx, 0, (n0 + n1) / 2, stone, { cell: 0.16, floorH: H / 3 });
-  B.gable(n1 - n0, 0.72, 1.25, cx, H, (n0 + n1) / 2, roof, Math.PI / 2);
+  gableRoof(B, { w: 1.25, d: n1 - n0, h: 0.72, ridge: 'z' }, cx, H, (n0 + n1) / 2, roof);
   // Aisles with flying buttresses.
   for (const s of [-1, 1]) {
     B.box('wall', 0.42, H * 0.55, n1 - n0 - 0.1, cx + s * 0.79, 0, (n0 + n1) / 2, stone, { cell: 0.16, floorH: H * 0.55 / 2 });
@@ -3480,14 +3497,14 @@ function cathedral(B, b) {
     B.box('plain', 0.016, 0.16, 0.016, x, th + 0.5 + tsp, fz, gold);
     for (const c of [-1, 1]) for (const d of [-1, 1]) B.pyramid(0.04, 0.2, x + c * 0.24, th + 0.06, fz + d * 0.24, trim);
     B.box('plain', 0.16, 0.32, 0.03, x, 0, fz + 0.29, '#5a3e2b');                                 // side portal
-    B.gable(0.06, 0.12, 0.22, x, 0.32, fz + 0.3, trim, Math.PI / 2);
+    gableRoof(B, { w: 0.22, d: 0.06, h: 0.12, ridge: 'z' }, x, 0.32, fz + 0.3, trim);
   }
   B.box('wall', 0.84, H + 0.3, 0.16, cx, 0, fz + 0.12, stone, { cell: 0.2, floorH: (H + 0.3) / 2 });
-  B.gable(0.18, 0.5, 0.86, cx, H + 0.3, fz + 0.12, stone, Math.PI / 2);
+  gableRoof(B, { w: 0.86, d: 0.18, h: 0.5, ridge: 'z' }, cx, H + 0.3, fz + 0.12, stone);
   B.add('plain', new THREE.CircleGeometry(0.28, 20), glassC, cx, H * 0.78, fz + 0.205);           // rose window
   B.add('plain', new THREE.CircleGeometry(0.09, 12), '#e6c95a', cx, H * 0.78, fz + 0.207);
   B.box('plain', 0.32, 0.46, 0.03, cx, 0, fz + 0.21, '#5a3e2b');                                 // great door
-  B.gable(0.06, 0.16, 0.4, cx, 0.46, fz + 0.23, trim, Math.PI / 2);
+  gableRoof(B, { w: 0.4, d: 0.06, h: 0.16, ridge: 'z' }, cx, 0.46, fz + 0.23, trim);
   B.box('plain', 1.5, 0.05, 0.3, cx, 0, fz + 0.45, trim);                                         // steps
   // Square in front of the west front, with a fountain.
   B.cyl(0.3, 0.32, 0.07, cx, 0, 3.05, '#bdb5a6', 18);
@@ -3512,7 +3529,7 @@ function cathedral(B, b) {
 // The chain's colour runs along the fascia and the pylon sign.
 const CHAINS = [['#d9302a', '#f2f2ee'], ['#2e8b57', '#f2c43d'], ['#2f6db5', '#f2c43d'], ['#f08a3c', '#2b3440']];
 function supermarket(B, b) {
-  const v = b.v, [brand, logo] = pick(CHAINS, v, 2), area = b.w * b.h;
+  const v = b.v, [brand, logo] = pick(CHAINS, v, 2), area = layout(b).area;
   const parking = (x0, x1, z0, z1, rows, n) => {                                   // lined bays with some cars
     B.box('plain', x1 - x0, 0.012, z1 - z0, (x0 + x1) / 2, 0, (z0 + z1) / 2, '#5a5f66');
     const cols = Math.floor((x1 - x0) / 0.18), rz = (z1 - z0) / rows;
@@ -3732,7 +3749,7 @@ function cafeTable(B, x, z, v, n, umbrella) {
 }
 
 function restaurant(B, b) {
-  const v = b.v, area = b.w * b.h, wall = pick(['#f1e4cf', '#e9d6c0', '#f4efe6', '#d8c4a8'], v), red = pick(['#b8322a', '#2e7d4f', '#2f5fa8', '#c47a2a'], v, 3);
+  const v = b.v, area = layout(b).area, wall = pick(['#f1e4cf', '#e9d6c0', '#f4efe6', '#d8c4a8'], v), red = pick(['#b8322a', '#2e7d4f', '#2f5fa8', '#c47a2a'], v, 3);
   if (area === 1) {
     B.box('plain', 1, 0.01, 1, 0, 0, 0, '#cfcbc3');
     shopFront(B, 0, -0.18, 0.74, 0.5, FLOOR_H * 2, wall, red, { awning: red });
@@ -3764,7 +3781,7 @@ function restaurant(B, b) {
 // deck. Built along local x over the whole lot; the deck itself is the road bridge
 // (drawn with the roads).
 function suspensionbridge(B, b) {
-  const v = b.v, L = Math.max(b.w, b.h), col = pick(['#c8432f', '#e8e6e1', '#3f6f8f'], v), Z = 0.47;
+  const v = b.v, L = layout(b).long, col = pick(['#c8432f', '#e8e6e1', '#3f6f8f'], v), Z = 0.47;
   const tx = Math.max(0.3, L / 2 - 1.6), top = 2.4, sag = 0.5, deck = 0.18;
   for (const sx of [-1, 1]) {
     const x = sx * tx;
@@ -3803,7 +3820,7 @@ function gym(B, b) {
       if (mix(v + k * 13) % 3) person(B, x, z + 0.01, v + k, 0.03, brand);
     }
   };
-  if (b.w * b.h === 1) {
+  if (layout(b).area === 1) {
     B.box('plain', 1, 0.01, 1, 0, 0, 0, '#cfcbc3');
     B.box('plain', 0.78, 0.01, 0.6, 0, 0, -0.12, '#3a3f45');                          // rubber floor
     machines(-0.28, -0.3, 8, 4);
@@ -3995,7 +4012,7 @@ function marketHall(B, b) {
 }
 
 function bar(B, b) {
-  const v = b.v, area = b.w * b.h, wall = pick(['#5a3a2a', '#3a4a3a', '#2f3a4a', '#6a2a2a'], v), neon = pick(['#ff4fa3', '#3fd4ff', '#ffd23f', '#7dff6a'], v, 3);
+  const v = b.v, area = layout(b).area, wall = pick(['#5a3a2a', '#3a4a3a', '#2f3a4a', '#6a2a2a'], v), neon = pick(['#ff4fa3', '#3fd4ff', '#ffd23f', '#7dff6a'], v, 3);
   const neonSign = (x, y, z, w) => { B.box('plain', w, 0.05, 0.012, x, y, z, '#1b1b1b'); B.box('plain', w * 0.8, 0.02, 0.016, x, y + 0.015, z, neon); };
   if (area === 1) {
     B.box('plain', 1, 0.01, 1, 0, 0, 0, '#9a948a');
@@ -4031,7 +4048,7 @@ function bar(B, b) {
 }
 
 function clothes(B, b) {
-  const v = b.v, area = b.w * b.h, wall = pick(['#f4efe6', '#e8e2ea', '#efe6dc', '#dfe7ee'], v), brand = pick(['#1b1b1b', '#b8325a', '#2f5fa8', '#c9a227'], v, 3);
+  const v = b.v, area = layout(b).area, wall = pick(['#f4efe6', '#e8e2ea', '#efe6dc', '#dfe7ee'], v), brand = pick(['#1b1b1b', '#b8325a', '#2f5fa8', '#c9a227'], v, 3);
   const window = (x, z, w) => {                                                                // mannequins in the window
     for (let k = 0; k < Math.max(2, Math.round(w / 0.16)); k++) person(B, x - w / 2 + 0.08 + k * 0.16, z, v + k * 13, 0.012, pick(['#b8325a', '#f2c43d', '#2f5fa8', '#f6f1e6', '#3aa776'], v + k, 4));
   };
@@ -4059,7 +4076,7 @@ function clothes(B, b) {
 }
 
 function cardealer(B, b) {
-  const v = b.v, area = b.w * b.h, brand = pick(['#d9302a', '#2f5fa8', '#1b1b1b', '#2e8b57'], v, 3);
+  const v = b.v, area = layout(b).area, brand = pick(['#d9302a', '#2f5fa8', '#1b1b1b', '#2e8b57'], v, 3);
   const flags = (x0, x1, z) => {                                                              // bunting on a line
     B.beam(x0, 0.2, z, x1, 0.2, z, 0.003, '#bdbdbd');
     for (let x = x0 + 0.04; x < x1; x += 0.07) B.box('plain', 0.03, 0.035, 0.003, x, 0.165, z, pick(BRIGHT, v + Math.round(x * 20), 2));
@@ -4219,7 +4236,7 @@ function swimmer(B, x, z, n, y) {
 function dogHouse(B, x, z, rot, c) {
   placed(B, x, z, rot, () => {
     B.box('plain', 0.07, 0.045, 0.06, 0, 0, 0, c);
-    B.gable(0.08, 0.03, 0.07, 0, 0.045, 0, '#7a3a2a', Math.PI / 2);
+    gableRoof(B, { w: 0.07, d: 0.08, h: 0.03, ridge: 'z' }, 0, 0.045, 0, '#7a3a2a');
     B.box('plain', 0.002, 0.03, 0.024, 0.036, 0, 0, '#2b2420');                             // door
   });
 }
@@ -4289,7 +4306,7 @@ function house2Long(B, b, v, h, wall, roof) {
   const s = (v >>> 3) & 1 ? 1 : -1;                                                   // driveway side
   B.box('plain', 1, 0.01, 2, 0, 0, 0, '#79b45a');                                     // lawn
   B.box('wall', 0.56, h, 0.62, -s * 0.19, 0, 0.3, wall, { cell: 0.24 });             // the house, gable to the street
-  B.gable(0.7, 0.24, 0.64, -s * 0.19, h, 0.3, roof, Math.PI / 2);             // ridge runs back from the street
+  gableRoof(B, { w: 0.64, d: 0.7, h: 0.24, ridge: 'z' }, -s * 0.19, h, 0.3, roof);             // ridge runs back from the street
   B.box('plain', 0.1, 0.18, 0.02, -s * 0.19, 0, 0.615, '#6b4a33');                    // front door
   B.box('plain', 0.14, 0.012, 0.28, -s * 0.19, 0, 0.78, '#c9c4b8');                   // path to it
   B.box('plain', 0.07, 0.2, 0.07, -s * 0.36, h + 0.05, 0.1, '#8a6f62');               // chimney
@@ -4308,9 +4325,9 @@ function house2Long(B, b, v, h, wall, roof) {
 
 // Hotel (spread, 2x1 or 2x2), front +z on the street. Its height comes from the
 // variant: 4-8 floors on 2x1, 6-13 on 2x2 (hotelFloors; modelHeight knows it).
-const hotelFloors = (b) => (b.w * b.h >= 4 ? 6 + mix(b.v + 811) % 8 : 4 + mix(b.v + 811) % 5);
+const hotelFloors = (b) => (layout(b).area >= 4 ? 6 + mix(b.v + 811) % 8 : 4 + mix(b.v + 811) % 5);
 function hotel(B, b) {
-  const v = b.v, big = b.w * b.h >= 4, F = hotelFloors(b), fh = FLOOR_H;
+  const v = b.v, big = layout(b).area >= 4, F = hotelFloors(b), fh = FLOOR_H;
   const wall = pick(['#f2efe8', '#e8dccb', '#d9e2ea', '#efe2d4'], v, 1), accent = pick(['#b8322a', '#1f4fa8', '#2e7d5b', '#c9a227', '#6b3fa0'], v, 2);
   const D = big ? 2 : 1, sw = big ? 1.7 : 1.7, sd = big ? 0.72 : 0.56, sz = big ? -0.48 : -0.1;
   B.box('plain', 2, 0.01, D, 0, 0, 0, '#c9c4b8');                                     // forecourt paving
@@ -4431,7 +4448,7 @@ function lhouse(B, b) {
   B.box('wall', 0.48, h, 0.82, -sx * 0.55, 0, sz * 0.12, wall, { cell: 0.24 });
   // Its roof runs from its far end into the main roof, up to the main ridge (lower,
   // so the overlap hides inside and the two meet in a valley).
-  B.gable(1.12, 0.24, 0.56, -sx * 0.55, h, sz * 0.01, roof, Math.PI / 2);
+  gableRoof(B, { w: 0.56, d: 1.12, h: 0.24, ridge: 'z' }, -sx * 0.55, h, sz * 0.01, roof);
   B.box('plain', 0.07, 0.2, 0.07, -sx * 0.7, h + 0.07, -sz * 0.6, '#8a6f62');         // chimney
   const pool = hashN(v, 11) % 3 === 0;
   lhouseGarden(B, v, sx * 0.5, sz * 0.5, pool);
@@ -4528,7 +4545,7 @@ function zooEntrance(B, z, v) {
 const ZOO_FENCE = { gate: 0.82, picket: true, color: '#7a5634' };
 
 function zoo(B, b) {
-  if (b.w === 7 && b.h === 7 && !b.core) {
+  if (layout(b).size === '7x7' && !b.core) {
     const v = b.v, path = '#e4d6b0', fence = '#8a6a48', water = '#4fb6e0';
     B.box('plain', 7, 0.008, 7, 0, 0, 0, '#8fbf62');
     placed(B, 0, -2, 0, () => zoo(B, { ...b, w: 7, h: 3, core: true }));
@@ -5345,7 +5362,7 @@ function mansion(B, b) {
   }
   for (let k = 0; k < 4; k++) B.cyl(0.02, 0.02, 0.42, -0.18 + k * 0.12, 0, -0.14, '#f8f6f0', 8); // portico
   B.box('plain', 0.46, 0.04, 0.16, 0, 0.42, -0.14, '#f8f6f0');
-  B.gable(0.18, 0.12, 0.48, 0, 0.46, -0.14, wall, Math.PI / 2);
+  gableRoof(B, { w: 0.48, d: 0.18, h: 0.12, ridge: 'z' }, 0, 0.46, -0.14, wall);
   for (const s of [-1, 1]) B.box('plain', 0.06, 0.08, 0.06, s * 0.4, 0.5, -0.62, '#8a6f62');   // chimneys
   // Circular drive and fountain.
   B.cyl(0.42, 0.42, 0.012, 0, 0, 0.35, '#d8cfbe', 24);
@@ -5502,7 +5519,7 @@ function circus(B, b) {
     B.box('plain', 0.12, 0.07, 0.008, px + 0.06, wallH + roofH + 0.12, tz, s > 0 ? '#f2c43d' : '#3aa776');
   }
   B.box('plain', 0.3, 0.28, 0.24, tx, 0, tz + R + 0.06, red);                     // entrance awning
-  B.gable(0.34, 0.12, 0.28, tx, 0.28, tz + R + 0.06, white, Math.PI / 2);
+  gableRoof(B, { w: 0.28, d: 0.34, h: 0.12, ridge: 'z' }, tx, 0.28, tz + R + 0.06, white);
   B.box('plain', 0.16, 0.2, 0.01, tx, 0, tz + R + 0.185, '#3a2a20');
   // Guy ropes and pegs.
   for (let i = 0; i < 8; i++) {
@@ -5550,7 +5567,7 @@ function circus(B, b) {
 // terminal (the 3x3 station on the right, joined by a long canopied concourse
 // with more bays, and a bus garage on the left).
 function busstation(B, b) {
-  const v = b.v, area = b.w * b.h;
+  const v = b.v, area = layout(b).area;
   if (area <= 2) {
     B.box('plain', 2, 0.012, 1, 0, 0, 0, '#5a5f66');
     B.box('wall', 0.7, FLOOR_H, 0.45, -0.55, 0, -0.2, '#e4ddd0', { cell: 0.25 });
@@ -6093,14 +6110,14 @@ export function drawModel(B, b) {
   }
   if ((b.kind === 'house' && b.floors >= 3) || b.kind === 'big') adverts(B, vb.v, b.kind === 'big' ? 8 : b.floors);
   if (FENCED[b.kind]) {
-    const depth = b.kind === 'airport' ? (b.w === 7 ? b.h : b.w) : Math.min(b.w, b.h);
-    perimeterFence(B, b.kind === 'airport' ? 7 : Math.max(b.w, b.h), FENCED[b.kind].depth || depth, FENCED[b.kind]);
+    const depth = b.kind === 'airport' ? (b.w === 7 ? b.h : b.w) : layout(b).short;
+    perimeterFence(B, b.kind === 'airport' ? 7 : layout(b).long, FENCED[b.kind].depth || depth, FENCED[b.kind]);
   }
   const am = AMENITIES[b.kind];
   if (am) { const ko = KEEP_OUT[b.kind]; amenities(B, floorProbe(B), am, vb.v, [0, 0, b.w, b.h], am.off && ko ? (x, z) => am.off(x, z) || ko(x, z) : am.off || ko); }
   const nv = VISITORS[b.kind], ns = SWIMMERS[b.kind];
   if (nv || ns) {                                      // people on open floor only, swimmers in the water
-    const probe = floorProbe(B), big = Math.max(b.w, b.h);
+    const probe = floorProbe(B), big = layout(b).long;
     const inLot = (x, z) => Math.abs(x) < b.w / 2 - 0.03 && Math.abs(z) < b.h / 2 - 0.03;
     const onFloor = (x, z) => probe(x, z) || (inLot(x, z) ? GROUND : null);   // nothing drawn: the lot's own ground
     if (nv) visitors(B, onFloor, nv, vb.v, VISIT_AREA[b.kind]?.(b) || [0, 0, big, big], KEEP_OUT[b.kind]);
