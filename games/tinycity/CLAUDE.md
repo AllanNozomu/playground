@@ -45,7 +45,7 @@ and the code disagree, the code wins: fix the doc.
 |---|---|
 | `src/growth.js` | The simulation. `City.growTo(pop)` returns the state for that population. Pure, deterministic, also runs in Node. |
 | `src/tiers.js` | Numbers that drive growth: `TIERS`, `tierMaxFloors`, `coreRadius`, `reach`, `UPGRADE_CHANCE`, `capacity`, and `SPECIALS`, the list of every landmark and spread building with its population. |
-| `src/kinds/` | One entry per kind (`registry.js` → `defineKind`, which documents the fields): name, landmark or not, statistics row, fences, visitors, model function… Families: `homes`, `civic`, `shops`, `parks`, `sports`, `transport`, `industry`, `towers`; each holds its kinds' model functions (named after the kind) with the entry right after. No three.js here: `growth.js` reads it in Node. |
+| `src/kinds/` | One entry per kind (`registry.js` → `defineKind`, which documents the fields): name, landmark or not, statistics row, fences, visitors, model function… Families: `homes`, `civic`, `shops`, `parks`, `sports`, `transport`, `industry`, `towers`, `fields` (crops on field tiles, drawn as pseudo-buildings); each holds its kinds' model functions (named after the kind) with the entry right after. No three.js here: `growth.js` reads it in Node. |
 | `src/parts.js` | Shared model parts and helpers (trees, fences, figures, `layout`, `gableRoof`, `pick`, `mix`…), three-free. |
 | `src/models.js` | The `Builder` (`B`), materials, `getModel(b)` (cached by `modelKey`), `drawModel`, snow, ads. Re-exports the parts. |
 | `src/figures.js` | Shared small figures drawn both in models and on the ground: people, cars, buses, animals, tractors, trains (`TRAINS`, `trainFor`), boats and swimmers (y is the water surface). |

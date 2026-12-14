@@ -7,5 +7,6 @@ import './sports.js';
 import './transport.js';
 import './industry.js';
 import './towers.js';
+import './fields.js';
 
 export { KINDS, defineKind, kindName, statsOf, kindsWith } from './registry.js';

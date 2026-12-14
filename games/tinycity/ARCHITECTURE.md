@@ -245,6 +245,14 @@ scale with `boatShare(pop)`: a smooth log curve from 100 to 200,000 people, in
 - **The ground is cached per chunk**: `groundDirty(st)` redraws only the chunks whose
   inputs changed. **Anything new that depends on population must go into its key**
   (as `boatShare` does), or it won't update.
+- **Fields are models**: growth keeps them as tiles (`st.ground` G_FIELD, `st.crop`);
+  `syncFields` turns each into a pseudo-building of kind `field`
+  (`kinds/fields.js` → `fieldLots`, ids `'f' + tile`) merged into the building
+  chunks, changed in place without the grow-in animation. The model makes the same
+  choices from the tile position the ground pass used to (`hash01(x, y, …)`), with
+  the renderer's box figures, and skips the snow pass (`snow: false`). The ground
+  pass still colours the soil under them. Cows and horses in the statistics come
+  from `pastureAnimals`, the rule the model draws.
 - The "whole" pass after the chunks redraws the riverside decks and the giant ads
   on every sync.
 - Road bridges change style with `bridgeStage(pop)`: wood, then stone, concrete with lamps, then steel truss. Each bridge is shifted a stage by a hash of its line. Tiles under the suspension bridge keep the plain deck.

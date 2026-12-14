@@ -6,8 +6,9 @@
 // Regenerate whenever tiers.js changes, and at every version.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { PARTS } from './lib/parts.mjs';
-import { NAMES, k, allowedIn, bySpec, specFacts, partRows } from './lib/specs.mjs';
-import { City, isLandmark } from '../src/growth.js';
+import { k, allowedIn, bySpec, specFacts, partRows } from './lib/specs.mjs';
+import { City, isLandmark, G_FIELD } from '../src/growth.js';
+import { fieldLots } from '../src/kinds/fields.js';
 import { allKinds, sizesOf, ROOT } from './lib/kinds.mjs';
 
 const CITIES = [['meadowbrook', 'plains'], ['Ashford', 'desert'], ['Millvale', 'snow'], ['Fieldden', 'beach']];
@@ -21,6 +22,7 @@ for (const [seed, biome] of CITIES) {
   POPS.forEach((p, i) => {
     const st = c.growTo(p), by = new Map();
     for (const b of st.buildings) if (b.kind !== 'gone') (by.get(b.kind) || by.set(b.kind, []).get(b.kind)).push(b);
+    by.set('field', fieldLots(st, G_FIELD));                // field tiles: drawn as the field kind, not buildings
     for (const kind of new Set([...allKinds(), ...by.keys()])) add(counts, kind, i, { biome, n: by.get(kind)?.length || 0 });
     if (p === 1e6) for (const [kind, list] of by) {
       (placedIn.get(kind) || placedIn.set(kind, new Set()).get(kind)).add(biome);

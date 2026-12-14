@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { N, G_FIELD, G_PARK, G_PLAZA } from './growth.js';
 import { hash01 } from './rng.js';
 import { kindsWith } from './kinds/index.js';
+import { fieldLots, pastureAnimals, ORCHARD, PASTURE } from './kinds/fields.js';
 import { makeMaterials, getModel, modelKey, modelHeight, GLYPHS, SITE, pixelText } from './models.js';
 import * as F from './figures.js';
-import { SHIRTS, SKIN, HORSE_COATS } from './figures.js';
+import { SHIRTS, SKIN } from './figures.js';
 
 const PITCH = THREE.MathUtils.degToRad(32);
 export const MAX_ZOOM = 16;      // how close you can get
@@ -16,7 +17,7 @@ const CHUNK = 16;
 const NC = Math.ceil(N / CHUNK);
 const CHUNK_BUDGET = 8;
 const GC = 8, NGC = Math.ceil(N / GC);                // ground pieces: smaller than building chunks, they cost no draw calls
-const GROUND_LAYERS = ['tiles', 'water', 'shores', 'roads', 'marks', 'bridges', 'rails', 'props', 'crops', 'crowns', 'pines', 'trunks'];                               // ms of chunk rebuilding per frame
+const GROUND_LAYERS = ['tiles', 'water', 'shores', 'roads', 'marks', 'bridges', 'rails', 'props', 'crowns', 'pines', 'trunks'];                               // ms of chunk rebuilding per frame
 const COS4 = [1, 0, -1, 0], SIN4 = [0, 1, 0, -1];   // quarter turns about y (three.js rotateY)
 const ANIM_MS = 420;
 const MAX_ANIMATED = 160;     // beyond this, big jumps just snap into place
@@ -59,9 +60,7 @@ function drawer(w) {
   };
   return D;
 }
-const CROP_COL = ['#e3c25a', '#78b443', '#4f8f3a', '#a58ad6'];
 const PAVED_LOT = new Set(kindsWith('lot', 'paved')), INDUSTRIAL_LOT = new Set(kindsWith('lot', 'industrial')); // src/kinds/: `lot`
-const ORCHARD = 4, PASTURE = 5;
 
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const easeOutBack = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
@@ -156,6 +155,8 @@ export class CityView {
     this.urgent = new Set();     // dirty chunks to rebuild this frame: a building in them starts or ends its animation
     this.chunks = [];
     this.byChunk = Array.from({ length: NC * NC }, () => new Map()); // chunk -> (building id -> building shown)
+    this.fields = new Map();     // field pseudo-building id ('f' + tile) -> [model key, the one shown]
+    this.fieldTally = { cows: 0, horses: 0 };
 
     this.setupLights();
     this.setupStatic();
@@ -214,7 +215,6 @@ export class CityView {
     this.roads = instanced(new THREE.BoxGeometry(1, 1, 1), flat);
     this.marks = instanced(new THREE.BoxGeometry(1, 1, 1), flat);
     this.bridges = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true });
-    this.crops = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true });
     const leaf = flat;
     this.crowns = instanced(new THREE.IcosahedronGeometry(0.2, 0), leaf, { cast: true });
     this.pines = instanced(new THREE.ConeGeometry(0.17, 0.5, 6), leaf, { cast: true });
@@ -222,7 +222,7 @@ export class CityView {
     this.rails = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true });
     this.props = instanced(new THREE.BoxGeometry(1, 1, 1), flat, { cast: true }); // street lamps, bus stops, barriers
     this.scene.add(this.rails, this.props);
-    this.scene.add(this.tiles, this.water, this.roads, this.marks, this.bridges, this.crops, this.crowns, this.pines, this.trunks);
+    this.scene.add(this.tiles, this.water, this.roads, this.marks, this.bridges, this.crowns, this.pines, this.trunks);
 
     for (let i = 0; i < NC * NC; i++) {
       const g = new THREE.Group();
@@ -445,6 +445,7 @@ export class CityView {
     this.keys.clear();
     this.shown.clear();
     this.byChunk.forEach((m) => m.clear());
+    this.fields.clear();
     this.groundSig = null;                              // redraw all the ground for the new city
     for (let i = 0; i < this.chunks.length; i++) this.dirty.add(i);
   }
@@ -454,6 +455,7 @@ export class CityView {
     this.st = st;
     this.syncGround(st);
     this.syncBuildings(st);
+    this.syncFields(st);
   }
 
   // Desert maps: land within two tiles of the river stays green.
@@ -475,8 +477,8 @@ export class CityView {
   syncGround(st) {
     // The ground is drawn in GC x GC pieces, each kept until something it shows
     // changes (see groundDirty); the power line, highway and river decks are drawn whole.
-    let tiles, water, shores, roads, marks, bridges, rails, props, crops, crowns, pines, trunks;
-    const use = (w) => ({ tiles, water, shores, roads, marks, bridges, rails, props, crops, crowns, pines, trunks } = w);
+    let tiles, water, shores, roads, marks, bridges, rails, props, crowns, pines, trunks;
+    const use = (w) => ({ tiles, water, shores, roads, marks, bridges, rails, props, crowns, pines, trunks } = w);
     const fresh = () => Object.fromEntries(GROUND_LAYERS.map((k) => [k, new Writer(null)]));
     const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && st.water[x + y * N] === 1;
     const railH = st.railAxis === 'h';
@@ -798,37 +800,7 @@ export class CityView {
           if (car) F.trainCar(drawer(props), wx, wz, (st.railAxis === 'h' ? Math.PI / 2 : 0) + (car.flip ? Math.PI : 0), T, car.role, 0.075 + lift);
         }
 
-        const crop = st.crop[t];
-        if (!st.water[t] && st.ground[t] === G_FIELD && crop === ORCHARD) {
-          for (let k = 0; k < 4; k++) {
-            const px = wx + (k % 2 ? 0.22 : -0.22), pz = wz + (k < 2 ? 0.22 : -0.22);
-            trunks.put(px, 0.06, pz, 0.6, 0.6, 0.6, '#7a5634');
-            crowns.put(px, 0.2, pz, 0.6, 0.6, 0.6, (x + y + k) % 3 ? '#5f9a3a' : '#6aa43f', k);
-            crops.put(px + 0.05, 0.22, pz + 0.08, 0.04, 0.04, 0.04, crop % 2 ? '#d8433a' : '#e9a23b');
-          }
-        } else if (!st.water[t] && st.ground[t] === G_FIELD && crop === PASTURE) {
-          // Cows (a bit shorter than a person), or horses on some pastures, some ridden.
-          const horses = hash01(x, y, 98) < 0.3, n = hash01(x, y, 97) < 0.5 ? 1 : 2;
-          for (let k = 0; k < n + (horses ? 0 : 1); k++) {
-            const px = wx + (hash01(x, y, 41 + k) - 0.5) * 0.6, pz = wz + (hash01(x, y, 43 + k) - 0.5) * 0.6;
-            const r = hash01(x, y, 47 + k) * Math.PI * 2, D = drawer(crops);
-            if (horses) { F.horse(D, px, pz, r, pick3(HORSE_COATS, x * 3 + y + k), hash01(x, y, 99 + k) < 0.5 ? x + y * 7 + k : undefined); tally.horses++; }
-            else { F.cow(D, px, pz, r, k ? '#f3efe6' : '#8a5a3a'); tally.cows++; }
-          }
-          if ((x + y) % 2 === 0) crops.put(wx, 0.05, wz - 0.48, 0.9, 0.05, 0.02, '#e8e0cf');        // fence
-        } else if (!st.water[t] && st.ground[t] === G_FIELD) {
-          const alongX = hash01(st.crop[t], Math.floor(x / 3), Math.floor(y / 3)) < 0.5;
-          const cc = biome === 'snow' ? '#f2f5f8' : CROP_COL[crop % 4];
-          for (let k = 0; k < 4; k++) {
-            const o = -0.33 + k * 0.22;
-            crops.put(wx + (alongX ? 0 : o), 0.04, wz + (alongX ? o : 0), alongX ? 0.86 : 0.1, 0.08, alongX ? 0.1 : 0.86, cc);
-          }
-          if (biome !== 'snow' && st.owner[t] < 0) {                     // now and then a scarecrow, or a tractor working the rows
-            const f = hash01(x, y, 431);
-            if (f < 0.05) F.scarecrow(drawer(props), wx + (alongX ? 0.2 : 0.11), wz + (alongX ? 0.11 : 0.2), f * 120, x + y);
-            else if (f < 0.08) F.tractor(drawer(props), wx + (alongX ? (f - 0.065) * 20 : 0.11), wz + (alongX ? 0.11 : (f - 0.065) * 20), alongX ? Math.PI / 2 : 0, ['#c8372d', '#2f7a3a', '#2f5fa8'][(x + y) % 3]);
-          }
-        }
+        // Field tiles (crops, orchards, pastures) are drawn as models: syncFields.
 
         const nt = st.trees[t];
         const ownTrees = st.owner[t] >= 0 && st.buildings[st.owner[t]].kind === 'park';   // the park model plants its own
@@ -1247,6 +1219,7 @@ export class CityView {
     const c = { cars: 0, buses: 0, motorbikes: 0, trucks: 0, boats: 0, cows: 0, horses: 0, people: 0 };
     for (const g of this.groundCache || []) if (g && g.tally) for (const k in g.tally) c[k] += g.tally[k];
     if (this.hwTally) for (const k in this.hwTally) c[k] += this.hwTally[k];
+    for (const k in this.fieldTally) c[k] += this.fieldTally[k];
     return { ...c, trains: this.trains ? this.trains.n : 0, trainType: this.trains ? this.trains.type : '' };
   }
 
@@ -1313,6 +1286,29 @@ export class CityView {
         this.anims.set(old.id, { group: g, t0: now, s0: 1, remove: true });
       }
     }
+  }
+
+  // Field tiles as pseudo-buildings (src/kinds/fields.js), merged into the chunks
+  // with the buildings; they change in place, without the grow-in animation.
+  syncFields(st) {
+    const seen = new Set();
+    let cows = 0, horses = 0;
+    for (const b of fieldLots(st, G_FIELD)) {
+      seen.add(b.id);
+      if (b.crop === PASTURE) { const a = pastureAnimals(b.x, b.y); if (a.horses) horses += a.count; else cows += a.count; }
+      const key = modelKey(b), was = this.fields.get(b.id);
+      if (was && was[0] === key) continue;
+      this.fields.set(b.id, [key, b]);
+      this.byChunk[this.chunkOf(b)].set(b.id, b);
+      this.dirty.add(this.chunkOf(b));
+    }
+    for (const [id, [, b]] of this.fields) {
+      if (seen.has(id)) continue;
+      this.fields.delete(id);
+      this.byChunk[this.chunkOf(b)].delete(id);
+      this.dirty.add(this.chunkOf(b));
+    }
+    this.fieldTally = { cows, horses };
   }
 
   stopAnim(id) {

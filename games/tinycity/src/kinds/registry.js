@@ -28,6 +28,8 @@
 //   amenities  kiosks and outdoor gyms on open floor: { kiosk, gym, paved (only on
 //              paving, not grass), off(x, z) (centres to avoid, amenities only) }.
 //   snowmen    how many snowmen on snow maps.
+//   snow       false: no snow on its tops on snow maps (models.js → snowOn); the
+//              model draws its own (fields).
 //   key        (b) => model cache key, when the shape depends on more than kind,
 //              variant and lot size (models.js → modelKey).
 //   height     (b) => height for the grow-in animation (models.js → modelHeight).

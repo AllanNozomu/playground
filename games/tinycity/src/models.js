@@ -418,7 +418,7 @@ export function getModel(b) {
   drawModel(B, b);
   B.liftCoplanar();
   m = B.build();
-  if (biome === 'snow') snowOn(m);
+  if (biome === 'snow' && KINDS.get(b.kind)?.snow !== false) snowOn(m);
   if (biome === 'desert' && (b.kind === 'house' || b.kind === 'mansion' || b.kind === 'big')) dryYards(m);
   cache.set(key, m);
   return m;
