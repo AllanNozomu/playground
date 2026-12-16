@@ -3,6 +3,8 @@
 // WORDS rows come from words-data.js: [word, level, meanings, reading] (kanji compounds like 天気)
 // SIMILAR comes from similar-data.js: { kanji: "look-alike kanji" }
 // PARTICLES (particles-data.js) and READING (reading-data.js) feed the particle and reading modes.
+// PAST_QUESTIONS (local/past-questions.js) is optional and gitignored: see tools/fetch-past-questions.mjs.
+const hasPast = typeof PAST_QUESTIONS !== "undefined";
 
 const LEVELS = [5, 4, 3, 2, 1];
 const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
@@ -64,6 +66,10 @@ const keyOf = (c) => (c.type ? c.answer : c.kanji);
 // Kanji and words match the level exactly; particles and reading take the level and everything easier.
 function makeDeck() {
   const kind = deckKind(state.mode);
+  if (kind === "past") {
+    // Old-format level 1 (about N1) questions: the level buttons don't filter them.
+    return shuffle(PAST_QUESTIONS.map(([q, answer, wrong]) => ({ type: "past", level: 1, q, answer, wrong })));
+  }
   if (kind === "particles") return shuffle(PARTICLES.filter((r) => r[0] >= state.level).map(toParticle));
   if (kind === "reading") {
     // Passages in random order; each passage's questions stay in order.
@@ -145,6 +151,15 @@ function sentenceNode(card, filled) {
   return d;
 }
 
+// The question with its （　　　） blank filled in with the answer.
+function pastFilled(card) {
+  const d = el("div", "sentence past");
+  const [before, ...rest] = card.q.split(/（[\s　]*）/);
+  if (!rest.length) d.append(card.q, el("div", "en", "Answer: " + card.answer));
+  else d.append(before, el("span", "fill", card.answer), rest.join("（　　　）"));
+  return d;
+}
+
 function passageNode(p) {
   const d = el("div", "passage");
   d.append(el("div", "title", p.title), el("div", "text", p.text));
@@ -155,6 +170,7 @@ function passageNode(p) {
 function renderChoice(card) {
   const prompt = $("prompt");
   if (card.type === "particle") prompt.replaceChildren(sentenceNode(card, false), el("div", "en", card.en));
+  else if (card.type === "past") prompt.replaceChildren(el("div", "sentence past", card.q));
   else prompt.replaceChildren(passageNode(card.passage), el("div", "question", card.q));
 
   const box = $("options");
@@ -231,6 +247,9 @@ function answer(btn) {
   if (card.type === "particle") {
     Object.assign(entry, { mode: "particles", kind: "particle", card: card.sentence, answer: card.answer });
     Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else if (card.type === "past") {
+    Object.assign(entry, { mode: "past", kind: "past", card: card.q, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
   } else if (card.type === "reading") {
     Object.assign(entry, { mode: "reading", kind: "reading", passage: card.passage.title, card: card.q, answer: card.answer });
     Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
@@ -251,6 +270,7 @@ function answer(btn) {
 
   const d = $("details");
   if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
+  else if (card.type === "past") d.replaceChildren(pastFilled(card));
   else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
   else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
   d.hidden = false;
@@ -314,7 +334,8 @@ for (const lv of LEVELS) {
 }
 setPressed("levels", (x) => +x.dataset.level === state.level);
 
-// Mode buttons
+// Mode buttons. "Past questions" only shows when local/past-questions.js was loaded.
+$("modes").querySelector('[data-mode="past"]').hidden = !hasPast;
 for (const b of $("modes").children) {
   b.onclick = () => {
     const changed = deckKind(b.dataset.mode) !== deckKind(state.mode);

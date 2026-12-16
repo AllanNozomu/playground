@@ -105,3 +105,6 @@ footer a { color: inherit; }
 .options.reading { grid-template-columns: 1fr; }
 .options.reading button { min-height: 3rem; text-align: left; padding-left: 1rem; }
 .options.reading button .n { display: inline; margin-right: .6rem; }
+.prompt .sentence.past, .details .sentence.past { font-size: 1.3rem; text-align: left; }
+.options.past button { font-size: 1.15rem; }
+.group button[hidden] { display: none; }

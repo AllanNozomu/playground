@@ -16,6 +16,7 @@
         <button data-mode="r2k" aria-pressed="false">Meaning → Kanji</button>
         <button data-mode="particles" aria-pressed="false">Particles</button>
         <button data-mode="reading" aria-pressed="false">Reading</button>
+        <button data-mode="past" aria-pressed="false" title="Local only: old level 1 (about N1) questions" hidden>Past questions</button>
       </div>
     </div>
   </header>
@@ -63,6 +64,8 @@
   <script src="similar-data.js"></script>
   <script src="particles-data.js"></script>
   <script src="reading-data.js"></script>
+  <!-- Optional, gitignored: created by tools/fetch-past-questions.mjs for personal study -->
+  <script src="local/past-questions.js" onerror="this.remove()"></script>
   <script src="app.js"></script>
 </body>
 </html>
