@@ -61,6 +61,9 @@ function start({ palette, categories, items }, recipeData) {
     return `${it.name} flavors (${done.size}/${flavors[it.id].size}):\n${list}`;
   }
 
+  // Hidden link #unlock-all shows every item as open without changing progress.
+  const isOpen = id => unlocked.has(id) || showAll();
+
   function renderCatalog() {
     catalogEl.innerHTML = '';
     const query = $('catalogSearch').value.trim().toLowerCase();
@@ -68,7 +71,7 @@ function start({ palette, categories, items }, recipeData) {
     for (const { id: cat, title } of categories) {
       const list = items.filter(it => it.cat === cat);
       const visible = query
-        ? list.filter(it => unlocked.has(it.id) && (it.name.toLowerCase().includes(query) || it.id.toLowerCase().includes(query)))
+        ? list.filter(it => isOpen(it.id) && (it.name.toLowerCase().includes(query) || it.id.toLowerCase().includes(query)))
         : list;
       if (query && !visible.length) continue;
       shown += visible.length;
@@ -77,7 +80,7 @@ function start({ palette, categories, items }, recipeData) {
       const grid = document.createElement('div');
       grid.className = 'grid';
       for (const it of visible) {
-        const open = unlocked.has(it.id);
+        const open = isOpen(it.id);
         const tile = document.createElement('div');
         tile.className = 'tile' + (open ? '' : ' locked') + (fresh.has(it.id) ? ' new' : '');
         tile.dataset.id = it.id;
@@ -216,6 +219,8 @@ function start({ palette, categories, items }, recipeData) {
   // Recipe book: recipes of dishes made so far. Hidden link: #answers shows every recipe.
   const bookEl = $('book');
   const showAnswers = () => location.hash === '#answers';
+  // Hidden link: #unlock-all shows every item in the menu, without marking anything as cooked.
+  const showAll = () => location.hash === '#unlock-all';
   const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
   const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
   const groupKind = e => Object.keys(groupWords).find(k => k in e);
@@ -263,6 +268,8 @@ function start({ palette, categories, items }, recipeData) {
     renderBook();
   });
   window.addEventListener('hashchange', () => {
+    renderCatalog();
+    renderCounter();
     renderBook();
     if (showAnswers() && !bookEl.open) bookEl.showModal();
   });
