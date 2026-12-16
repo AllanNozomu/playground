@@ -62,6 +62,38 @@ function drawer(w) {
 }
 const PAVED_LOT = new Set(kindsWith('lot', 'paved')), INDUSTRIAL_LOT = new Set(kindsWith('lot', 'industrial')); // src/kinds/: `lot`
 
+// The top part of a tower model, in its own coordinates: the highest roof that is
+// more than a spire, and the area within half a tile of that height. Towers come in
+// pairs, setbacks and terraces, so the bounding box alone puts ads beside them, in
+// the air. Cached per model (models are shared by modelKey).
+const TOP_CACHE = new WeakMap();
+const UP_RAY = new THREE.Raycaster(), RAY_DOWN = new THREE.Vector3(0, -1, 0), RAY_FROM = new THREE.Vector3(), RAY_MAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+function roofProbe(m) {
+  const meshes = ['plain', 'wall', 'glass'].filter((k) => m[k]).map((k) => new THREE.Mesh(m[k], RAY_MAT)), hits = [];
+  return (lx, lz, from) => {
+    UP_RAY.set(RAY_FROM.set(lx, from, lz), RAY_DOWN);
+    hits.length = 0;
+    for (const me of meshes) UP_RAY.intersectObject(me, false, hits);
+    return hits.length ? Math.max(...hits.map((h) => h.point.y)) : null;
+  };
+}
+function towerTop(m, box) {
+  if (TOP_CACHE.has(m)) return TOP_CACHE.get(m);
+  const probe = roofProbe(m), S = 0.08, cells = [];
+  for (let lx = box.min.x + S / 2; lx < box.max.x; lx += S) for (let lz = box.min.z + S / 2; lz < box.max.z; lz += S) {
+    const y = probe(lx, lz, box.max.y + 1);
+    if (y !== null) cells.push([lx, lz, y]);
+  }
+  const levels = [...new Set(cells.map((c) => Math.round(c[2] * 20) / 20))].sort((a, b) => b - a);
+  const roof = levels.find((L) => cells.filter((c) => Math.abs(c[2] - L) < 0.06).length >= 6) ?? box.max.y;
+  const part = cells.filter((c) => c[2] >= roof - 0.5);
+  const top = part.length
+    ? { x0: Math.min(...part.map((c) => c[0])) - S / 2, x1: Math.max(...part.map((c) => c[0])) + S / 2, z0: Math.min(...part.map((c) => c[1])) - S / 2, z1: Math.max(...part.map((c) => c[1])) + S / 2, roof }
+    : { x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, roof: box.max.y };
+  TOP_CACHE.set(m, top);
+  return top;
+}
+
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const easeOutBack = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
@@ -873,13 +905,14 @@ export class CityView {
         const m = getModel(b), box = new THREE.Box3();
         for (const k of ['plain', 'wall', 'glass']) if (m[k]) { m[k].computeBoundingBox(); box.union(m[k].boundingBox); }
         const a = (b.rot * Math.PI) / 2, cx = b.x + b.w / 2 - HALF, cz = b.y + b.h / 2 - HALF;
+        const tp = towerTop(m, box);                                                // ads go on the tallest part, not the whole lot
         let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-        for (const [lx, lz] of [[box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z]]) {
+        for (const [lx, lz] of [[tp.x0, tp.z0], [tp.x1, tp.z0], [tp.x0, tp.z1], [tp.x1, tp.z1]]) {
           const wx = cx + lx * Math.cos(a) + lz * Math.sin(a), wz = cz - lx * Math.sin(a) + lz * Math.cos(a);
           x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); z0 = Math.min(z0, wz); z1 = Math.max(z1, wz);
         }
         const [dx, dz] = [[0, 1], [0, -1], [1, 0], [-1, 0]][i], rot = Math.atan2(dx, dz), rx = dz, rz = -dx;
-        const [bg, fg] = ADC[i % ADC.length], top = box.max.y;
+        const [bg, fg] = ADC[i % ADC.length], top = tp.roof;
         const fx = dx ? (dx > 0 ? x1 : x0) : (x0 + x1) / 2, fz = dz ? (dz > 0 ? z1 : z0) : (z0 + z1) / 2;
         const at = (off, y, out, sx, sy, c) => props.put(fx + rx * off + dx * out, y, fz + rz * off + dz * out, sx, sy, 0.012, c, rot);
         // The banner: the address in letters stacked from the top down.
@@ -895,17 +928,28 @@ export class CityView {
             s = e;
           }
         }));
-        skyTop = Math.max(skyTop, top + (i ? 0.5 : 2.9));
+        skyTop = Math.max(skyTop, box.max.y + 0.5);
         if (i) return;
-        // The tallest also carries a huge board on its roof.
-        const W = 5, H = 1.9, yb = top + 0.5, out = (dz ? (z1 - z0) : (x1 - x0)) * -0.25;
-        for (const s of [-1, 0, 1]) props.put(cx + rx * s * W * 0.35 + dx * out, top + 0.25, cz + rz * s * W * 0.35 + dz * out, 0.08, 0.5, 0.08, '#5d646b');
-        const bx = cx + dx * out, bz = cz + dz * out;
+        // The tallest also carries a huge board on its roof: centred on its top part,
+        // on legs that reach down to whatever is under each of them, so it never floats.
+        const probe = roofProbe(m), roofAt = (wx, wz) => probe((wx - cx) * Math.cos(a) - (wz - cz) * Math.sin(a), (wx - cx) * Math.sin(a) + (wz - cz) * Math.cos(a), box.max.y + 1);
+        const across = dz ? x1 - x0 : z1 - z0, deep = dz ? z1 - z0 : x1 - x0;
+        const W = Math.min(5, Math.max(2.4, across * 1.6)), H = W * 0.38;
+        const bx = (x0 + x1) / 2, bz = (z0 + z1) / 2, reach = Math.max(0, across / 2 - 0.1);
+        const legs = [];
+        for (const s of [-1, 0, 1]) for (const f of [-0.2, 0.2]) {
+          const lx = bx + rx * s * reach + dx * f * deep, lz = bz + rz * s * reach + dz * f * deep, y = roofAt(lx, lz);
+          if (y !== null && y > top - 0.6) legs.push([lx, lz, y]);
+        }
+        if (!legs.length) legs.push([bx, bz, top]);
+        const yb = Math.max(...legs.map((l) => l[2])) + 0.5;
+        for (const [lx, lz, y] of legs) props.put(lx, (y + yb) / 2, lz, 0.07, yb - y, 0.07, '#5d646b');
         props.put(bx, yb + H / 2, bz, W + 0.06, H + 0.06, 0.03, '#e8e6e1', rot);
         for (const f of [1, -1]) {                                                   // lettered on both faces, each reading the right way round
           props.put(bx + f * dx * 0.02, yb + H / 2, bz + f * dz * 0.02, W, H, 0.012, bg, rot);
           pixelText(SITE, W, H, (ox2, oy, pw, ph) => props.put(bx + f * (rx * ox2 + dx * 0.03), yb + oy + ph / 2, bz + f * (rz * ox2 + dz * 0.03), pw, ph, 0.012, fg, rot));
         }
+        skyTop = Math.max(skyTop, yb + H + 0.4);
       });
     }
     // Aircraft standing still in the sky, more as the city grows: airliners and

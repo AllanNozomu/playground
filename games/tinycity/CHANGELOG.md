@@ -11,6 +11,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 - Auto-grow can now add a percentage of the population each tick instead of a fixed number: pick "%" next to the amount (default 5%). The city then grows faster as it gets bigger, by at least one person a tick; switching back to "people" brings back the number you had typed.
 - Rooftop aerials: about half the flat-roofed apartment blocks and towers now carry TV aerials, round satellite dishes or flat internet dishes, and taller ones may have a communications mast with panel antennas and a red light. Helipad roofs and roof ads stay clear. Some houses have a TV aerial on the ridge.
 
+**Fixed**
+
+- The big allannozomu.com.br board no longer floats in the air: it now stands on its legs on the roof of the tallest tower (on the taller half of twin towers, or the top of a stepped one), and the banners hang on that tower's top part. It moves to whichever tower is tallest as the city grows.
+
 ## v13 — 2026-12-14
 
 `git log tinycity-v12..tinycity-v13 -- games/tinycity`
