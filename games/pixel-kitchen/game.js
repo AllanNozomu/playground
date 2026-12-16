@@ -78,6 +78,10 @@ function start({ palette, categories, items }, recipeData) {
     counterEl.innerHTML = onCounter.length
       ? onCounter.map(id => `<button class="slot" data-id="${id}" title="Remove ${byId[id].name}"><img src="${byId[id].img}" alt="${byId[id].name}"></button>`).join('')
       : '<span class="hint">Click or drag items here to combine</span>';
+    // Highlight catalog items that are on the counter.
+    for (const tile of catalogEl.querySelectorAll('.tile')) {
+      tile.classList.toggle('selected', onCounter.includes(tile.dataset.id));
+    }
   }
 
   const say = html => { msgEl.innerHTML = html; };
@@ -128,7 +132,14 @@ function start({ palette, categories, items }, recipeData) {
     renderCounter();
   }
 
-  // Click a catalog item to add it, or drag it onto the counter.
+  function toggleOnCounter(id) {
+    if (onCounter.includes(id)) {
+      onCounter = onCounter.filter(x => x !== id);
+      renderCounter();
+    } else addToCounter(id);
+  }
+
+  // Click a catalog item to add it (click again to remove), or drag it onto the counter.
   // Pointer events so it works with mouse and touch alike.
   let ghost = null, dragId = null, startX = 0, startY = 0;
 
@@ -165,7 +176,8 @@ function start({ palette, categories, items }, recipeData) {
 
   window.addEventListener('pointerup', e => {
     if (!dragId) return;
-    if (!ghost || overCounter(e)) addToCounter(dragId); // a click, or a drop on the counter
+    if (!ghost) toggleOnCounter(dragId); // a click
+    else if (overCounter(e)) addToCounter(dragId); // a drop on the counter
     if (ghost) ghost.remove();
     ghost = dragId = null;
     counterEl.classList.remove('over');
@@ -183,4 +195,5 @@ function start({ palette, categories, items }, recipeData) {
   $('clear').addEventListener('click', () => { onCounter = []; renderCounter(); say(''); });
 
   renderCatalog();
+  renderCounter();
 }
