@@ -1,0 +1,24 @@
+{
+  "id": "greenonion",
+  "name": "Green Onion",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "....kk.....kkk..",
+    "...klnk...klnNk.",
+    "...klnNk.klnNk..",
+    "....klnNklnNk...",
+    ".....klnNnNk....",
+    "......klnnNk....",
+    ".....klnnNk.....",
+    "....kllnNk......",
+    "...kwwlNk.......",
+    "..kwwwWWk.......",
+    ".kwwwwWk........",
+    ".kwwwWk.........",
+    ".kWWWk..........",
+    ".EkEkE..........",
+    "................"
+  ]
+}

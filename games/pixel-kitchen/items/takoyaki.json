@@ -1,0 +1,23 @@
+{
+  "id": "takoyaki",
+  "name": "Takoyaki",
+  "cat": "dish",
+  "art": [
+    "................",
+    "...........kEk..",
+    ".....kkkkkkEk...",
+    "...kkBpBBnBkk...",
+    "..kBBBwBBBwBBk..",
+    ".kBnwBwBwBwBpBk.",
+    ".kBwBcBwBnBwBBk.",
+    ".kBBBnBBpBBBcBk.",
+    ".ktBBtBBtBBtBTk.",
+    ".ktyttBttttBTTk.",
+    ".ktyttttttTTTTk.",
+    ".kttttttttTTTbk.",
+    "..kTtttttTTTbk..",
+    "...kbTTTTTbbk...",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

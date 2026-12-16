@@ -1,0 +1,24 @@
+{
+  "id": "octopus",
+  "name": "Octopus",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    ".....kkkkkk.....",
+    "....kqqqqqqk....",
+    "...kqwwqqqqqk...",
+    "...kqwqqqqqqk...",
+    "...kqqqqqqqqk...",
+    "...kqkkqqkkqk...",
+    "...kqkwqqkwqk...",
+    "...kPqqmmqqPk...",
+    "..kkqqqqqqqqkk..",
+    ".kqqkqqkkqqkqqk.",
+    ".kqPkqPkkPqkPqk.",
+    ".kqqkqqkkqqkqqk.",
+    ".kqqkkqkkqkkqqk.",
+    "..kk..kk.kk..kk.",
+    "................"
+  ]
+}
