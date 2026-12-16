@@ -23,11 +23,13 @@
     { "makes": "roast", "ingredients": ["oven", { "oneOf": "meat", "flavor": true }] },
     { "makes": "frenchfries", "ingredients": ["potato", "oil", "pan"] },
     { "makes": "carnedepanela", "ingredients": ["beef", "pan", "onion", "tomato", { "optional": ["potato"] }] },
+    { "makes": "feijoada", "ingredients": ["beans", "pork", "pan", { "optional": ["beef", "onion"] }] },
     { "makes": "fondue", "ingredients": ["chocolate", "milk", "pan", { "anyOf": "fruit", "flavor": true }] },
     { "makes": "vitamina", "ingredients": ["milk", "mixer", { "anyOf": "fruit", "flavor": true }] },
     { "makes": "bread", "ingredients": ["flour", "water", "oven"] },
     { "makes": "noodles", "ingredients": ["flour", "water", "knife"] },
     { "makes": "ramen", "ingredients": ["noodles", "water", "pan", { "optional": ["egg", "pork", "nori", "onion"] }] },
-    { "makes": "applejuice", "ingredients": ["apple", "mixer", { "optional": ["water"] }] }
+    { "makes": "applejuice", "ingredients": ["apple", "mixer", { "optional": ["water"] }] },
+    { "makes": "milkshake", "ingredients": ["milk", "ice", "mixer", { "optional": ["apple", "strawberry", "banana", "chocolate"], "max": 1, "flavor": true }] }
   ]
 }
