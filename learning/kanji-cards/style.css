@@ -89,3 +89,19 @@ footer a { color: inherit; }
 }
 .browse-grid button:hover { border-color: var(--accent); }
 .browse-grid button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+
+/* Particle and reading cards */
+.prompt .sentence, .details .sentence { font-family: var(--jp); font-size: 1.6rem; line-height: 1.6; }
+.sentence .blank { display: inline-block; min-width: 2.2em; border-bottom: 2px solid var(--accent); margin: 0 .15em; }
+.sentence .fill { color: var(--ok); font-weight: 700; border-bottom: 2px solid var(--ok); margin: 0 .15em; }
+.prompt .en { color: var(--muted); margin-top: .5rem; }
+.prompt .passage { text-align: left; font-family: var(--jp); }
+.passage .title { font-weight: 700; margin-bottom: .4rem; }
+.passage .text { font-size: 1.15rem; line-height: 1.8; white-space: pre-line; }
+.prompt .question { font-family: var(--jp); font-size: 1.15rem; font-weight: 600; margin-top: 1rem; padding-top: .8rem; border-top: 1px dashed var(--line); text-align: left; }
+.details .note { margin: .4rem 0; }
+.details .en { margin: .4rem 0; color: var(--muted); font-size: .9rem; }
+.options.particle button { font-size: 1.5rem; }
+.options.reading { grid-template-columns: 1fr; }
+.options.reading button { min-height: 3rem; text-align: left; padding-left: 1rem; }
+.options.reading button .n { display: inline; margin-right: .6rem; }

@@ -2,6 +2,7 @@
 // KANJI rows come from kanji-data.js: [kanji, level, meanings, on, kun]
 // WORDS rows come from words-data.js: [word, level, meanings, reading] (kanji compounds like 天気)
 // SIMILAR comes from similar-data.js: { kanji: "look-alike kanji" }
+// PARTICLES (particles-data.js) and READING (reading-data.js) feed the particle and reading modes.
 
 const LEVELS = [5, 4, 3, 2, 1];
 const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
@@ -55,11 +56,29 @@ function saveLog() {
   URL.revokeObjectURL(a.href);
 }
 
-function buildDeck() {
-  state.deck = shuffle([
+// Particle and reading cards carry their own answer and wrong choices.
+const toParticle = ([level, sentence, answer, wrong, en, note]) => ({ type: "particle", level, sentence, answer, wrong, en, note });
+const deckKind = (mode) => (mode === "k2r" || mode === "r2k" ? "kanji" : mode);
+const keyOf = (c) => (c.type ? c.answer : c.kanji);
+
+// Kanji and words match the level exactly; particles and reading take the level and everything easier.
+function makeDeck() {
+  const kind = deckKind(state.mode);
+  if (kind === "particles") return shuffle(PARTICLES.filter((r) => r[0] >= state.level).map(toParticle));
+  if (kind === "reading") {
+    // Passages in random order; each passage's questions stay in order.
+    return shuffle(READING.filter((p) => p.level >= state.level)).flatMap((p) =>
+      p.questions.map(([q, answer, wrong, note]) => ({ type: "reading", level: p.level, passage: p, q, answer, wrong, note }))
+    );
+  }
+  return shuffle([
     ...KANJI.filter((r) => r[1] === state.level).map(toCard),
     ...WORDS.filter((r) => r[1] === state.level).map(toWord),
   ]);
+}
+
+function buildDeck() {
+  state.deck = makeDeck();
   state.pos = 0;
   state.right = state.total = 0;
 }
@@ -80,11 +99,12 @@ function pickOptions(card, label) {
 
 function render() {
   if (state.pos >= state.deck.length) {
-    shuffle(state.deck);
+    state.deck = makeDeck();
     state.pos = 0;
   }
   const card = (state.card = state.deck[state.pos]);
   state.answered = false;
+  if (card.type) return renderChoice(card);
 
   const prompt = $("prompt");
   prompt.replaceChildren();
@@ -101,16 +121,54 @@ function render() {
     ...pickOptions(card, label).map((c, i) => {
       const b = el("button");
       b.append(el("span", "n", String(i + 1)), document.createTextNode(label(c)));
-      b.dataset.kanji = c.kanji;
+      b.dataset.key = c.kanji;
       b.onclick = () => answer(b);
       return b;
     })
   );
 
+  renderFooter();
+}
+
+function renderFooter() {
   $("details").hidden = true;
   $("next").hidden = true;
   $("score").textContent = `${state.right} / ${state.total}`;
   $("progress").textContent = `· card ${state.pos + 1} of ${state.deck.length}`;
+}
+
+// A sentence with its blank shown as a box, or filled in with the answer highlighted.
+function sentenceNode(card, filled) {
+  const [before, after] = card.sentence.split("＿");
+  const d = el("div", "sentence");
+  d.append(before, el("span", filled ? "fill" : "blank", filled ? card.answer : "　"), after);
+  return d;
+}
+
+function passageNode(p) {
+  const d = el("div", "passage");
+  d.append(el("div", "title", p.title), el("div", "text", p.text));
+  return d;
+}
+
+// Particle and reading cards: the prompt plus the answer and its three wrong choices.
+function renderChoice(card) {
+  const prompt = $("prompt");
+  if (card.type === "particle") prompt.replaceChildren(sentenceNode(card, false), el("div", "en", card.en));
+  else prompt.replaceChildren(passageNode(card.passage), el("div", "question", card.q));
+
+  const box = $("options");
+  box.className = "options " + card.type;
+  box.replaceChildren(
+    ...shuffle([card.answer, ...card.wrong]).map((text, i) => {
+      const b = el("button");
+      b.append(el("span", "n", String(i + 1)), document.createTextNode(text));
+      b.dataset.key = text;
+      b.onclick = () => answer(b);
+      return b;
+    })
+  );
+  renderFooter();
 }
 
 // Readings, meaning and look-alikes for a card; withWords adds the compounds that use a kanji.
@@ -158,34 +216,43 @@ function answer(btn) {
   if (state.answered) return;
   state.answered = true;
   const card = state.card;
-  const ok = btn.dataset.kanji === card.kanji;
+  const ok = btn.dataset.key === keyOf(card);
   state.total++;
   if (ok) state.right++;
 
   for (const b of $("options").children) {
     b.disabled = true;
-    if (b.dataset.kanji === card.kanji) b.classList.add("ok");
+    if (b.dataset.key === keyOf(card)) b.classList.add("ok");
   }
   if (!ok) btn.classList.add("bad");
 
-  const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
-  const byKanji = new Map([...$("options").children].map((b) => [b.dataset.kanji, b]));
-  logAnswer({
-    time: new Date().toISOString(),
-    level: "N" + card.level,
-    mode: state.mode === "k2r" ? "kanji→reading" : "meaning→kanji",
-    kind: card.word ? "word" : "kanji",
-    card: card.kanji,
-    answer: label(card),
-    correct: ok,
-    chosen: btn.dataset.kanji,
-    chosenAnswer: label(state.deck.find((c) => c.kanji === btn.dataset.kanji)),
-    options: [...byKanji.keys()],
-  });
+  const keys = [...$("options").children].map((b) => b.dataset.key);
+  const entry = { time: new Date().toISOString(), level: "N" + card.level };
+  if (card.type === "particle") {
+    Object.assign(entry, { mode: "particles", kind: "particle", card: card.sentence, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else if (card.type === "reading") {
+    Object.assign(entry, { mode: "reading", kind: "reading", passage: card.passage.title, card: card.q, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else {
+    const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
+    Object.assign(entry, {
+      mode: state.mode === "k2r" ? "kanji→reading" : "meaning→kanji",
+      kind: card.word ? "word" : "kanji",
+      card: card.kanji,
+      answer: label(card),
+      correct: ok,
+      chosen: btn.dataset.key,
+      chosenAnswer: label(state.deck.find((c) => c.kanji === btn.dataset.key)),
+      options: keys,
+    });
+  }
+  logAnswer(entry);
 
   const d = $("details");
-  const dl = detailList(card);
-  d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), dl);
+  if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
+  else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
+  else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
   d.hidden = false;
 
   $("score").textContent = `${state.right} / ${state.total}`;
@@ -250,8 +317,10 @@ setPressed("levels", (x) => +x.dataset.level === state.level);
 // Mode buttons
 for (const b of $("modes").children) {
   b.onclick = () => {
+    const changed = deckKind(b.dataset.mode) !== deckKind(state.mode);
     state.mode = b.dataset.mode;
     setPressed("modes", (x) => x === b);
+    if (changed) buildDeck();
     render();
   };
 }
