@@ -499,6 +499,75 @@
       ]
     },
     {
+      "id": "milk",
+      "name": "Milk",
+      "cat": "ingredient",
+      "art": [
+        "................",
+        ".....kkkkkk.....",
+        ".....kwwwwk.....",
+        "....kwwwwwwk....",
+        "...kwwwwwwwgk...",
+        "...kkkkkkkkkk...",
+        "...kwwwwwwwgk...",
+        "...kuuuuuuuuk...",
+        "...kwwuuwwwgk...",
+        "...kwuwwuwwgk...",
+        "...kwwwwwwwgk...",
+        "...kuuuuuuuuk...",
+        "...kwwwwwwwgk...",
+        "...kwwwwwwwgk...",
+        "...kkkkkkkkkk...",
+        "................"
+      ]
+    },
+    {
+      "id": "chocolate",
+      "name": "Chocolate",
+      "cat": "ingredient",
+      "art": [
+        "................",
+        "................",
+        "...kkkkkkkkk....",
+        "...kbbbkbbbk....",
+        "...kbbBkbbBk....",
+        "...kbBBkbBBk....",
+        "...kkkkkkkkk....",
+        "...kbbbkbbbk....",
+        "...kbbBkbbBk....",
+        "...kbBBkbBBk....",
+        "...kkkkkkkkk....",
+        "...krrrrrrrk....",
+        "...krwwrwwrk....",
+        "...krrrrrrrk....",
+        "...kkkkkkkkk....",
+        "................"
+      ]
+    },
+    {
+      "id": "noodles",
+      "name": "Noodles",
+      "cat": "ingredient",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkkk...",
+        "..kEeEeEeEeEek..",
+        ".keEeEeEeEeEeEk.",
+        ".keEeEeEeEeEeEk.",
+        ".keEeEeEeEeEeEk.",
+        ".keEeEeEeEeEeEk.",
+        "..kEeEeEeEeEek..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "onigiri",
       "name": "Onigiri",
       "cat": "dish",
@@ -661,7 +730,8 @@
       "cat": "dish",
       "unlocks": [
         "flour",
-        "sugar"
+        "sugar",
+        "water"
       ],
       "art": [
         "................",
@@ -714,7 +784,8 @@
       "name": "Pancake",
       "cat": "dish",
       "unlocks": [
-        "bakingtray"
+        "bakingtray",
+        "milk"
       ],
       "art": [
         "................",
@@ -876,6 +947,123 @@
         "kUwwwwhhhHhthhUk",
         "kUUwWwwhhhhhUUUk",
         ".kuUUUUUUUUUUuk.",
+        "..kkkkkkkkkkkk..",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "roast",
+      "name": "Roast",
+      "cat": "dish",
+      "flavorName": "Roast {flavor}",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".....kkkkkk.....",
+        "...kkTTttTTkk...",
+        "..kTttttwtttTk..",
+        ".kTtttttwwtttTk.",
+        ".kTttttttttttTk.",
+        "kwkTtttttttTTkwk",
+        ".kkTTTTTTTTTTkk.",
+        "kwwwwwwwwwwwwwwk",
+        ".kgwwwwwwwwwwgk.",
+        "..kkkkkkkkkkkk..",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "frenchfries",
+      "name": "French Fries",
+      "cat": "dish",
+      "art": [
+        "................",
+        "....y..y..y.....",
+        "...yy.yy.yy.y...",
+        "...yYyyYyyYyY...",
+        "...yyyYyyyYyyy..",
+        "..kkkkkkkkkkkk..",
+        "..krrrrrrrrrrk..",
+        "..krrrryyrrrrk..",
+        "...krryyyyrrk...",
+        "...krrryyrrrk...",
+        "...krrrrrrrRk...",
+        "....krrrrrRk....",
+        "....krrrrrRk....",
+        "....kkkkkkkk....",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "carnedepanela",
+      "name": "Carne de Panela",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "...g.....g......",
+        "....g.....g.....",
+        "..kkkkkkkkkkkk..",
+        ".khHRhthHRhhtHk.",
+        "kkkkkkkkkkkkkkkk",
+        "kzzzzzzzzzzzzzzk",
+        "kzgzzzzzzzzzzzzk",
+        ".kzgzzzzzzzzzzk.",
+        ".kzzzzzzzzzzzzk.",
+        "..kzzzzzzzzzzk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "fondue",
+      "name": "Fondue",
+      "cat": "dish",
+      "flavorName": "Chocolate Fondue with {flavor}",
+      "art": [
+        "................",
+        "..........rr....",
+        ".........rrrr...",
+        "..........rr....",
+        "..........g.....",
+        ".........g......",
+        "..kkkkkkgkkkkk..",
+        ".kBBbBBBgBBbBBk.",
+        "kkkkkkkkkkkkkkkk",
+        "krrrrrrrrrrrrrrk",
+        ".krwrrrrrrrrrRk.",
+        ".krrrrrrrrrrrRk.",
+        "..krrrrrrrrRRk..",
+        "...kkkkkkkkkk...",
+        "...kGk....kGk...",
+        "..kkkk....kkkk.."
+      ]
+    },
+    {
+      "id": "bread",
+      "name": "Bread",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "....kkkkkkkk....",
+        "..kkTttttttTkk..",
+        ".kTttwTttwTttwk.",
+        "kTttwTttwTttwTtk",
+        "kTtttttttttttTTk",
+        "kTTttttttttttTTk",
+        "kbTTTTTTTTTTTTbk",
+        ".kbbbbbbbbbbbbk.",
         "..kkkkkkkkkkkk..",
         "................",
         "................"
@@ -1067,6 +1255,55 @@
         "....kyyyyyYk....",
         "....kyyyyyYk....",
         "....kUUUUUUk....",
+        "....kkkkkkkk....",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "vitamina",
+      "name": "Vitamina",
+      "cat": "drink",
+      "art": [
+        "............r...",
+        "...........r....",
+        "..........r.....",
+        "...kkkkkkkrkk...",
+        "...kwwwwwwrwk...",
+        "...kPPPPPPPPk...",
+        "...kwPPPPPPqk...",
+        "...kwPPPPPPqk...",
+        "....kPPPPPqk....",
+        "....kwPPPPqk....",
+        "....kPPPPPqk....",
+        "....kPPPPPqk....",
+        "....kUUUUUUk....",
+        "....kkkkkkkk....",
+        "................",
+        "................"
+      ],
+      "unlocks": [
+        "chocolate"
+      ]
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "cat": "drink",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkkk...",
+        "...k........k...",
+        "...kUUUUUUUUk...",
+        "...kwUUUUUUuk...",
+        "...kwUUUUUUuk...",
+        "....kUUUUUuk....",
+        "....kwUUUUuk....",
+        "....kUUUUUuk....",
+        "....kUUUUUuk....",
+        "....kwwwwwwk....",
         "....kkkkkkkk....",
         "................",
         "................"

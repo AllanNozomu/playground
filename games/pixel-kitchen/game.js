@@ -41,7 +41,8 @@ function start({ palette, categories, items }, recipeData) {
   const counterEl = $('counter'), catalogEl = $('catalog'), msgEl = $('msg');
 
   const flavorLabel = key => key ? key.split('+').map(id => byId[id].name).join(' & ') : 'Plain';
-  const dishName = (it, key) => flavors[it.id] ? `${flavorLabel(key)} ${it.name}` : it.name;
+  const dishName = (it, key) => !flavors[it.id] ? it.name
+    : (it.flavorName || '{flavor} {name}').replace('{flavor}', flavorLabel(key)).replace('{name}', it.name);
 
   function tooltip(it) {
     const done = made[it.id];

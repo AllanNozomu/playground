@@ -19,6 +19,7 @@ Serve the folder over HTTP (the page loads its JSON with `fetch`).
 - `cat`: one of the `categories` ids.
 - `start: true`: available from the beginning.
 - `unlocks`: items revealed the first time this item is made.
+- `flavorName`: how a flavored dish is named, e.g. `"Roast {flavor}"` gives "Roast Chicken" (default `"{flavor} {name}"`).
 - `art`: each character is a `palette` key; `.` is transparent.
 
 ## Adding a recipe (`recipes.json`)
