@@ -419,6 +419,30 @@
       ]
     },
     {
+      "id": "sausage",
+      "name": "Sausage",
+      "cat": "food",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkkk...",
+        "..kqqqqqqqqqqk..",
+        ".kqPqqqqqqqqqmk.",
+        ".kqqqqqqqqqqqmk.",
+        "..kmmmmmmmmmmk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "rice",
       "name": "Rice",
       "cat": "ingredient",
@@ -731,6 +755,30 @@
       ]
     },
     {
+      "id": "cheese",
+      "name": "Cheese",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "........kkk.....",
+        ".....kkkyyyk....",
+        "..kkkyyyyyyyk...",
+        ".kyyyyyyyyyyyk..",
+        ".kkkkkkkkkkkkk..",
+        ".kyyYyyyyyYyyk..",
+        ".kyyyyyYyyyyyk..",
+        ".kyYyyyyyyyYyk..",
+        ".kkkkkkkkkkkkk..",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "noodles",
       "name": "Noodles",
       "cat": "ingredient",
@@ -749,6 +797,29 @@
         "..kEeEeEeEeEek..",
         "...kkkkkkkkkk...",
         "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "rawpasta",
+      "name": "Raw Pasta",
+      "cat": "ingredient",
+      "art": [
+        "................",
+        "................",
+        "......kkkk......",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        ".....krrrrk.....",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        ".....kyYyYk.....",
+        "......kkkk......",
         "................",
         "................"
       ]
@@ -1345,6 +1416,121 @@
         "....kkkkkkkk....",
         ".....kRRRRk.....",
         ".....kkkkkk....."
+      ]
+    },
+    {
+      "id": "spaghetti",
+      "name": "Spaghetti",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".....yYyYy......",
+        "...yYyrrryYy....",
+        "..YyYrRrRryYy...",
+        "..yYyYrrryYyY...",
+        ".kkkkkkkkkkkkkk.",
+        "kwwwwwwwwwwwwwwk",
+        ".kwgwwwwwwwwwgk.",
+        "..kkkkkkkkkkkk..",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "pizza",
+      "name": "Pizza",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        ".....kkkkkk.....",
+        "...kkttttttkk...",
+        "..kttyyyyyyttk..",
+        ".ktyyRyyyyyyytk.",
+        ".ktyRRRyyyRyytk.",
+        "kttyyRyyyRRRyttk",
+        "ktyyyyyyyyRyyytk",
+        "ktyyRyyyyyyyyytk",
+        "kttyRRRyyyRyyttk",
+        ".ktyyRyyyRRRytk.",
+        ".ktyyyyyyyRyytk.",
+        "..kttyyyyyyttk..",
+        "...kkttttttkk...",
+        ".....kkkkkk....."
+      ]
+    },
+    {
+      "id": "sandwich",
+      "name": "Sandwich",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "..kkkkkkkkkkkk..",
+        ".ktttttttttttTk.",
+        ".kTTTTTTTTTTTTk.",
+        ".nlnnlnnlnnlnnn.",
+        ".kyyyyyyyyyyyyk.",
+        ".krrRrrrRrrrRrk.",
+        ".kttttttttttttk.",
+        ".kTTTTTTTTTTTTk.",
+        "..kkkkkkkkkkkk..",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "hotdog",
+      "name": "Hot Dog",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkkk...",
+        "..kttttttttttk..",
+        "kkkkkkkkkkkkkkkk",
+        "kmmmmmmmmmmmmmmk",
+        "kmyymmyymmyymmmk",
+        "kRkttttttttttkRk",
+        ".kttttttttttttk.",
+        ".kTttttttttttTk.",
+        "..kTTTTTTTTTTk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "hamburger",
+      "name": "Hamburger",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "....kkkkkkkk....",
+        "..kkttwtttwtkk..",
+        ".kttwtttttttwtk.",
+        ".kttttttttttttk.",
+        "kkkkkkkkkkkkkkkk",
+        "nlnnlnnlnnlnnlnn",
+        "kyyyyyyyyyyyyyyk",
+        "kBBBBBBBBBBBBBBk",
+        "kBbBBBbBBBBbBBBk",
+        "kkkkkkkkkkkkkkkk",
+        ".kttttttttttttk.",
+        ".kTTTTTTTTTTTTk.",
+        "..kkkkkkkkkkkk..",
+        "................"
       ]
     },
     {

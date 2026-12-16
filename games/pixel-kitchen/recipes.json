@@ -31,6 +31,12 @@
     { "makes": "bread", "ingredients": ["flour", "water", "oven"] },
     { "makes": "noodles", "ingredients": ["flour", "water", "knife"] },
     { "makes": "ramen", "ingredients": ["noodles", "water", "pan", { "optional": ["egg", "pork", "nori", "onion"] }] },
+    { "makes": "rawpasta", "ingredients": ["flour", "egg", "knife"] },
+    { "makes": "spaghetti", "ingredients": ["rawpasta", "water", "pan", { "optional": ["tomato", "beef", "onion", "cheese"] }] },
+    { "makes": "pizza", "ingredients": ["flour", "water", "tomato", "cheese", "oven", { "optional": ["onion", "sausage", "chicken", "beef"] }] },
+    { "makes": "sandwich", "ingredients": ["bread", "knife", { "anyOf": ["lettuce", "tomato", "cheese", "cucumber", "boiledegg", "friedegg"] }] },
+    { "makes": "hotdog", "ingredients": ["bread", "sausage", "pan", { "optional": ["onion", "tomato", "cheese"] }] },
+    { "makes": "hamburger", "ingredients": ["bread", "beef", "fryingpan", { "optional": ["lettuce", "tomato", "cheese", "onion"] }] },
     { "makes": "applejuice", "ingredients": ["apple", "mixer", { "optional": ["water"] }] },
     { "makes": "milkshake", "ingredients": ["milk", "ice", "mixer", { "optional": ["apple", "strawberry", "banana", "chocolate"], "max": 1, "flavor": true }] }
   ]
