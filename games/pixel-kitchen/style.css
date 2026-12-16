@@ -164,3 +164,17 @@ img { image-rendering: pixelated; pointer-events: none; }
 .ing { white-space: nowrap; }
 .ing img { width: 24px; height: 24px; vertical-align: middle; margin-right: .2rem; }
 .group { color: #c9b6e4; }
+.bookTools { display: flex; gap: .5rem; margin-bottom: .6rem; }
+#bookSearch {
+  flex: 1;
+  font: inherit;
+  padding: .4rem .6rem;
+  background: #1d1625;
+  color: inherit;
+  border: 2px solid #6e6080;
+  border-radius: 4px;
+}
+#bookSearch:focus { outline: none; border-color: #f3c450; }
+#makeableToggle { background: #c9b6e4; border-bottom-color: #8a75a8; }
+#makeableToggle[aria-pressed="true"] { background: #f3c450; border-bottom-color: #b8862a; }
+#book .empty { text-align: center; color: #6e6080; }

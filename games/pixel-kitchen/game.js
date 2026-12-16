@@ -199,11 +199,25 @@ function start({ palette, categories, items }, recipeData) {
   const bookEl = $('book');
   const showAnswers = () => location.hash === '#answers';
   const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
+  const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
+  const groupKind = e => Object.keys(groupWords).find(k => k in e);
+  let onlyMakeable = false;
+
+  // Can this ingredient entry be filled with unlocked items?
+  function available(e) {
+    if (typeof e === 'string') return unlocked.has(e);
+    const kind = groupKind(e), list = expand(e[kind]);
+    if (kind === 'optional') return true;
+    if (kind === 'allOf') return list.every(available);
+    return list.filter(available).length >= (e.min || 1);
+  }
+
+  // Every item id named in an ingredient entry (for search).
+  const namesIn = e => typeof e === 'string' ? [byId[e].name] : expand(e[groupKind(e)]).flatMap(namesIn);
 
   function ingredientHtml(e) {
     if (typeof e === 'string') return `<span class="ing"><img src="${byId[e].img}" alt="">${byId[e].name}</span>`;
-    const kind = Object.keys(groupWords).find(k => k in e);
-    const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
+    const kind = groupKind(e);
     // A "one of" inside a "one of" reads as one flat list.
     const list = expand(e[kind]).flatMap(x => kind === 'oneOf' && x.oneOf ? expand(x.oneOf) : [x]);
     const word = kind === 'optional' && e.max === 1 ? 'up to one of' : groupWords[kind];
@@ -212,22 +226,32 @@ function start({ palette, categories, items }, recipeData) {
 
   function renderBook() {
     const all = showAnswers();
+    const query = $('bookSearch').value.trim().toLowerCase();
     let known = 0;
     $('recipes').innerHTML = recipeData.recipes.map(r => {
       const it = byId[r.makes];
       const seen = !!made[r.makes];
       if (seen) known++;
       const open = seen || all;
+      if (onlyMakeable && !r.ingredients.every(available)) return '';
+      // Search only what is visible, so hidden recipes are not given away.
+      if (query && !(open && [it.name, ...r.ingredients.flatMap(namesIn)].some(n => n.toLowerCase().includes(query)))) return '';
       return `<div class="recipe${open ? '' : ' locked'}">
         <div class="makes"><img src="${open ? it.img : it.shadow}" alt=""><b>${open ? it.name : '???'}</b></div>
         <div class="ings">${open ? r.ingredients.map(ingredientHtml).join(' + ') : 'Not discovered yet'}</div>
       </div>`;
-    }).join('');
+    }).join('') || '<p class="empty">No recipes match.</p>';
     $('bookCount').textContent = `(${known}/${recipeData.recipes.length})`;
   }
 
   $('openBook').addEventListener('click', () => { renderBook(); bookEl.showModal(); });
   $('closeBook').addEventListener('click', () => bookEl.close());
+  $('bookSearch').addEventListener('input', renderBook);
+  $('makeableToggle').addEventListener('click', () => {
+    onlyMakeable = !onlyMakeable;
+    $('makeableToggle').setAttribute('aria-pressed', onlyMakeable);
+    renderBook();
+  });
   window.addEventListener('hashchange', () => {
     renderBook();
     if (showAnswers() && !bookEl.open) bookEl.showModal();
