@@ -1070,6 +1070,29 @@
       ]
     },
     {
+      "id": "ramen",
+      "name": "Ramen",
+      "cat": "dish",
+      "art": [
+        "................",
+        "..............b.",
+        "...ss........b..",
+        "...ss.......b.b.",
+        "...ss......b.b..",
+        "...ss.kww.b.b...",
+        "..kssUwyyUeEnek.",
+        "kkkkkkkkkkkkkkkk",
+        "krrrrrrrrrrrrrrk",
+        ".krwrwrrrrrrrRk.",
+        ".krrrrrrrrrrrRk.",
+        "..krrrrrrrrrRk..",
+        "...kRrrrrrrRk...",
+        "....kkkkkkkk....",
+        ".....kRRRRk.....",
+        ".....kkkkkk....."
+      ]
+    },
+    {
       "id": "knife",
       "name": "Knife",
       "cat": "utensil",
