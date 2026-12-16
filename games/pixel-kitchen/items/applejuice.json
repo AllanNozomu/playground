@@ -1,0 +1,27 @@
+{
+  "id": "applejuice",
+  "name": "Apple Juice",
+  "cat": "drink",
+  "unlocks": [
+    "strawberry",
+    "banana"
+  ],
+  "art": [
+    "...........rr...",
+    "..........rr....",
+    ".........rr.....",
+    "...kkkkkkrkkk...",
+    "...kUUUUUUUUk...",
+    "...kyyyyyyyyk...",
+    "...kwyyyyyyYk...",
+    "...kwyyyyyyYk...",
+    "....kyyyyyYk....",
+    "....kwyyyyYk....",
+    "....kyyyyyYk....",
+    "....kyyyyyYk....",
+    "....kUUUUUUk....",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

@@ -1,8 +1,18 @@
 // Pixel Kitchen: unlock items by dragging them onto the counter and combining.
-// Data lives in items.json (sprites, unlocks) and recipes.json (see README.md).
+// Data: items.json (palette, categories, list of item ids), items/<id>.json
+// (one file per item: sprite, unlocks) and recipes.json (see README.md).
 
-Promise.all(['items.json', 'recipes.json'].map(f => fetch(f, { cache: 'no-cache' }).then(r => r.json())))
-  .then(([items, recipes]) => start(items, recipes));
+const load = f => fetch(f, { cache: 'no-cache' }).then(r => {
+  if (!r.ok) throw new Error(f + ' ' + r.status);
+  return r.json();
+});
+
+Promise.all([load('items.json'), load('recipes.json')]).then(async ([index, recipes]) => {
+  const loaded = await Promise.all(index.items.map(id =>
+    load(`items/${id}.json`).catch(err => { console.warn('item not loaded:', id, err); return null; })));
+  const items = loaded.filter(Boolean);
+  start({ palette: index.palette, categories: index.categories, items }, recipes);
+});
 
 function start({ palette, categories, items }, recipeData) {
   const byId = Object.fromEntries(items.map(it => [it.id, it]));

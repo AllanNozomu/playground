@@ -1,0 +1,24 @@
+{
+  "id": "shrimp",
+  "name": "Shrimp",
+  "cat": "food",
+  "start": true,
+  "art": [
+    ".....kkkkkkk..m.",
+    "...kkkqqPPPkkmm.",
+    "..kkwwPqPPPPkm..",
+    ".kkwPPPqPPkPk...",
+    ".kqqPPPqPPPkk...",
+    "kkwPqkkkkkkk....",
+    "kwPPPk..........",
+    "kwPPkk..........",
+    "kqqqkk..........",
+    "kkPPPk..........",
+    ".kwPPkkkkkk.....",
+    "..kwPPqPPPPkkm..",
+    "..kkwqPPPqPPkmm.",
+    "....kkPPPPkmmk..",
+    "......kkkkkkkk..",
+    "................"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "bakedpotato",
+  "name": "Baked Potato",
+  "cat": "dish",
+  "unlocks": [
+    "curryroux"
+  ],
+  "art": [
+    "................",
+    "................",
+    "................",
+    ".......yy.......",
+    ".....kwyywk.....",
+    "...kkwwwwwwkk...",
+    "..kgkwwwwwwkgk..",
+    ".kgwgkwwwwkgwgk.",
+    "kgwgggkkkkgggwgk",
+    "kggwgggggggwggGk",
+    "kgggggwggggggGGk",
+    ".kGgggggggggGGk.",
+    "..kGGGGGGGGGGk..",
+    "...kkkkkkkkkk...",
+    "................",
+    "................"
+  ]
+}

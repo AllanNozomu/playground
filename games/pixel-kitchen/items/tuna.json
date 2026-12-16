@@ -1,0 +1,24 @@
+{
+  "id": "tuna",
+  "name": "Tuna",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".kmmmqmmmmqmmmk.",
+    ".kmmqmmmmqmmmmk.",
+    ".kmqmmmmqmmmmqk.",
+    ".kqmmmmqmmmmqmk.",
+    ".kmmmmqmmmmqmmk.",
+    ".kmmmqmmmmqmmmk.",
+    ".kRRRRRRRRRRRRk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+    "................"
+  ]
+}

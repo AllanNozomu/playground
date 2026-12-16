@@ -1,0 +1,24 @@
+{
+  "id": "tofu",
+  "name": "Tofu",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..kwwwwwwwwwwk..",
+    "..kwwgwwwwwwwk..",
+    "..kwwwwwgwwwwk..",
+    "..kwgwwwwwwwwk..",
+    "..kwwwwwwwwWwk..",
+    "..kWWWWWWWWWWk..",
+    "..kGGGGGGGGGGk..",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+    "................"
+  ]
+}

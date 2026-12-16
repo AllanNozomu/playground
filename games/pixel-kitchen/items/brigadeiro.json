@@ -1,0 +1,23 @@
+{
+  "id": "brigadeiro",
+  "name": "Brigadeiro",
+  "cat": "dish",
+  "art": [
+    "................",
+    ".......kkk......",
+    ".....kkhhbkk....",
+    "....khhhbbhhk...",
+    "...khhhhbhbHk...",
+    "...khhhhbhbHHk..",
+    "...kbbhhbbHHHk..",
+    "...khbhhHHHBHk..",
+    "...khhhHHHHHHk..",
+    "...kbbbbHHBHk...",
+    "....kkkkkkkkk...",
+    ".....krRrRrk....",
+    ".....krRrRk.....",
+    "......kRrRk.....",
+    "......kkkk......",
+    "................"
+  ]
+}

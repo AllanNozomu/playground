@@ -1,0 +1,24 @@
+{
+  "id": "lettuce",
+  "name": "Lettuce",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kknnllnnkk...",
+    "..knnNnlnnNnnk..",
+    ".knnlnNnnNnlnnk.",
+    ".knNnnnNNnnnNnk.",
+    ".knnNnnlnnnNnnk.",
+    ".kNnnNnnnnNnnNk.",
+    "..kNnnnNNnnnNk..",
+    "...kNNnnnnNNk...",
+    "....kkkkkkkk....",
+    "................",
+    "................",
+    "................"
+  ]
+}

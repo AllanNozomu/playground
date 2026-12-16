@@ -1,0 +1,24 @@
+{
+  "id": "apple",
+  "name": "Apple",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "........B.......",
+    "........Bnn.....",
+    ".......BnnN.....",
+    "...kkkkBkkkk....",
+    "..krrrrrrrrrk...",
+    ".krrwrrrrrrrRk..",
+    ".krwrrrrrrrrRk..",
+    ".krrrrrrrrrrRk..",
+    ".krrrrrrrrrrRk..",
+    ".krrrrrrrrrRRk..",
+    "..krrrrrrrrRk...",
+    "..kRrrrrrrRRk...",
+    "...kRRkkRRRk....",
+    "....kk..kkk.....",
+    "................"
+  ]
+}

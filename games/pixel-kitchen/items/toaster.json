@@ -1,0 +1,24 @@
+{
+  "id": "toaster",
+  "name": "Toaster",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "...kkkk..kkkk...",
+    "..kbbbbkkbbbbk..",
+    "..kTTTTkkTTTTk..",
+    "..kTTTTkkTTTTk..",
+    ".kkTTTTkkTTTTkk.",
+    "kGwzzzzwwzzzzwGk",
+    "kGGGGGGGGGGGGgGr",
+    "kGGGGGGGGGGGGgGk",
+    "kGGGGGGGGGGGGgGk",
+    "kGGGzzzzzzzzGgGk",
+    "kGGGGGGGGGGGGgGk",
+    "kGGGGGGGGGGGGgGk",
+    "kGggggggggggggGk",
+    "kGGGGGGGGGGGGgGk",
+    ".kkkkkkkkkkkkkk.",
+    "................"
+  ]
+}

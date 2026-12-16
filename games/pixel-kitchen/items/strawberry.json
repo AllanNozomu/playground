@@ -1,0 +1,24 @@
+{
+  "id": "strawberry",
+  "name": "Strawberry",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    ".....N.nn.N.....",
+    "....kNNnnNNk....",
+    "...krrNNNNrrk...",
+    "..krwrryrrryrk..",
+    "..kryrrrryrrrk..",
+    "..krrrryrrryrk..",
+    "...kryrrrrrrk...",
+    "...krrryrrryk...",
+    "....kryrrrRk....",
+    "....krrryRRk....",
+    ".....kRrRRk.....",
+    "......kkkk......",
+    "................",
+    "................"
+  ]
+}

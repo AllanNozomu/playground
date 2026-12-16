@@ -1,0 +1,23 @@
+{
+  "id": "jam",
+  "name": "Jam",
+  "cat": "ingredient",
+  "art": [
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..krwrwrwrwrk...",
+    "..kwrwrwrwrwk...",
+    "..ktTtTtTtTTk...",
+    "...kwwwwwwwk....",
+    ".kkwkkkkkkkkkk..",
+    ".kwwrrrrrrrrRRk.",
+    ".kwrrWWWWWWrRRk.",
+    ".kwrreeqeeerRRk.",
+    ".kwrrWWWWWWrRRk.",
+    ".kwrrrrmrrrrRRk.",
+    ".kwrrmrrrrmrRRk.",
+    ".kkrrrrrmrrRRRk.",
+    "..kkkRRRRRRRkk..",
+    "....kkkkkkkk...."
+  ]
+}

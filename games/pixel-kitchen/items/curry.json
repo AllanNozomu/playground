@@ -1,0 +1,23 @@
+{
+  "id": "curry",
+  "name": "Curry",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "....hhhhhhhh....",
+    "..hhoHhhthhHhh..",
+    ".hhHhhthhhohhhH.",
+    "kkkkkkkkkkkkkkkk",
+    "kwwwwwwwwwwwwwwk",
+    ".kwgwwwwwwwwwwk.",
+    ".kwwgwwwwwwwwwk.",
+    "..kwwwwwwwwwgk..",
+    "...kwwwwwwwgk...",
+    "....kkkkkkkk....",
+    ".....kggggk.....",
+    ".....kkkkkk....."
+  ]
+}

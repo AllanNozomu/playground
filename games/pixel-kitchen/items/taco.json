@@ -1,0 +1,23 @@
+{
+  "id": "taco",
+  "name": "Taco",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "..rnlBbbBbnlrn..",
+    ".lnBbbBbnnBbbnl.",
+    "..kkkkkkkkkkkk..",
+    ".kyyyyyyyyyyyyk.",
+    "kyYyYyYyYyYyYyYk",
+    "kYyyyyyyyyyyyyYk",
+    ".kYyYyYyYyYyYYk.",
+    "..kYyYyYyYyYYk..",
+    "...kkYyYyYYkk...",
+    "......kkkk......",
+    "................",
+    "................",
+    "................"
+  ]
+}

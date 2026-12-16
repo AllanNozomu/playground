@@ -1,0 +1,24 @@
+{
+  "id": "salmon",
+  "name": "Salmon",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".kooopoooopoook.",
+    ".koopoooopooook.",
+    ".kopoooopoooopk.",
+    ".kpoooopoooopok.",
+    ".koooopoooopook.",
+    ".kGGGGGGGGGGGGk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+    "................"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "teppan",
+  "name": "Teppan Grill",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".kGzzzzzzzzzzGk.",
+    "kkGzgzzzzzzzzGkk",
+    "kBGzzzzzzzzzzGBk",
+    "kkGzzzzzzzzzzGkk",
+    ".kGzzzzzzzzzzGk.",
+    ".kGGGGGGGGGGGGk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................"
+  ]
+}

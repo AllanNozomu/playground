@@ -1,0 +1,24 @@
+{
+  "id": "cheese",
+  "name": "Cheese",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "........kkk.....",
+    ".....kkkyyyk....",
+    "..kkkyyyyyyyk...",
+    ".kyyyyyyyyyyyk..",
+    ".kkkkkkkkkkkkk..",
+    ".kyyYyyyyyYyyk..",
+    ".kyyyyyYyyyyyk..",
+    ".kyYyyyyyyyYyk..",
+    ".kkkkkkkkkkkkk..",
+    "................",
+    "................"
+  ]
+}

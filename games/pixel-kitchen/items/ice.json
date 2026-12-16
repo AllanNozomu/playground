@@ -1,0 +1,24 @@
+{
+  "id": "ice",
+  "name": "Ice",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    ".....kkkkkkkk...",
+    "....kwwwwwwUk...",
+    "...kwwwwwwUUk...",
+    "..kkkkkkkkUuk...",
+    "..kwUUUUUkuuk...",
+    "..kUwUUUUkuuk...",
+    "..kUUUUUUkuuk...",
+    "..kUUUUUUkuk....",
+    "..kUUUUUUkk.....",
+    "..kkkkkkkk......",
+    "................",
+    "................",
+    "................"
+  ]
+}

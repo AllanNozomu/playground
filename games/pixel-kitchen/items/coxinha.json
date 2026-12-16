@@ -1,0 +1,23 @@
+{
+  "id": "coxinha",
+  "name": "Coxinha",
+  "cat": "dish",
+  "art": [
+    "......kkkk......",
+    ".....kTTTTk.....",
+    ".....kTWTTk.....",
+    "....kThTTTTk....",
+    "....kTTTTYTk....",
+    "...kThTTTTTTk...",
+    "...kTTYTTThTk...",
+    "..kThTTTTTTTTk..",
+    "..kTTTThTTYTTk..",
+    "..kTYTTTTTTTHk..",
+    ".kThTTTTHTThTTk.",
+    ".kTTTYTTTTTTTTk.",
+    ".kTTTTTTYTThTHk.",
+    "..kTHTThTTTTHk..",
+    "...kHHTTTTHHk...",
+    "....kkkkkkkk...."
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "teppanyaki",
+  "name": "Teppanyaki",
+  "cat": "dish",
+  "unlocks": [
+    "beef",
+    "chicken",
+    "pork"
+  ],
+  "art": [
+    "................",
+    "................",
+    ".....g....g.....",
+    "....g....g......",
+    ".....g....g.....",
+    "..kkkkkkkkkkkk..",
+    ".kGzzzzzzzzzzGk.",
+    "kkGzrrrRzznNzGkk",
+    "kBGzrwrRzyzzzGBk",
+    "kkGzRRRRzzttzGkk",
+    ".kGzzzzzzzzzzGk.",
+    ".kGGGGGGGGGGGGk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................"
+  ]
+}

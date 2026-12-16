@@ -1,0 +1,24 @@
+{
+  "id": "pan",
+  "name": "Pan",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "kkkkkkkkkkkkkk..",
+    "kwggggggggggGk..",
+    ".kggggggggggGkkk",
+    ".kwgggggggggGBBk",
+    ".kwgggggggggGkkk",
+    ".kggggggggggGk..",
+    ".kggggggggggGk..",
+    ".kGgggggggggGk..",
+    "..kGGGGGGGGGk...",
+    "...kkkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

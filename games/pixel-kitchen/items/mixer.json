@@ -1,0 +1,24 @@
+{
+  "id": "mixer",
+  "name": "Mixer",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "................",
+    ".....kkkkkk.....",
+    "....kGGGGGGk....",
+    "....kUUUUUUk....",
+    "....kwUUUUUkk...",
+    "....kwUUUUUkUk..",
+    "....kUUUUUUkUk..",
+    "....kUUgUUUkUk..",
+    ".....kUgggUkk...",
+    ".....kUUUUk.....",
+    "....kkkkkkkk....",
+    "...kuuuuuuuuk...",
+    "...kuuwuuuuuk...",
+    "...kuuuuuuuuk...",
+    "...kkkkkkkkkk...",
+    "................"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "donut",
+  "name": "Donut",
+  "cat": "dish",
+  "art": [
+    "......kkkk......",
+    "....kkoTTTkk....",
+    "...kTTqqPquTk...",
+    "..koqqqwqqqqTk..",
+    ".kTqqqPTTqqPyTk.",
+    ".kTqquTkkTyqqTk.",
+    "kTqqPTk..kTqqqTk",
+    "kTqqTk....kTqqTk",
+    "kTttTk....kTttTk",
+    "kTtttTk..kTtttTk",
+    ".kTtttTkkTtttTk.",
+    ".kTttttTTttttTk.",
+    "..kTttttttttTk..",
+    "...kTTttttTTk...",
+    "....kkTTTTkk....",
+    "......kkkk......"
+  ]
+}

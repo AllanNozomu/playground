@@ -1,0 +1,23 @@
+{
+  "id": "hamburger",
+  "name": "Hamburger",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "..kkttwtttwtkk..",
+    ".kttwtttttttwtk.",
+    ".kttttttttttttk.",
+    "kkkkkkkkkkkkkkkk",
+    "nlnnlnnlnnlnnlnn",
+    "kyyyyyyyyyyyyyyk",
+    "kBBBBBBBBBBBBBBk",
+    "kBbBBBbBBBBbBBBk",
+    "kkkkkkkkkkkkkkkk",
+    ".kttttttttttttk.",
+    ".kTTTTTTTTTTTTk.",
+    "..kkkkkkkkkkkk..",
+    "................"
+  ]
+}

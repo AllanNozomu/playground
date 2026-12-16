@@ -1,0 +1,23 @@
+{
+  "id": "mashedpotato",
+  "name": "Mashed Potato",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "......kkkk......",
+    ".....kYYYYk.....",
+    "....kkyyyykk....",
+    "...keeeeeeeek...",
+    "..keeeeeeeeeek..",
+    "..keWWWWWWWWek..",
+    ".keeWWWWWWWWeek.",
+    "kGGGGGGGGGGGGGGk",
+    ".kGGggggggggGGk.",
+    ".kGGggggggggGGk.",
+    ".kGGggggggggGGk.",
+    "..kkGGGGGGGGkk..",
+    "....kkkkkkkk....",
+    "................"
+  ]
+}

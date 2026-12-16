@@ -1,0 +1,24 @@
+{
+  "id": "potato",
+  "name": "Potato",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "....kkkkkkk.....",
+    "..kktttttttkk...",
+    ".kttTttttttttk..",
+    "kttttttTttttTtk.",
+    "ktTtttttttttttk.",
+    "kttttttttTtttTk.",
+    ".kTtttTtttttTTk.",
+    "..kTTTTTTTTTTk..",
+    "...kkkkkkkkkk...",
+    "................",
+    "................",
+    "................"
+  ]
+}

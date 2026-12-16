@@ -1,0 +1,27 @@
+{
+  "id": "salad",
+  "name": "Salad",
+  "cat": "dish",
+  "unlocks": [
+    "apple",
+    "mixer"
+  ],
+  "art": [
+    "................",
+    "................",
+    "................",
+    "....n..r..n.....",
+    "...nNnrrnNnnr...",
+    "..nnrrnNnnrrNn..",
+    ".nNnrrnnNnrrnnn.",
+    "kkkkkkkkkkkkkkkk",
+    "kbbbbbbbbbbbbbbk",
+    ".kbTbbbbbbbbbbk.",
+    ".kbbTbbbbbbbbbk.",
+    "..kbbbbbbbbbBk..",
+    "...kBbbbbbbBk...",
+    "....kkkkkkkk....",
+    ".....kBBBBk.....",
+    ".....kkkkkk....."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "frenchfries",
+  "name": "French Fries",
+  "cat": "dish",
+  "art": [
+    "................",
+    "....y..y..y.....",
+    "...yy.yy.yy.y...",
+    "...yYyyYyyYyY...",
+    "...yyyYyyyYyyy..",
+    "..kkkkkkkkkkkk..",
+    "..krrrrrrrrrrk..",
+    "..krrrryyrrrrk..",
+    "...krryyyyrrk...",
+    "...krrryyrrrk...",
+    "...krrrrrrrRk...",
+    "....krrrrrRk....",
+    "....krrrrrRk....",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

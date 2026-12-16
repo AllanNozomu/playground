@@ -1,0 +1,24 @@
+{
+  "id": "coconut",
+  "name": "Coconut",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "....kkkkkkkk....",
+    "...kWWWWWWWWk...",
+    "..kWWwWWWWWWk...",
+    "..kkkkkkkkkkkk..",
+    ".kTTTTBTTTTTTk..",
+    ".kTbTTTTTTBTTk..",
+    ".kTTTTTBTTbTTTk.",
+    ".kTBTTTTTbTTTTk.",
+    ".kbTTTTTTTTBTTk.",
+    "..kbTTTTTTTBBk..",
+    "..kBBbbbbbbBBk..",
+    "...kBBBBBBBBk...",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

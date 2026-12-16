@@ -1,0 +1,24 @@
+{
+  "id": "avocado",
+  "name": "Avocado",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "......kkkk......",
+    ".....kNNNNk.....",
+    "....kNlllNk.....",
+    "....kNllllNk....",
+    "...kNllllllNk...",
+    "...kNlllllllNk..",
+    "..kNlllBBBlllNk.",
+    "..kNllBbbbBllNk.",
+    "..kNllBbbbBllNk.",
+    "..kNlllBBBlllNk.",
+    "...kNlllllllNk..",
+    "....kNNNNNNNk...",
+    ".....kkkkkkk....",
+    "................"
+  ]
+}

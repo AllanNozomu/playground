@@ -1,0 +1,27 @@
+{
+  "id": "boiledegg",
+  "name": "Boiled Egg",
+  "cat": "dish",
+  "unlocks": [
+    "onion",
+    "potato"
+  ],
+  "art": [
+    "................",
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kkwwwwwwkk...",
+    "..kwwwwwwwwwwk..",
+    ".kwwwyyyyyywwwk.",
+    ".kwwyyyyyyyywwk.",
+    ".kwwyyyoyyyywwk.",
+    ".kwwyyyyyyoywwk.",
+    ".kwwwyyyyyywwgk.",
+    "..kwwwwwwwwwgk..",
+    "...kkggggggkk...",
+    ".....kkkkkk.....",
+    "................",
+    "................"
+  ]
+}

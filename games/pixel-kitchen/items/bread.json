@@ -1,0 +1,23 @@
+{
+  "id": "bread",
+  "name": "Bread",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "..kkTttttttTkk..",
+    ".kTttwTttwTttwk.",
+    "kTttwTttwTttwTtk",
+    "kTtttttttttttTTk",
+    "kTTttttttttttTTk",
+    "kbTTTTTTTTTTTTbk",
+    ".kbbbbbbbbbbbbk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "corn",
+  "name": "Corn",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    ".......kk.......",
+    "......kyyk......",
+    ".....kyYyYk.....",
+    ".....kYyYyk.....",
+    "....kNyYyYNk....",
+    "....kNYyYyNk....",
+    "...kNnyYyYnNk...",
+    "...kNnYyYynNk...",
+    "..kNnnyYyYnnNk..",
+    "..kNnnYyYynnNk..",
+    "..kNnnnyYnnnNk..",
+    "...kNnnnnnnNk...",
+    "....kNNNNNNk....",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

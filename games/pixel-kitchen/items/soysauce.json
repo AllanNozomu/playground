@@ -1,0 +1,24 @@
+{
+  "id": "soysauce",
+  "name": "Soy Sauce",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    ".....kkkkkk.....",
+    ".....krrrrk.....",
+    ".....kRRRRk.....",
+    "......kkkk......",
+    "......kzzk......",
+    ".....kzzzzk.....",
+    "....kzGzzzzk....",
+    "....kzzzzzzk....",
+    "....kWWWWWWk....",
+    "....kWWWWWWk....",
+    "....kzzzzzzk....",
+    "....kBBBBBBk....",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

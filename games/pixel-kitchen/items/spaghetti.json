@@ -1,0 +1,23 @@
+{
+  "id": "spaghetti",
+  "name": "Spaghetti",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    ".....yYyYy......",
+    "...yYyrrryYy....",
+    "..YyYrRrRryYy...",
+    "..yYyYrrryYyY...",
+    ".kkkkkkkkkkkkkk.",
+    "kwwwwwwwwwwwwwwk",
+    ".kwgwwwwwwwwwgk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+    "................"
+  ]
+}

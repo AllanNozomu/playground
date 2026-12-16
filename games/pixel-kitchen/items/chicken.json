@@ -1,0 +1,24 @@
+{
+  "id": "chicken",
+  "name": "Chicken",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    ".......kkkkk....",
+    ".....kkcccccck..",
+    "....kcwccccccCk.",
+    "....kcwcccccCCk.",
+    "....kccccccccCk.",
+    "....kccccccCCCk.",
+    ".....kcccCCCCk..",
+    "....kkkCCCCkk...",
+    "...kwgkkkkk.....",
+    "..kwgk..........",
+    ".kwwgk..........",
+    "kwwwk...........",
+    "kwwk............",
+    ".kk.............",
+    "................"
+  ]
+}

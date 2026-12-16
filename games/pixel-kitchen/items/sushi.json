@@ -1,0 +1,26 @@
+{
+  "id": "sushi",
+  "name": "Sushi",
+  "cat": "dish",
+  "unlocks": [
+    "egg"
+  ],
+  "art": [
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kksssssskk...",
+    "..ksswwwwwwssk..",
+    ".kswwwwWwwwwwsk.",
+    ".kswwWwoowwwwsk.",
+    "ksswwwoooowWwssk",
+    "kswwWwooppwwwwsk",
+    "kswwwwooppwwWwsk",
+    "ksswwwwoowwwwssk",
+    ".kswWwwwwwwWwsk.",
+    ".kswwwwwwwwwwsk.",
+    "..ksswwwwwwssk..",
+    "...kksssssskk...",
+    ".....kkkkkk....."
+  ]
+}

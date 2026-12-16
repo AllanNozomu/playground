@@ -1,0 +1,24 @@
+{
+  "id": "fryingpan",
+  "name": "Frying Pan",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "...kkkkkk.......",
+    "..kGGGGGGk......",
+    ".kGzzzzzzGk.....",
+    "kGzzzzzzzzGk....",
+    "kGzgzzzzzzGk....",
+    "kGzzzzzzzzGk....",
+    "kGzzzzzzzzGk....",
+    ".kGzzzzzzGkk....",
+    "..kGGGGGGkBBk...",
+    "...kkkkkk.kBBk..",
+    "...........kBBk.",
+    "............kBBk",
+    ".............kk."
+  ]
+}

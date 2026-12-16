@@ -1,0 +1,24 @@
+{
+  "id": "fondue",
+  "name": "Fondue",
+  "cat": "dish",
+  "flavorName": "Chocolate Fondue with {flavor}",
+  "art": [
+    "................",
+    "..........rr....",
+    ".........rrrr...",
+    "..........rr....",
+    "..........g.....",
+    ".........g......",
+    "..kkkkkkgkkkkk..",
+    ".kBBbBBBgBBbBBk.",
+    "kkkkkkkkkkkkkkkk",
+    "krrrrrrrrrrrrrrk",
+    ".krwrrrrrrrrrRk.",
+    ".krrrrrrrrrrrRk.",
+    "..krrrrrrrrRRk..",
+    "...kkkkkkkkkk...",
+    "...kGk....kGk...",
+    "..kkkk....kkkk.."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "water",
+  "name": "Water",
+  "cat": "drink",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "...kkkkkkkkkk...",
+    "...k........k...",
+    "...kUUUUUUUUk...",
+    "...kwUUUUUUuk...",
+    "...kwUUUUUUuk...",
+    "....kUUUUUuk....",
+    "....kwUUUUuk....",
+    "....kUUUUUuk....",
+    "....kUUUUUuk....",
+    "....kwwwwwwk....",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

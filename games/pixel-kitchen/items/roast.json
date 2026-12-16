@@ -1,0 +1,24 @@
+{
+  "id": "roast",
+  "name": "Roast",
+  "cat": "dish",
+  "flavorName": "Roast {flavor}",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kkTTttTTkk...",
+    "..kTttttwtttTk..",
+    ".kTtttttwwtttTk.",
+    ".kTttttttttttTk.",
+    "kwkTtttttttTTkwk",
+    ".kkTTTTTTTTTTkk.",
+    "kwwwwwwwwwwwwwwk",
+    ".kgwwwwwwwwwwgk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ]
+}

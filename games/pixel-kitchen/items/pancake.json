@@ -1,0 +1,27 @@
+{
+  "id": "pancake",
+  "name": "Pancake",
+  "cat": "dish",
+  "unlocks": [
+    "bakingtray",
+    "milk"
+  ],
+  "art": [
+    "................",
+    "................",
+    "................",
+    ".......yy.......",
+    "...kkkkyykkkk...",
+    "..ktttttttttTk..",
+    "..kTTTTTTTTTTk..",
+    "..ktttttttttTk..",
+    "..kTTTTTTTTTTk..",
+    "..ktttttttttTk..",
+    "..kTTTTTTTTTTk..",
+    "kwwwwwwwwwwwwwwk",
+    ".kggggggggggggk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ]
+}
