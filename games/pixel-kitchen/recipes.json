@@ -18,7 +18,7 @@
     { "makes": "cake", "ingredients": ["egg", "flour", "sugar", "oil", "bakingtray", "oven", { "optional": "fruit", "max": 1, "flavor": true }] },
     { "makes": "teppanyaki", "ingredients": ["teppan", { "oneOf": [{ "oneOf": "fish" }, { "oneOf": "meat" }], "flavor": true }] },
     { "makes": "bakedpotato", "ingredients": ["potato", "oven"] },
-    { "makes": "curry", "ingredients": ["pan", "curryroux", "potato", "onion"] },
+    { "makes": "curry", "ingredients": ["pan", "curryroux", "onion", { "optional": ["potato"] }, { "optional": "meat" }] },
     { "makes": "karerice", "ingredients": ["curry", "rice"] },
     { "makes": "roast", "ingredients": ["oven", { "oneOf": "meat", "flavor": true }] },
     { "makes": "frenchfries", "ingredients": ["potato", "oil", "deepfryer"] },
