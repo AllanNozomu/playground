@@ -195,6 +195,47 @@ function start({ palette, categories, items }, recipeData) {
   $('combine').addEventListener('click', combine);
   $('clear').addEventListener('click', () => { onCounter = []; renderCounter(); say(''); });
 
+  // Recipe book: recipes of dishes made so far; #answers shows every recipe.
+  const bookEl = $('book');
+  const showAnswers = () => location.hash === '#answers';
+  const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
+
+  function ingredientHtml(e) {
+    if (typeof e === 'string') return `<span class="ing"><img src="${byId[e].img}" alt="">${byId[e].name}</span>`;
+    const kind = Object.keys(groupWords).find(k => k in e);
+    const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
+    // A "one of" inside a "one of" reads as one flat list.
+    const list = expand(e[kind]).flatMap(x => kind === 'oneOf' && x.oneOf ? expand(x.oneOf) : [x]);
+    const word = kind === 'optional' && e.max === 1 ? 'up to one of' : groupWords[kind];
+    return `<span class="group">${word}: ${list.map(ingredientHtml).join(' / ')}</span>`;
+  }
+
+  function renderBook() {
+    const all = showAnswers();
+    let known = 0;
+    $('recipes').innerHTML = recipeData.recipes.map(r => {
+      const it = byId[r.makes];
+      const seen = !!made[r.makes];
+      if (seen) known++;
+      const open = seen || all;
+      return `<div class="recipe${open ? '' : ' locked'}">
+        <div class="makes"><img src="${open ? it.img : it.shadow}" alt=""><b>${open ? it.name : '???'}</b></div>
+        <div class="ings">${open ? r.ingredients.map(ingredientHtml).join(' + ') : 'Not discovered yet'}</div>
+      </div>`;
+    }).join('');
+    $('bookCount').textContent = `(${known}/${recipeData.recipes.length})`;
+    $('answersLink').textContent = all ? 'Hide answers' : 'Show all answers';
+    $('answersLink').href = all ? '#' : '#answers';
+  }
+
+  $('openBook').addEventListener('click', () => { renderBook(); bookEl.showModal(); });
+  $('closeBook').addEventListener('click', () => bookEl.close());
+  window.addEventListener('hashchange', () => {
+    renderBook();
+    if (showAnswers() && !bookEl.open) bookEl.showModal();
+  });
+
   renderCatalog();
   renderCounter();
+  if (showAnswers()) { renderBook(); bookEl.showModal(); }
 }

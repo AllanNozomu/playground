@@ -10,7 +10,16 @@
   <header>
     <h1>Pixel Kitchen</h1>
     <span id="count"></span>
+    <button id="openBook">Recipe Book</button>
   </header>
+  <dialog id="book">
+    <div class="bookHead">
+      <h2>Recipe Book <span id="bookCount"></span></h2>
+      <a id="answersLink" href="#answers">Show all answers</a>
+      <button id="closeBook">Close</button>
+    </div>
+    <div id="recipes"></div>
+  </dialog>
   <main>
     <section id="kitchen">
       <div id="counter"><span class="hint">Click or drag items here to combine</span></div>

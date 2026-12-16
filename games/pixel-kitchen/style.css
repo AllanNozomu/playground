@@ -126,3 +126,42 @@ img { image-rendering: pixelated; pointer-events: none; }
 @keyframes pop {
   50% { transform: scale(1.15); }
 }
+
+#book {
+  width: min(44rem, 94vw);
+  max-height: 86vh;
+  padding: 0 1rem 1rem;
+  background: #2b2135;
+  color: inherit;
+  border: 4px solid #f3c450;
+  border-radius: 8px;
+}
+#book::backdrop { background: #0008; }
+.bookHead {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .8rem 0 .6rem;
+  background: #2b2135;
+}
+.bookHead h2 { flex: 1; margin: 0; }
+#answersLink { color: #f3c450; }
+.recipe {
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  padding: .5rem;
+  margin-bottom: .4rem;
+  background: #3b2f4a;
+  border-radius: 6px;
+  font-size: .8rem;
+}
+.recipe.locked { color: #6e6080; background: #322840; }
+.recipe .makes { display: flex; flex-direction: column; align-items: center; width: 7rem; flex: none; text-align: center; }
+.recipe .makes img { width: 40px; height: 40px; }
+.recipe .ings { line-height: 2; }
+.ing { white-space: nowrap; }
+.ing img { width: 24px; height: 24px; vertical-align: middle; margin-right: .2rem; }
+.group { color: #c9b6e4; }
