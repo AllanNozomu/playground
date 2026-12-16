@@ -137,14 +137,18 @@ img { image-rendering: pixelated; pointer-events: none; }
   border-radius: 8px;
 }
 #book::backdrop { background: #0008; }
-.bookHead {
+.bookTop {
   position: sticky;
   top: 0;
+  z-index: 1;
+  padding-bottom: .6rem;
+  background: #2b2135;
+}
+.bookHead {
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: .8rem 0 .6rem;
-  background: #2b2135;
 }
 .bookHead h2 { flex: 1; margin: 0; }
 .recipe {
@@ -164,7 +168,7 @@ img { image-rendering: pixelated; pointer-events: none; }
 .ing { white-space: nowrap; }
 .ing img { width: 24px; height: 24px; vertical-align: middle; margin-right: .2rem; }
 .group { color: #c9b6e4; }
-.bookTools { display: flex; gap: .5rem; margin-bottom: .6rem; }
+.bookTools { display: flex; gap: .5rem; }
 #bookSearch {
   flex: 1;
   font: inherit;
