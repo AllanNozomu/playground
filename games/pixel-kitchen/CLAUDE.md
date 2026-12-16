@@ -5,9 +5,12 @@
 Hand each task to a subagent with its own context instead of doing it in the
 main session. Pick the model by the kind of task:
 
-- **Content: new ingredients, dishes, recipes, or pixel art changes** → a
-  subagent on the lowest-powered model (`haiku`). These tasks only touch
-  `items.json` and `recipes.json`.
+- **Really simple data edits with no images**: removing or adding an
+  ingredient in a recipe, renaming an item, or deleting an item → a subagent
+  on the lowest-powered model (`haiku`).
+- **Content: new ingredients, dishes or recipes, or any pixel art** → a
+  subagent on `sonnet`. These tasks only touch `items.json` and
+  `recipes.json`.
 - **New functionality: new features, pages or screens, or any change to how
   the code or game works** (`game.js`, `recipes.js`, `index.html`,
   `style.css`, the data format) → a subagent on a stronger model (`sonnet`).
@@ -24,6 +27,13 @@ The subagent starts cold, so its prompt must be self-contained:
 After it reports back, rerun the validation yourself before telling the user
 the work is done.
 
+## Branches and pull requests
+
+- Do new content work (new ingredients, dishes, recipes, art) on its own
+  branch, named like `pixel-kitchen/<topic>`, never directly on `main`.
+- When a big chunk of new content is finished, push that branch and open a
+  pull request into `main`. Never push `main` itself; the user merges.
+
 ## Data rules
 
 - See `README.md` for the item and recipe format.
@@ -33,6 +43,10 @@ the work is done.
   `.` (transparent). Base items (anything no recipe makes) have
   `"start": true`. Items that a recipe makes have no `start` and stay locked
   until cooked.
+- Pixel art shows one item, big and centred, filling most of the tile. A
+  dish made of several of the same piece (brigadeiro, pão de queijo,
+  cookies, sushi) shows just one piece. Avoid a generic plate under the food
+  unless the plate is part of the dish (e.g. kare rice).
 - `recipes.json` holds one recipe per line. Two recipes must never match the
   same set of items.
 
