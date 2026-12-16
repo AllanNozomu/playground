@@ -195,7 +195,7 @@ function start({ palette, categories, items }, recipeData) {
   $('combine').addEventListener('click', combine);
   $('clear').addEventListener('click', () => { onCounter = []; renderCounter(); say(''); });
 
-  // Recipe book: recipes of dishes made so far; #answers shows every recipe.
+  // Recipe book: recipes of dishes made so far. Hidden link: #answers shows every recipe.
   const bookEl = $('book');
   const showAnswers = () => location.hash === '#answers';
   const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
@@ -224,8 +224,6 @@ function start({ palette, categories, items }, recipeData) {
       </div>`;
     }).join('');
     $('bookCount').textContent = `(${known}/${recipeData.recipes.length})`;
-    $('answersLink').textContent = all ? 'Hide answers' : 'Show all answers';
-    $('answersLink').href = all ? '#' : '#answers';
   }
 
   $('openBook').addEventListener('click', () => { renderBook(); bookEl.showModal(); });

@@ -147,7 +147,6 @@ img { image-rendering: pixelated; pointer-events: none; }
   background: #2b2135;
 }
 .bookHead h2 { flex: 1; margin: 0; }
-#answersLink { color: #f3c450; }
 .recipe {
   display: flex;
   gap: .8rem;
