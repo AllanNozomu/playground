@@ -23,6 +23,7 @@
     { "makes": "bakedpotato", "ingredients": ["potato", "oven"] },
     { "makes": "curry", "ingredients": ["pan", "curryroux", "onion", { "optional": ["potato"] }, { "optional": "meat" }] },
     { "makes": "karerice", "ingredients": ["curry", "rice"] },
+    { "makes": "chahan", "ingredients": ["rice", "egg", "fryingpan", "onion", { "optional": ["pork", "chicken", "beef"] }] },
     { "makes": "roast", "ingredients": ["oven", { "oneOf": "meat", "flavor": true }] },
     { "makes": "frenchfries", "ingredients": ["potato", "oil", "deepfryer"] },
     { "makes": "carnedepanela", "ingredients": ["beef", "pan", "onion", "tomato", { "optional": ["potato"] }] },
