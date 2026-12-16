@@ -28,6 +28,6 @@
     { "makes": "bread", "ingredients": ["flour", "water", "oven"] },
     { "makes": "noodles", "ingredients": ["flour", "water", "knife"] },
     { "makes": "ramen", "ingredients": ["noodles", "water", "pan", { "optional": ["egg", "pork", "nori", "onion"] }] },
-    { "makes": "applejuice", "ingredients": ["apple", "mixer"] }
+    { "makes": "applejuice", "ingredients": ["apple", "mixer", { "optional": ["water"] }] }
   ]
 }
