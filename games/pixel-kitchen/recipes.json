@@ -78,6 +78,7 @@
     { "makes": "petitgateau", "ingredients": ["cake", "icecream"] },
     { "makes": "hotchocolate", "ingredients": ["chocolate", "milk", "pan", { "optional": ["sugar"] }] },
     { "makes": "bananasplit", "ingredients": ["banana", "icecream", { "optional": ["chocolate", "strawberry"] }] },
-    { "makes": "takoyaki", "ingredients": ["flour", "egg", "water", "octopus", "teppan", { "optional": ["greenonion"] }] }
+    { "makes": "takoyaki", "ingredients": ["flour", "egg", "water", "octopus", "teppan", { "optional": ["greenonion"] }] },
+    { "makes": "pickles", "ingredients": ["cucumber", "vinegar", { "optional": ["sugar", "onion"] }] }
   ]
 }
