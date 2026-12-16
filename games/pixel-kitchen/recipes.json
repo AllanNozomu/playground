@@ -49,6 +49,12 @@
     { "makes": "katsucurry", "ingredients": ["tonkatsu", "curry", "rice"] },
     { "makes": "gyoza", "ingredients": ["flour", "water", "pork", "cabbage", "fryingpan"] },
     { "makes": "teriyaki", "ingredients": ["chicken", "soysauce", "sugar", "fryingpan"] },
-    { "makes": "yakisoba", "ingredients": ["noodles", "soysauce", "cabbage", "fryingpan", { "optional": ["pork", "chicken", "beef", "onion"] }] }
+    { "makes": "yakisoba", "ingredients": ["noodles", "soysauce", "cabbage", "fryingpan", { "optional": ["pork", "chicken", "beef", "onion"] }] },
+    { "makes": "toast", "ingredients": ["bread", "toaster", { "optional": ["butter", "jam"] }] },
+    { "makes": "frenchtoast", "ingredients": ["bread", "egg", "milk", "fryingpan"] },
+    { "makes": "jam", "ingredients": ["sugar", "pan", { "oneOf": "fruit", "flavor": true }] },
+    { "makes": "cookies", "ingredients": ["flour", "sugar", "butter", "bakingtray", "oven", { "optional": ["chocolate"], "max": 1, "flavor": true }] },
+    { "makes": "donut", "ingredients": ["flour", "sugar", "egg", "milk", "deepfryer"] },
+    { "makes": "mashedpotato", "ingredients": ["potato", "milk", "butter", "pan"] }
   ]
 }

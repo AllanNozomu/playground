@@ -992,6 +992,53 @@
       ]
     },
     {
+      "id": "butter",
+      "name": "Butter",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkkk...",
+        "..kyyyyyyyyyyk..",
+        "..kywyyyyyyyyk..",
+        "..kywyyyyyyyyk..",
+        "..kyyyyyyyyyyk..",
+        "..kYYYYYYYYYYk..",
+        "..kYYYYYYYYYYk..",
+        ".kkkkkkkkkkkkkk.",
+        "kwwwwwwwwwwwwwwk",
+        "kwwwwwwwwwwwwwwk",
+        "kwWWWWWWWWWWWWwk",
+        ".kkkWWWWWWWWkkk.",
+        "....kkkkkkkk...."
+      ]
+    },
+    {
+      "id": "jam",
+      "name": "Jam",
+      "cat": "ingredient",
+      "art": [
+        "....kkkkkkkk....",
+        "...kqPqqqPqqk...",
+        "...kqqqPqqqqk...",
+        "...kqqqqqqqqk...",
+        "..kkwwwwwwwwkk..",
+        ".krrrrrrrrrRRrk.",
+        ".krPrrrrrrrRRrk.",
+        ".krPrrrrrrrRRrk.",
+        ".krrrwwwwwwRRrk.",
+        ".krrrwwwwwwRRrk.",
+        ".krrrwwwwwwRRrk.",
+        ".krrrwwwwwwRRrk.",
+        ".krrrrrrrrrRRrk.",
+        ".krrrrrrrrrRRrk.",
+        ".krRRRRRRRRRRrk.",
+        "..kkkkkkkkkkkk.."
+      ]
+    },
+    {
       "id": "onigiri",
       "name": "Onigiri",
       "cat": "dish",
@@ -1931,6 +1978,121 @@
       ]
     },
     {
+      "id": "toast",
+      "name": "Toast",
+      "cat": "dish",
+      "art": [
+        "....kkk..kkk....",
+        "...kTTTkkTTTk...",
+        "..kTYYYTTYYYTk..",
+        ".kTTyyYYYYYYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        ".kTTYywwyyyYTTk.",
+        ".kTTYyyyyyyYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        ".kTTYYYYYYYYTTk.",
+        "..kTTTTTTTTTTk..",
+        "...kkkkkkkkkk...",
+        "................"
+      ]
+    },
+    {
+      "id": "frenchtoast",
+      "name": "French Toast",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkkkkk.",
+        "..kTTTTTTTTTTTTk",
+        "..kTYYyYYwYYYYTk",
+        "..kTYYYYYYYyYYTk",
+        "..kTYYYYYYYYYYTk",
+        ".kTYYYYYYYYYYTk.",
+        ".kTYwYyYYYYYYTk.",
+        ".kTYYYYYYyYwYTk.",
+        ".kTYYYYYYYYYYTk.",
+        "kTwwwwwwwwwwwwTk",
+        ".kTTTTTTTTTTTTk.",
+        "..kkkkkkkkkkkk..",
+        "................"
+      ]
+    },
+    {
+      "id": "cookies",
+      "name": "Cookies",
+      "cat": "dish",
+      "art": [
+        "....k......k....",
+        "..kkTkk..kkTkk..",
+        ".kTTtTTkkTTtTTk.",
+        ".kTBttTkkTtBtTk.",
+        "kTtttttTTtttttTk",
+        ".kTtBtTkkTBttTk.",
+        ".kTTtTTkkTTtTTk.",
+        "..kkTkkkkkkTkk..",
+        "....kkkTTkkk....",
+        "....kTTttTTk....",
+        "....kTBtttTk....",
+        "....kTttBtTk....",
+        "....kTtttBTk....",
+        "....kTTttTTk....",
+        ".....kkTTkk.....",
+        ".......kk......."
+      ]
+    },
+    {
+      "id": "donut",
+      "name": "Donut",
+      "cat": "dish",
+      "art": [
+        "......kkkk......",
+        "....kkoTTTkk....",
+        "...kTTqqPquTk...",
+        "..koqqqwqqqqTk..",
+        ".kTqqqPTTqqPyTk.",
+        ".kTqquTkkTyqqTk.",
+        "kTqqPTk..kTqqqTk",
+        "kTqqTk....kTqqTk",
+        "kTttTk....kTttTk",
+        "kTtttTk..kTtttTk",
+        ".kTtttTkkTtttTk.",
+        ".kTttttTTttttTk.",
+        "..kTttttttttTk..",
+        "...kTTttttTTk...",
+        "....kkTTTTkk....",
+        "......kkkk......"
+      ]
+    },
+    {
+      "id": "mashedpotato",
+      "name": "Mashed Potato",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "......kkkk......",
+        ".....kYYYYk.....",
+        "....kkyyyykk....",
+        "...keeeeeeeek...",
+        "..keeeeeeeeeek..",
+        "..keWWWWWWWWek..",
+        ".keeWWWWWWWWeek.",
+        "kGGGGGGGGGGGGGGk",
+        ".kGGggggggggGGk.",
+        ".kGGggggggggGGk.",
+        ".kGGggggggggGGk.",
+        "..kkGGGGGGGGkk..",
+        "....kkkkkkkk....",
+        "................"
+      ]
+    },
+    {
       "id": "knife",
       "name": "Knife",
       "cat": "utensil",
@@ -2119,6 +2281,30 @@
         ".kGGGGGGGGGGGGk.",
         ".kkkkkkkkkkkkkk.",
         "..kk........kk..",
+        "................"
+      ]
+    },
+    {
+      "id": "toaster",
+      "name": "Toaster",
+      "cat": "utensil",
+      "start": true,
+      "art": [
+        "...kkkk..kkkk...",
+        "..kbbbbkkbbbbk..",
+        "..kTTTTkkTTTTk..",
+        "..kTTTTkkTTTTk..",
+        ".kkTTTTkkTTTTkk.",
+        "kGwzzzzwwzzzzwGk",
+        "kGGGGGGGGGGGGgGr",
+        "kGGGGGGGGGGGGgGk",
+        "kGGGGGGGGGGGGgGk",
+        "kGGGzzzzzzzzGgGk",
+        "kGGGGGGGGGGGGgGk",
+        "kGGGGGGGGGGGGgGk",
+        "kGggggggggggggGk",
+        "kGGGGGGGGGGGGgGk",
+        ".kkkkkkkkkkkkkk.",
         "................"
       ]
     },
