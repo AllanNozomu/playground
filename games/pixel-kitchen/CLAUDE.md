@@ -5,7 +5,10 @@
 Hand each task to a subagent with its own context instead of doing it in the
 main session. Pick the model by the kind of task:
 
-- **Content: new ingredients, dishes, recipes, or pixel art changes** → a
+- **Really simple data edits with no images**: removing or adding an
+  ingredient in a recipe, renaming an item, or deleting an item → a subagent
+  on the lowest-powered model (`haiku`).
+- **Content: new ingredients, dishes or recipes, or any pixel art** → a
   subagent on `sonnet`. These tasks only touch `items.json` and
   `recipes.json`.
 - **New functionality: new features, pages or screens, or any change to how
