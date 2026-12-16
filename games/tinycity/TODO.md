@@ -1,7 +1,6 @@
 # TinyCity TODO
 
-Open work only. Done items leave this file: what changed is in `CHANGELOG.md`
-(per version) and `git log`.
+Open work only. Done items leave this file: what changed is in `git log`.
 
 ## Bugs (P1)
 
