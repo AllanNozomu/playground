@@ -32,12 +32,10 @@ and the code disagree, the code wins: fix the doc.
 - **Decisions** go in `DECISIONS.md`, one line each, in the same commit. Read it
   before changing something that looks deliberate.
 - **One version per push.** The user makes versions with `node tools/release.mjs
-  [--push]`: it checks the changelog against the commits (y/n), runs the heavy
-  tests, previews and catalog, bumps `src/version.js`, turns "Unreleased" in
-  `CHANGELOG.md` into the version, commits "tinycity: vN+1" and tags
-  `tinycity-vN+1`. If asked to prepare a version, make sure "Unreleased" covers
-  `git log tinycity-vN..HEAD -- games/tinycity` in player terms, then run it (no
-  `--push` unless asked). Between versions, add notable changes to "Unreleased".
+  [--push]`: it shows the commits since the last version (y/n), runs the heavy
+  tests, previews and catalog, bumps `src/version.js`, commits "tinycity: vN+1"
+  and tags `tinycity-vN+1`. If asked to prepare a version, run it (no `--push`
+  unless asked).
   When a version reaches main through a pull request instead (cloud sessions can't
   push tags), `.github/workflows/tinycity-tag.yml` adds the missing `tinycity-vN` tag.
 
@@ -60,7 +58,7 @@ and the code disagree, the code wins: fix the doc.
 | `tools/` | Checks and screenshots (see Testing). Not part of the game. |
 | `CATALOG.md`, `previews/` | Generated (`node tools/previews.mjs`, then `node tools/catalog.mjs`, which also writes `previews/catalog.json` for `models.html`): every kind with a picture, when it appears, sizes, stages, counts at 10k/100k/1M, spacing; reusable parts. For "what's where", grep it or run `node tools/where.mjs <kind>` instead of reading `tiers.js`. |
 | `ARCHITECTURE.md` | The detailed reference: growth, landmark placement, models, the recipe for a new kind, the renderer. Read by section. |
-| `CHANGELOG.md`, `DECISIONS.md`, `TODO.md` | What changed per version; why things are as they are; work to do. |
+| `DECISIONS.md`, `TODO.md` | Why things are as they are; work to do. |
 
 URL parameters (`main.js` → `showView`, `viewLink`): `seed`, `biome`
 (plains|desert|snow|beach), `pop`, `x`, `y` (tile), `zoom`, plus a view direction.
