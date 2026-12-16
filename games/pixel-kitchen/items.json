@@ -803,30 +803,6 @@
       ]
     },
     {
-      "id": "salt",
-      "name": "Salt",
-      "cat": "ingredient",
-      "start": true,
-      "art": [
-        "................",
-        "................",
-        "......kkkk......",
-        ".....kgGgGk.....",
-        ".....kggggk.....",
-        "....kkkkkkkk....",
-        "....kwwwwwUk....",
-        "....kwwwwwUk....",
-        "....kUUUUUuk....",
-        "....kwwwwwUk....",
-        "....kwwwwwUk....",
-        "....kwwwwwUk....",
-        "....kwwwwwUk....",
-        "....kkkkkkkk....",
-        "................",
-        "................"
-      ]
-    },
-    {
       "id": "wakame",
       "name": "Wakame",
       "cat": "ingredient",
