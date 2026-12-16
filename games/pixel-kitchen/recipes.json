@@ -68,6 +68,9 @@
     { "makes": "taco", "ingredients": ["tortilla", { "oneOf": "meat", "flavor": true }, { "optional": ["guacamole", "cheese", "tomato", "onion", "lettuce"] }] },
     { "makes": "burrito", "ingredients": ["tortilla", "rice", "beans", { "optional": ["beef", "chicken", "pork", "cheese"] }] },
     { "makes": "nachos", "ingredients": ["tortilla", "cheese", "oven", { "optional": ["guacamole", "beans"] }] },
-    { "makes": "quesadilla", "ingredients": ["tortilla", "cheese", "fryingpan", { "optional": ["chicken"] }] }
+    { "makes": "quesadilla", "ingredients": ["tortilla", "cheese", "fryingpan", { "optional": ["chicken"] }] },
+    { "makes": "friedchicken", "ingredients": ["chicken", "flour", "oil", "deepfryer"] },
+    { "makes": "vegtempura", "ingredients": ["flour", "egg", "oil", "deepfryer", { "anyOf": ["potato", "onion", "cabbage", "corn"] }] },
+    { "makes": "saladadefruta", "ingredients": ["knife", { "anyOf": ["apple", "strawberry", "banana", "coconut"], "min": 2 }, { "optional": ["condensedmilk"] }] }
   ]
 }
