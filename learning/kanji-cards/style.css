@@ -40,7 +40,9 @@ main { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 1rem 1
 }
 .prompt .kanji { font-family: var(--jp); font-size: 6rem; line-height: 1.1; }
 .prompt .meaning { font-size: 1.6rem; font-weight: 600; }
-.prompt .readings { font-family: var(--jp); font-size: 1.2rem; color: var(--muted); margin-top: .4rem; }
+.prompt .readings { font-family: var(--jp); font-size: 1.2rem; color: var(--muted); margin-top: .4rem; white-space: pre-line; }
+.prompt .kanji.word { font-size: 4.5rem; }
+.details .big.word { font-size: 2.2rem; }
 
 .details { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); text-align: left; }
 .details .big { font-family: var(--jp); font-size: 3rem; float: left; margin-right: 1rem; line-height: 1; }
@@ -55,6 +57,7 @@ main { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 1rem 1
 }
 .options button:hover:not(:disabled) { border-color: var(--accent); }
 .options button:disabled { cursor: default; }
+.options button { white-space: pre-line; }
 .options button .n { display: block; font-size: .75rem; color: var(--muted); }
 .options.kanji button { font-size: 2.4rem; line-height: 1.2; }
 .options button.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
