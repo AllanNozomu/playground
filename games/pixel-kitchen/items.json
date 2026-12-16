@@ -395,6 +395,30 @@
       ]
     },
     {
+      "id": "cucumber",
+      "name": "Cucumber",
+      "cat": "food",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...kkkkkkkkk....",
+        "..kNnNnnNnnNk...",
+        ".kNnnlnnnlnnNk..",
+        ".knNnnnNnnnnnkB.",
+        ".kNnnNnnnNnnNk..",
+        "..kNNNNNNNNNk...",
+        "...kkkkkkkkk....",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "rice",
       "name": "Rice",
       "cat": "ingredient",
@@ -611,6 +635,102 @@
       ]
     },
     {
+      "id": "vinegar",
+      "name": "Vinegar",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        "................",
+        "......kkkk......",
+        "......kRRk......",
+        "......kkkk......",
+        "......kWWk......",
+        "......kWWk......",
+        ".....kWWWWk.....",
+        "....kEEEEEEk....",
+        "....kwwwwwwk....",
+        "....kwrrrrwk....",
+        "....kwwwwwwk....",
+        "....kEEEEEEk....",
+        "....kEEEEEEk....",
+        "....kEEEEEEk....",
+        ".....kkkkkk.....",
+        "................"
+      ]
+    },
+    {
+      "id": "salt",
+      "name": "Salt",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "......kkkk......",
+        ".....kgGgGk.....",
+        ".....kggggk.....",
+        "....kkkkkkkk....",
+        "....kwwwwwUk....",
+        "....kwwwwwUk....",
+        "....kUUUUUuk....",
+        "....kwwwwwUk....",
+        "....kwwwwwUk....",
+        "....kwwwwwUk....",
+        "....kwwwwwUk....",
+        "....kkkkkkkk....",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "wakame",
+      "name": "Wakame",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "................",
+        ".....N.....N....",
+        "....NnN...NnN...",
+        "...NnlnN.NnlnN..",
+        "...NnnN..NnnN...",
+        "....NnnN..NnnN..",
+        "...NnnN..NnnN...",
+        "....NnnN..NnnN..",
+        "...NnnN..NnnN...",
+        "....NnN....NN...",
+        ".....N..........",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "sesame",
+      "name": "Sesame",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...eE.e.Ee.eE...",
+        "..eEeEeEeeEeEe..",
+        ".kkkkkkkkkkkkkk.",
+        ".kbbbbbbbbbbbbk.",
+        "..kbbbbbbbbbbk..",
+        "...kBbbbbbbBk...",
+        "....kkkkkkkk....",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "noodles",
       "name": "Noodles",
       "cat": "ingredient",
@@ -709,6 +829,29 @@
       ]
     },
     {
+      "id": "cucumbersushi",
+      "name": "Cucumber Sushi",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "....kkkkkkk.....",
+        "...ksssssssk....",
+        "..ksswwwwwssk...",
+        ".kssWwwwwwWssk..",
+        ".kswwwnlnwwwsk..",
+        ".kswwnlNnwwwsk..",
+        ".kswwwnNnwwwsk..",
+        ".kssWwwwwwWssk..",
+        "..ksswwwwwssk...",
+        "...ksssssssk....",
+        "....kkkkkkk.....",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "boiledegg",
       "name": "Boiled Egg",
       "cat": "dish",
@@ -788,6 +931,29 @@
         "....kkkkkkkk....",
         ".....kBBBBk.....",
         ".....kkkkkk....."
+      ]
+    },
+    {
+      "id": "sunomono",
+      "name": "Sunomono",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "....NlN..NlN....",
+        "..NlwlN.NlwlNn..",
+        ".nNlwlNnNlwlNNn.",
+        "kkkkkkkkkkkkkkkk",
+        "kwwwwwwwwwwwwwwk",
+        ".kwuuuuuuuuuuwk.",
+        ".kwwwwwwwwwwwgk.",
+        "..kwwwwwwwwwgk..",
+        "...kkkkkkkkkk...",
+        ".....kggggk.....",
+        ".....kkkkkk.....",
+        "................"
       ]
     },
     {
