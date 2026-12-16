@@ -1350,6 +1350,30 @@
       ]
     },
     {
+      "id": "deepfryer",
+      "name": "Deep Fryer",
+      "cat": "utensil",
+      "start": true,
+      "art": [
+        "................",
+        "...........kkk..",
+        "...........kBk..",
+        "...........kBk..",
+        ".kkkkkkkkkkkkkk.",
+        ".kwyyyyyyyyyyGk.",
+        ".kgYyYyyYyyYyGk.",
+        ".kkkkkkkkkkkkkk.",
+        ".kwgggggggggggk.",
+        ".kwggzzzzzzgggk.",
+        ".kgggzrzzzzggGk.",
+        ".kgggzzzzzzggGk.",
+        ".kGGGGGGGGGGGGk.",
+        ".kkkkkkkkkkkkkk.",
+        "..kk........kk..",
+        "................"
+      ]
+    },
+    {
       "id": "applejuice",
       "name": "Apple Juice",
       "cat": "drink",
