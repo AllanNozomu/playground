@@ -8,12 +8,27 @@ import {
 import * as F from '../figures.js';
 import { CAR_COLS, hashN } from '../figures.js';
 
+// The town's first shop: a general store with a tall false front and a big sign over
+// a covered porch, barrels and crates of goods outside. Wider and lower than the
+// shop-houses (house + comm) so the two don't read as the same building.
 function store(B, b) {
-  B.box('glass', 0.74, FLOOR_H, 0.6, 0, 0, 0, '#d6ecf5', { cell: 0.25 });
-  B.box('wall', 0.74, FLOOR_H, 0.6, 0, FLOOR_H, 0, '#f1d8a8', { cell: 0.25 });
-  B.box('plain', 0.78, 0.04, 0.18, 0, FLOOR_H - 0.06, 0.37, '#e2574c');
-  B.box('plain', 0.4, 0.1, 0.02, 0, FLOOR_H * 2 - 0.02, 0.31, '#2f5d8a');
-  B.gable(0.82, 0.18, 0.68, 0, FLOOR_H * 2, 0, '#6f4e37');
+  const v = b.v, w = 0.86, d = 0.56, z = -0.14, h = FLOOR_H * 1.3, front = z + d / 2;
+  B.box('plain', 1, 0.004, 0.36, 0, 0, 0.32, '#cfc9bd');                             // paved front
+  B.box('wall', w, h, d, 0, 0, z, '#d9b98c', { cell: 0.22, floorH: h });
+  B.gable(w + 0.06, 0.16, d + 0.06, 0, h, z, '#6f4e37');
+  B.box('wall', w + 0.04, h + 0.2, 0.04, 0, 0, front + 0.02, '#c98f5a', { cell: 0.22, floorH: h + 0.2 }); // false front
+  B.box('plain', w + 0.08, 0.03, 0.06, 0, h + 0.2, front + 0.02, '#7a4b2c');           // its cornice
+  B.box('plain', w * 0.8, 0.14, 0.012, 0, h - 0.02, front + 0.046, '#f4ead2');         // big sign
+  for (let k = 0; k < 5; k++) B.box('plain', 0.08, 0.05, 0.006, -0.24 + k * 0.12, h + 0.025, front + 0.055, pick(['#2f5d8a', '#a8452f'], v, k));
+  B.box('glass', 0.24, 0.2, 0.012, -0.24, 0.05, front + 0.046, '#bfe0ef', { cell: 0.12 }); // windows and door
+  B.box('glass', 0.24, 0.2, 0.012, 0.24, 0.05, front + 0.046, '#bfe0ef', { cell: 0.12 });
+  B.box('plain', 0.12, 0.24, 0.012, 0, 0, front + 0.046, '#5a3a26');
+  B.box('plain', w + 0.04, 0.02, 0.2, 0, FLOOR_H * 0.95, front + 0.12, '#8a5a3a');       // porch roof
+  for (const x of [-0.42, 0, 0.42]) B.box('plain', 0.025, FLOOR_H * 0.95, 0.025, x, 0, front + 0.21, '#7a4b2c');
+  for (let k = 0; k < 2; k++) B.cyl(0.035, 0.035, 0.08, -0.34 + k * 0.08, 0.004, front + 0.32, '#8a5a3a', 10); // barrels
+  for (let k = 0; k < 3; k++)                                                          // crates of produce
+    B.box('plain', 0.07, 0.05, 0.06, 0.16 + k * 0.08, 0.004, front + 0.32, pick(['#e2574c', '#f2c43d', '#78b443', '#e9a23b'], v, k * 2 + 1));
+  person(B, -0.08, front + 0.36, v + 5, 0.004);
 }
 
 defineKind('store', { landmark: false, plain: true, stat: 'Shops and markets', lot: 'paved', model: store });
