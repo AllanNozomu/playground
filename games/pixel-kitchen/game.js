@@ -76,8 +76,8 @@ function start({ palette, categories, items }, recipeData) {
 
   function renderCounter() {
     counterEl.innerHTML = onCounter.length
-      ? onCounter.map(id => `<img src="${byId[id].img}" alt="${byId[id].name}" title="${byId[id].name}">`).join('')
-      : '<span class="hint">Drag items here to combine</span>';
+      ? onCounter.map(id => `<button class="slot" data-id="${id}" title="Remove ${byId[id].name}"><img src="${byId[id].img}" alt="${byId[id].name}"></button>`).join('')
+      : '<span class="hint">Click or drag items here to combine</span>';
   }
 
   const say = html => { msgEl.innerHTML = html; };
@@ -122,8 +122,15 @@ function start({ palette, categories, items }, recipeData) {
     renderCatalog();
   }
 
-  // Pointer-based drag so it works with mouse and touch alike.
-  let ghost = null, dragId = null;
+  function addToCounter(id) {
+    if (onCounter.includes(id)) return;
+    onCounter.push(id);
+    renderCounter();
+  }
+
+  // Click a catalog item to add it, or drag it onto the counter.
+  // Pointer events so it works with mouse and touch alike.
+  let ghost = null, dragId = null, startX = 0, startY = 0;
 
   function overCounter(e) {
     const r = counterEl.getBoundingClientRect();
@@ -141,24 +148,35 @@ function start({ palette, categories, items }, recipeData) {
     if (!tile) return;
     e.preventDefault();
     dragId = tile.dataset.id;
-    ghost = document.createElement('img');
-    ghost.src = byId[dragId].img;
-    ghost.className = 'ghost';
-    document.body.appendChild(ghost);
-    moveGhost(e);
+    startX = e.clientX;
+    startY = e.clientY;
   });
 
-  window.addEventListener('pointermove', e => { if (ghost) moveGhost(e); });
+  window.addEventListener('pointermove', e => {
+    if (!dragId) return;
+    if (!ghost && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+      ghost = document.createElement('img');
+      ghost.src = byId[dragId].img;
+      ghost.className = 'ghost';
+      document.body.appendChild(ghost);
+    }
+    if (ghost) moveGhost(e);
+  });
 
   window.addEventListener('pointerup', e => {
-    if (!ghost) return;
-    if (overCounter(e) && !onCounter.includes(dragId)) {
-      onCounter.push(dragId);
-      renderCounter();
-    }
-    ghost.remove();
+    if (!dragId) return;
+    if (!ghost || overCounter(e)) addToCounter(dragId); // a click, or a drop on the counter
+    if (ghost) ghost.remove();
     ghost = dragId = null;
     counterEl.classList.remove('over');
+  });
+
+  // Click an item on the counter to take it off.
+  counterEl.addEventListener('click', e => {
+    const slot = e.target.closest('.slot');
+    if (!slot) return;
+    onCounter = onCounter.filter(id => id !== slot.dataset.id);
+    renderCounter();
   });
 
   $('combine').addEventListener('click', combine);

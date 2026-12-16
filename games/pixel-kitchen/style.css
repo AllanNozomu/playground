@@ -44,7 +44,9 @@ main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
 #counter.over { background: #86603f; }
 #counter.shake { animation: shake .3s; }
 #counter .hint { color: #d8b994; }
-#counter img { width: 64px; height: 64px; }
+#counter .slot { padding: 0; background: none; border: 0; cursor: pointer; }
+#counter .slot:hover { filter: brightness(1.2); }
+#counter img { width: 64px; height: 64px; display: block; }
 
 .buttons { display: flex; gap: .5rem; justify-content: center; margin-top: .6rem; }
 button {
