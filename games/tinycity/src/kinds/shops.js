@@ -8,16 +8,6 @@ import {
 import * as F from '../figures.js';
 import { CAR_COLS, hashN } from '../figures.js';
 
-function store(B, b) {
-  B.box('glass', 0.74, FLOOR_H, 0.6, 0, 0, 0, '#d6ecf5', { cell: 0.25 });
-  B.box('wall', 0.74, FLOOR_H, 0.6, 0, FLOOR_H, 0, '#f1d8a8', { cell: 0.25 });
-  B.box('plain', 0.78, 0.04, 0.18, 0, FLOOR_H - 0.06, 0.37, '#e2574c');
-  B.box('plain', 0.4, 0.1, 0.02, 0, FLOOR_H * 2 - 0.02, 0.31, '#2f5d8a');
-  B.gable(0.82, 0.18, 0.68, 0, FLOOR_H * 2, 0, '#6f4e37');
-}
-
-defineKind('store', { landmark: false, plain: true, stat: 'Shops and markets', lot: 'paved', model: store });
-
 function plaza(B) {
   B.cyl(0.36, 0.38, 0.08, 0, 0, 0, '#bdb5a6', 16);
   B.cyl(0.32, 0.32, 0.02, 0, 0.07, 0, '#5aa6d6', 16);

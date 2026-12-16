@@ -51,7 +51,6 @@ const SHOP_SIZE = {
 export const SPECIALS = [
   { kind: 'well',        at: 25,     w: 1, h: 1, place: 'center' },
   { kind: 'church',      at: 130,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
-  { kind: 'store',       at: 180,    w: 1, h: 1, place: 'center' },
   { kind: 'plaza',       at: 350,    w: 1, h: 1, place: 'center', ground: 'plaza' },
   { kind: 'townhall',    at: 650,    w: 2, h: 1, place: 'center', rotatable: true, faceRoad: true },
   // The town hall grows with the city: a city hall, then a palace by the central park.
