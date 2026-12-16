@@ -2,7 +2,7 @@
 // catalogue's facts (previews/catalog.json, written by tools/catalog.mjs) and a 3D
 // view that turns on its own and can be orbited and zoomed.
 // Link to one: models.html?kind=zoo or ?part=kiosk. The bug button's link also keeps
-// size, v (variant), floors, biome and cam (camera position and target), to reopen
+// size, v (variant), floors, comm (1 = commercial lot), biome and cam (camera position and target), to reopen
 // the exact view: models.html?kind=house&size=1x1&v=7&floors=30&cam=1.2,3,2.1,0,1.5,0
 
 import * as THREE from 'three';
@@ -161,7 +161,10 @@ new ResizeObserver(fit).observe($('view'));
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
 // ---- the selected item: model options, drawing, facts
-const opt = { size: 0, v: 0, floors: 1, biome: 'plains' };
+const opt = { size: 0, v: 0, floors: 1, biome: 'plains', comm: false };
+// Homes and big blocks on a commercial lot (b.comm in growth.js) draw other designs:
+// shops below, glass, the office towers. Only those two kinds look at it.
+const hasComm = (it) => !!it.k && (it.k.kind === 'house' || it.k.kind === 'big');
 function draw(keepView) {
   const it = current;
   M.setBiome(opt.biome);
@@ -174,7 +177,7 @@ function draw(keepView) {
   } else {
     const [w, h] = it.k.sizes[opt.size] || [1, 1];
     const floors = it.k.kind === 'house' || it.k.kind === 'big' ? opt.floors : 1;
-    showGeometry(M.getModel({ kind: it.k.kind, w, h, v: opt.v, floors, x: 10, y: 10, rot: 0, cut: opt.v % 4, comm: false }), { w, h });
+    showGeometry(M.getModel({ kind: it.k.kind, w, h, v: opt.v, floors, x: 10, y: 10, rot: 0, cut: opt.v % 4, comm: hasComm(it) && opt.comm }), { w, h });
   }
   if (!keepView) resetView();
 }
@@ -186,7 +189,7 @@ const lotOf = (it) => {
   const [w, h] = it.k.sizes[opt.size] || [1, 1];
   return { w, h, floors: it.k.kind === 'house' || it.k.kind === 'big' ? opt.floors : 1 };
 };
-const specOf = (it, v) => { const { w, h, floors } = lotOf(it); return { kind: it.k.kind, w, h, v, floors, x: 10, y: 10, rot: 0, cut: v % 4, comm: false }; };
+const specOf = (it, v) => { const { w, h, floors } = lotOf(it); return { kind: it.k.kind, w, h, v, floors, x: 10, y: 10, rot: 0, cut: v % 4, comm: hasComm(it) && opt.comm }; };
 // A small picture of one model, with its own renderer (kept, made on first use).
 function thumb(model, lot) {
   if (!thumbR) {
@@ -211,7 +214,7 @@ async function findStyles() {
   styleGroups = null;
   $('styles').hidden = !it.k;
   if (!it.k) return;
-  const { w, h, floors } = lotOf(it), key = `${it.k.kind}|${w}x${h}|${floors}|${opt.biome}`;
+  const { w, h, floors } = lotOf(it), key = `${it.k.kind}|${w}x${h}|${floors}|${opt.biome}|${hasComm(it) && opt.comm ? 1 : 0}`;
   let found = styleCache.get(key);
   if (!found) {
     // The old thumbnails stay until the new ones are ready, so the page doesn't jump.
@@ -272,6 +275,7 @@ function controlsFor(it) {
   $('sizeBox').hidden = !isKind || it.k.sizes.length < 2;
   $('variantBox').hidden = !isKind;
   $('floorsBox').hidden = !isKind || (it.k.kind !== 'house' && it.k.kind !== 'big');
+  $('commBox').hidden = !hasComm(it);
   $('styles').classList.toggle('steady', !$('floorsBox').hidden);   // its style count changes with the floors
   if (isKind) {
     $('size').replaceChildren(...it.k.sizes.map(([w, h], i) => new Option(`${w}x${h}`, String(i))));
@@ -281,6 +285,7 @@ function controlsFor(it) {
     opt.floors = it.k.kind === 'big' ? 20 : 1;
     $('floors').min = it.k.kind === 'big' ? 5 : 1;
     $('floors').value = $('fOut').value = opt.floors;
+    $('comm').checked = opt.comm = false;
   }
 }
 function fact(dl, label, value) {
@@ -342,6 +347,7 @@ function select(it, fromUrl, init = {}) {
     if (i >= 0) $('size').value = String(opt.size = i);
     if (Number.isInteger(init.v) && init.v >= 0 && init.v < 64) $('vOut').value = opt.v = init.v;
     if (init.floors > 0 && !$('floorsBox').hidden) $('floors').value = $('fOut').value = opt.floors = init.floors;
+    if (init.comm && hasComm(it)) $('comm').checked = opt.comm = true;
   }
   if (['plains', 'desert', 'snow', 'beach'].includes(init.biome)) $('biome').value = opt.biome = init.biome;
   draw(false);
@@ -377,6 +383,7 @@ $('vNext').addEventListener('click', () => variant(1));
 // the building again on release.
 $('floors').addEventListener('input', () => { opt.floors = +$('floors').value; $('fOut').value = opt.floors; draw(true); findStyles(); });
 $('floors').addEventListener('change', () => resetView());
+$('comm').addEventListener('change', () => { opt.comm = $('comm').checked; draw(true); findStyles(); });
 $('biome').addEventListener('change', () => { opt.biome = $('biome').value; draw(true); findStyles(); });
 $('spin').addEventListener('click', () => {
   controls.autoRotate = !controls.autoRotate;
@@ -394,6 +401,7 @@ function pageLink() {
     const { w, h, floors } = lotOf(it);
     q.set('size', `${w}x${h}`); q.set('v', String(opt.v));
     if (!$('floorsBox').hidden) q.set('floors', String(floors));
+    if (hasComm(it) && opt.comm) q.set('comm', '1');
   }
   if (opt.biome !== 'plains') q.set('biome', opt.biome);
   q.set('cam', [...camera.position.toArray(), ...controls.target.toArray()].map(r).join(','));
@@ -420,6 +428,7 @@ $('bugBtn').addEventListener('click', async () => {
       `Size: ${w}x${h}`, `Variant: ${opt.v}`,
       `Style: ${k >= 0 && styleGroups.length > 1 ? `${styleNames[k]} (${k + 1} of ${styleGroups.length})` : styleGroups ? 'the only one' : 'not worked out yet'}`);
     if (!$('floorsBox').hidden) lines.push(`Floors: ${floors}`);
+    if (hasComm(it)) lines.push(`Commercial: ${opt.comm ? 'yes' : 'no'}`);
   } else lines.push(`Part: ${it.p.name} (${it.p.group}, src/${it.p.file})`);
   lines.push(`Terrain: ${opt.biome}`, `View: camera at ${f(p.x)}, ${f(p.y)}, ${f(p.z)} looking at ${f(t.x)}, ${f(t.y)}, ${f(t.z)}`, `Link: ${pageLink()}`);
   const text = lines.join('\n'), ok = await copyText(text);
@@ -434,6 +443,6 @@ if (q.get('q')) $('q').value = q.get('q');
 fit();
 const num = (k) => (q.has(k) ? Number(q.get(k)) : undefined);
 select(items.find((i) => i.id === want) || items[0], true, {
-  size: q.get('size'), v: num('v'), floors: num('floors'), biome: q.get('biome'),
+  size: q.get('size'), v: num('v'), floors: num('floors'), biome: q.get('biome'), comm: q.get('comm') === '1',
   cam: q.get('cam')?.split(',').map(Number),
 });
