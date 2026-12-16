@@ -175,6 +175,6 @@ img { image-rendering: pixelated; pointer-events: none; }
   border-radius: 4px;
 }
 #bookSearch:focus { outline: none; border-color: #f3c450; }
-#makeableToggle { background: #c9b6e4; border-bottom-color: #8a75a8; }
-#makeableToggle[aria-pressed="true"] { background: #f3c450; border-bottom-color: #b8862a; }
+#cookedToggle { background: #c9b6e4; border-bottom-color: #8a75a8; }
+#cookedToggle[aria-pressed="true"] { background: #f3c450; border-bottom-color: #b8862a; }
 #book .empty { text-align: center; color: #6e6080; }

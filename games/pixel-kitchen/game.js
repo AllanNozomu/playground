@@ -201,16 +201,7 @@ function start({ palette, categories, items }, recipeData) {
   const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
   const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
   const groupKind = e => Object.keys(groupWords).find(k => k in e);
-  let onlyMakeable = false;
-
-  // Can this ingredient entry be filled with unlocked items?
-  function available(e) {
-    if (typeof e === 'string') return unlocked.has(e);
-    const kind = groupKind(e), list = expand(e[kind]);
-    if (kind === 'optional') return true;
-    if (kind === 'allOf') return list.every(available);
-    return list.filter(available).length >= (e.min || 1);
-  }
+  let onlyCooked = false;
 
   // Every item id named in an ingredient entry (for search).
   const namesIn = e => typeof e === 'string' ? [byId[e].name] : expand(e[groupKind(e)]).flatMap(namesIn);
@@ -233,7 +224,7 @@ function start({ palette, categories, items }, recipeData) {
       const seen = !!made[r.makes];
       if (seen) known++;
       const open = seen || all;
-      if (onlyMakeable && !r.ingredients.every(available)) return '';
+      if (onlyCooked && !seen) return '';
       // Search only what is visible, so hidden recipes are not given away.
       if (query && !(open && [it.name, ...r.ingredients.flatMap(namesIn)].some(n => n.toLowerCase().includes(query)))) return '';
       return `<div class="recipe${open ? '' : ' locked'}">
@@ -247,9 +238,9 @@ function start({ palette, categories, items }, recipeData) {
   $('openBook').addEventListener('click', () => { renderBook(); bookEl.showModal(); });
   $('closeBook').addEventListener('click', () => bookEl.close());
   $('bookSearch').addEventListener('input', renderBook);
-  $('makeableToggle').addEventListener('click', () => {
-    onlyMakeable = !onlyMakeable;
-    $('makeableToggle').setAttribute('aria-pressed', onlyMakeable);
+  $('cookedToggle').addEventListener('click', () => {
+    onlyCooked = !onlyCooked;
+    $('cookedToggle').setAttribute('aria-pressed', onlyCooked);
     renderBook();
   });
   window.addEventListener('hashchange', () => {
