@@ -12,6 +12,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 **Fixed**
 
+- The model viewer (models.html) can now show the homes and big blocks of commercial lots: tick "Commercial" to see the Office tower (with its helipad), the Round office tower (with its crown and spire) and the L-shaped slabs, and the shop-front houses. Before, only the non-commercial designs were listed.
 - The big allannozomu.com.br board no longer floats in the air: it now stands on its legs on the roof of the tallest tower (on the taller half of twin towers, or the top of a stepped one), and the banners hang on that tower's top part. It moves to whichever tower is tallest as the city grows.
 
 ## v13 — 2026-12-14
