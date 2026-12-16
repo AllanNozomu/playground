@@ -113,6 +113,47 @@ function render() {
   $("progress").textContent = `· card ${state.pos + 1} of ${state.deck.length}`;
 }
 
+// Readings, meaning and look-alikes for a card; withWords adds the compounds that use a kanji.
+function detailList(card, withWords = false) {
+  const dl = el("dl");
+  const row = (k, v) => dl.append(el("dt", null, k), el("dd", null, v || "—"));
+  row("Meaning", meaningText(card));
+  if (card.word) {
+    row("Reading", card.reading);
+    const parts = [...new Set(card.kanji)].filter((ch) => kanjiByChar.has(ch));
+    row("Kanji", parts.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+  } else {
+    row("Kun'yomi", card.kun.map(fmtKun).join("、"));
+    row("On'yomi", card.on.join("、"));
+    const similar = [...(SIMILAR[card.kanji] || "")].map((ch) => kanjiByChar.get(ch));
+    if (similar.length) {
+      dl.append(el("dt", null, "Looks like"));
+      const dd = el("dd", "similar");
+      for (const [ch, lv, meanings, on, kun] of similar) {
+        const s = el("span", "sim");
+        s.title = [kun.slice(0, 2).map(fmtKun).join("、"), on.slice(0, 2).join("、")].filter(Boolean).join(" / ");
+        s.append(el("b", null, ch), document.createTextNode(` ${meanings[0]} `), el("small", null, "N" + lv));
+        dd.append(s);
+      }
+      dl.append(dd);
+    }
+  }
+  if (withWords && !card.word) {
+    const words = WORDS.filter((w) => w[0].includes(card.kanji)).sort((a, b) => b[1] - a[1]);
+    dl.append(el("dt", null, "Words"));
+    const dd = el("dd", "similar");
+    for (const [w, lv, meanings, reading] of words) {
+      const s = el("span", "sim");
+      s.append(el("b", null, w), document.createTextNode(` ${reading} · ${meanings[0]} `), el("small", null, "N" + lv));
+      dd.append(s);
+    }
+    if (!words.length) dd.textContent = "—";
+    dl.append(dd);
+  }
+  row("Level", "N" + card.level);
+  return dl;
+}
+
 function answer(btn) {
   if (state.answered) return;
   state.answered = true;
@@ -143,36 +184,43 @@ function answer(btn) {
   });
 
   const d = $("details");
-  const dl = el("dl");
-  const row = (k, v) => dl.append(el("dt", null, k), el("dd", null, v || "—"));
-  row("Meaning", meaningText(card));
-  if (card.word) {
-    row("Reading", card.reading);
-    const parts = [...new Set(card.kanji)].filter((ch) => kanjiByChar.has(ch));
-    row("Kanji", parts.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
-  } else {
-    row("Kun'yomi", card.kun.map(fmtKun).join("、"));
-    row("On'yomi", card.on.join("、"));
-    const similar = [...(SIMILAR[card.kanji] || "")].map((ch) => kanjiByChar.get(ch));
-    if (similar.length) {
-      dl.append(el("dt", null, "Looks like"));
-      const dd = el("dd", "similar");
-      for (const [ch, lv, meanings, on, kun] of similar) {
-        const s = el("span", "sim");
-        s.title = [kun.slice(0, 2).map(fmtKun).join("、"), on.slice(0, 2).join("、")].filter(Boolean).join(" / ");
-        s.append(el("b", null, ch), document.createTextNode(` ${meanings[0]} `), el("small", null, "N" + lv));
-        dd.append(s);
-      }
-      dl.append(dd);
-    }
-  }
-  row("Level", "N" + card.level);
+  const dl = detailList(card);
   d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), dl);
   d.hidden = false;
 
   $("score").textContent = `${state.right} / ${state.total}`;
   $("next").hidden = false;
   $("next").focus();
+}
+
+// Browse: every single kanji of the current level; pick one to see its details and compounds.
+function renderBrowse() {
+  const rows = KANJI.filter((r) => r[1] === state.level);
+  $("browse-title").textContent = `N${state.level} kanji (${rows.length})`;
+  $("browse-detail").hidden = true;
+  $("browse-grid").replaceChildren(
+    ...rows.map((r) => {
+      const b = el("button", null, r[0]);
+      b.title = r[2][0];
+      b.onclick = () => showBrowseKanji(b, toCard(r));
+      return b;
+    })
+  );
+}
+
+function showBrowseKanji(btn, card) {
+  for (const b of $("browse-grid").children) b.setAttribute("aria-pressed", String(b === btn));
+  const d = $("browse-detail");
+  d.replaceChildren(el("div", "big", card.kanji), detailList(card, true));
+  d.hidden = false;
+  d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function setBrowsing(on) {
+  state.browsing = on;
+  $("quiz").hidden = on;
+  $("browse").hidden = !on;
+  if (on) renderBrowse();
 }
 
 function next() {
@@ -193,6 +241,7 @@ for (const lv of LEVELS) {
     setPressed("levels", (x) => +x.dataset.level === lv);
     buildDeck();
     render();
+    if (state.browsing) renderBrowse();
   };
   $("levels").append(b);
 }
@@ -209,10 +258,19 @@ for (const b of $("modes").children) {
 
 $("next").onclick = next;
 $("save-log").onclick = saveLog;
+$("clear-log").onclick = () => {
+  const n = loadLog().length;
+  if (n && confirm(`Discard all ${n} logged answers? Save the log first if you want to keep it.`)) {
+    localStorage.removeItem(LOG_KEY);
+    updateLogButton(0);
+  }
+};
+$("browse-open").onclick = () => setBrowsing(true);
+$("browse-close").onclick = () => setBrowsing(false);
 updateLogButton(loadLog().length);
 
 document.addEventListener("keydown", (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || state.browsing) return;
   if (!state.answered && e.key >= "1" && e.key <= "4") {
     const b = $("options").children[+e.key - 1];
     if (b) answer(b);

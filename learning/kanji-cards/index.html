@@ -19,6 +19,7 @@
   </header>
 
   <main>
+    <div id="quiz">
     <div class="score"><span id="score">0 / 0</span> <span id="progress"></span></div>
 
     <section class="card" id="card">
@@ -30,7 +31,21 @@
 
     <button class="next" id="next" hidden>Next →</button>
     <p class="hint">Keys: 1–4 to answer · Enter for next</p>
-    <p class="hint"><button class="link" id="save-log">Save log (0)</button></p>
+    <p class="hint">
+      <button class="link" id="browse-open">Browse kanji</button>
+      <button class="link" id="save-log">Save log (0)</button>
+      <button class="link" id="clear-log">Clear log</button>
+    </p>
+    </div>
+
+    <section id="browse" hidden>
+      <div class="browse-head">
+        <h2 id="browse-title"></h2>
+        <button class="link" id="browse-close">← Back to quiz</button>
+      </div>
+      <div class="card details" id="browse-detail" hidden></div>
+      <div class="browse-grid" id="browse-grid"></div>
+    </section>
   </main>
 
   <footer>
