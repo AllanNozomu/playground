@@ -1,0 +1,23 @@
+{
+  "id": "bananasplit",
+  "name": "Banana Split",
+  "cat": "dish",
+  "art": [
+    "................",
+    "......r.........",
+    ".....krk........",
+    "..kkk.kkk.kkk...",
+    ".kwwekbbbkPPqk..",
+    "kwwWEkbbBBkPqqk.",
+    "kWEEEkBBBBkqqqk.",
+    ".kkkkkkkkkkkkk..",
+    "kyyyyyBBByyyyyk.",
+    "kyYyyyyBByyyYyk.",
+    "kkyyyyyyyyyyYkk.",
+    "kWkkyyyyyyykkWk.",
+    "kWWWkkkkkkkWWWk.",
+    ".kWWWWWWWWWWWk..",
+    "..kkkkkkkkkkk...",
+    "................"
+  ]
+}

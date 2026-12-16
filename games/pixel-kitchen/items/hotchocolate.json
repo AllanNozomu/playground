@@ -1,0 +1,23 @@
+{
+  "id": "hotchocolate",
+  "name": "Hot Chocolate",
+  "cat": "drink",
+  "art": [
+    "....g...g.......",
+    ".....g...g......",
+    "....g...g.......",
+    "...kwwwwwwk.....",
+    "..kwwWwwwWwk....",
+    "..kkkkkkkkkkkk..",
+    ".kWWWWWWWWWWWWk.",
+    ".kWBBBBBBBBBWWkk",
+    ".kWbBBBBBBBBWWWk",
+    ".kWWBBBBBBBWWkWk",
+    ".kWWWWWWWWWWWkWk",
+    ".kWWWWWWWWWWWkk.",
+    "..kWWWWWWWWWWk..",
+    "...kWWWWWWWWk...",
+    "....kkkkkkkk....",
+    "................"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "lime",
+  "name": "Lime",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "........kk......",
+    "......kkNnk.....",
+    "....kkkkNkkk....",
+    "...kNllnnnnNk...",
+    "..kNllnnnnnnNk..",
+    "..kNlnnnnnnnNk..",
+    ".kNlnnnnnnnnnNk.",
+    ".kNnnnnnnnnnnNk.",
+    ".kNnnnnnnnnnNNk.",
+    "..kNnnnnnnnNNk..",
+    "..kNnnnnnnNNNk..",
+    "...kNNnnnNNNk...",
+    "....kkNNNNkk....",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

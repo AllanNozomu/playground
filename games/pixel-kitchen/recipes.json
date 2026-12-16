@@ -41,7 +41,7 @@
     { "makes": "hamburger", "ingredients": ["bread", "beef", "fryingpan", { "optional": ["lettuce", "tomato", "cheese", "onion"] }] },
     { "makes": "popcorn", "ingredients": ["corn", "oil", "pan", { "optional": ["sugar"] }] },
     { "makes": "applejuice", "ingredients": ["apple", "mixer", { "optional": ["water"] }] },
-    { "makes": "milkshake", "ingredients": ["milk", "ice", "mixer", { "optional": ["apple", "strawberry", "banana", "chocolate"], "max": 1, "flavor": true }] },
+    { "makes": "milkshake", "ingredients": ["milk", { "oneOf": ["ice", "icecream"] }, "mixer", { "optional": ["apple", "strawberry", "banana", "chocolate"], "max": 1, "flavor": true }] },
     { "makes": "misosoup", "ingredients": ["miso", "tofu", "water", "pan", { "optional": ["wakame", "onion"] }] },
     { "makes": "tempura", "ingredients": ["shrimp", "flour", "egg", "oil", "deepfryer"] },
     { "makes": "breadcrumbs", "ingredients": ["bread", "knife"] },
@@ -60,6 +60,7 @@
     { "makes": "brigadeiro", "ingredients": ["condensedmilk", "chocolate", "butter", "pan"] },
     { "makes": "pudim", "ingredients": ["condensedmilk", "egg", "milk", "oven"] },
     { "makes": "paodequeijo", "ingredients": ["cassavaflour", "cheese", "egg", "milk", "oven"] },
+    { "makes": "pamonha", "ingredients": ["corn", "sugar", "milk", "pan", { "optional": ["coconut"] }] },
     { "makes": "coxinha", "ingredients": ["chicken", "flour", "breadcrumbs", "deepfryer"] },
     { "makes": "pastel", "ingredients": ["flour", "water", "deepfryer", { "oneOf": ["cheese", "beef", "chicken"], "flavor": true }] },
     { "makes": "farofa", "ingredients": ["cassavaflour", "butter", "fryingpan", { "optional": ["onion", "sausage"] }] },
@@ -71,6 +72,12 @@
     { "makes": "quesadilla", "ingredients": ["tortilla", "cheese", "fryingpan", { "optional": ["chicken"] }] },
     { "makes": "friedchicken", "ingredients": ["chicken", "flour", "oil", "deepfryer"] },
     { "makes": "vegtempura", "ingredients": ["flour", "egg", "oil", "deepfryer", { "anyOf": ["potato", "onion", "cabbage", "corn"] }] },
-    { "makes": "saladadefruta", "ingredients": ["knife", { "anyOf": ["apple", "strawberry", "banana", "coconut"], "min": 2 }, { "optional": ["condensedmilk"] }] }
+    { "makes": "saladadefruta", "ingredients": ["knife", { "anyOf": ["apple", "strawberry", "banana", "coconut"], "min": 2 }, { "optional": ["condensedmilk"] }] },
+    { "makes": "icecream", "ingredients": ["milk", "sugar", "ice", "mixer"] },
+    { "makes": "ceviche", "ingredients": ["lime", "onion", "knife", { "oneOf": "fish" }] },
+    { "makes": "karepan", "ingredients": ["curry", "flour", "breadcrumbs", "oil", "deepfryer"] },
+    { "makes": "petitgateau", "ingredients": ["cake", "icecream"] },
+    { "makes": "hotchocolate", "ingredients": ["chocolate", "milk", "pan", { "optional": ["sugar"] }] },
+    { "makes": "bananasplit", "ingredients": ["banana", "icecream", { "optional": ["chocolate", "strawberry"] }] }
   ]
 }
