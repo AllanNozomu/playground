@@ -1,0 +1,23 @@
+{
+  "id": "icecream",
+  "name": "Ice Cream",
+  "cat": "dish",
+  "art": [
+    "................",
+    ".....kkkkkk.....",
+    "...kkeeeeeekk...",
+    "..keewweeeeeek..",
+    "..kewweeeeeeEk..",
+    ".keeeeeeeeeeEEk.",
+    ".keeeeeeeeeEEEk.",
+    ".kEEEEEEEEEEEEk.",
+    "..kkkkkkkkkkkk..",
+    "..kTtTtTtTtTtk..",
+    "...kTtTtTtTTk...",
+    "...kTtTtTtTtk...",
+    "....kTtTtTTk....",
+    ".....kTtTTk.....",
+    "......kTTk......",
+    ".......kk......."
+  ]
+}
