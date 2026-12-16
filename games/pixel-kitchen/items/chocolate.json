@@ -1,0 +1,24 @@
+{
+  "id": "chocolate",
+  "name": "Chocolate",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "...kkkkkkkkk....",
+    "...kbbbkbbbk....",
+    "...kbbBkbbBk....",
+    "...kbBBkbBBk....",
+    "...kkkkkkkkk....",
+    "...kbbbkbbbk....",
+    "...kbbBkbbBk....",
+    "...kbBBkbBBk....",
+    "...kkkkkkkkk....",
+    "...krrrrrrrk....",
+    "...krwwrwwrk....",
+    "...krrrrrrrk....",
+    "...kkkkkkkkk....",
+    "................"
+  ]
+}

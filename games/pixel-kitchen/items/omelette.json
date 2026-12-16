@@ -1,0 +1,27 @@
+{
+  "id": "omelette",
+  "name": "Omelette",
+  "cat": "dish",
+  "unlocks": [
+    "oil",
+    "oven"
+  ],
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kkyyyyyykk...",
+    "..kyyyyyyyyyyk..",
+    ".kyyryyyyyNyyyk.",
+    ".kyyyyyyryyyyYk.",
+    ".kYYYYYYYYYYYYk.",
+    "kwkkkkkkkkkkkkwk",
+    "kwwwwwwwwwwwwwwk",
+    ".kgwwwwwwwwwwgk.",
+    "..kkkkkkkkkkkk..",
+    "................"
+  ]
+}

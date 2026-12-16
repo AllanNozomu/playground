@@ -1,0 +1,23 @@
+{
+  "id": "friedchicken",
+  "name": "Fried Chicken",
+  "cat": "dish",
+  "art": [
+    "................",
+    "..kkkkkk........",
+    ".kYyyyYTkk......",
+    "kYyTYTTTTHk.....",
+    "kyTTHTYTTTTk....",
+    "kYTYTTTHTTTHk...",
+    "kTTTTYTTTTHTk...",
+    "kTHTTTTYTTTHk...",
+    ".kTTYTHTTTHk....",
+    ".kHTTTTTTHkk....",
+    "..kHTTHTHkwk....",
+    "...kkHHHkwWk....",
+    ".....kkkkwWgk...",
+    "......kwwWWwgkk.",
+    "......kwWgkkWgk.",
+    ".......kkkkkkk.."
+  ]
+}

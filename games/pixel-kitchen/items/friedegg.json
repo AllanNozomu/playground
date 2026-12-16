@@ -1,0 +1,28 @@
+{
+  "id": "friedegg",
+  "name": "Fried Egg",
+  "cat": "dish",
+  "unlocks": [
+    "flour",
+    "sugar",
+    "water"
+  ],
+  "art": [
+    "................",
+    "................",
+    "................",
+    ".....kkkk.......",
+    "...kkwwwwkk.....",
+    "..kwwwwwwwwk....",
+    ".kwwwwwwwwwwkk..",
+    ".kwwwwkkkwwwwwk.",
+    "kwwwwkyyyykwwwk.",
+    "kwwwwkywyykwwwk.",
+    "kwwwwkyyyYkwwwwk",
+    ".kwwwwkkkkwwwwk.",
+    ".kwwwwwwwwwwwk..",
+    "..kkwwwwwwwkk...",
+    "....kkkkkkk.....",
+    "................"
+  ]
+}

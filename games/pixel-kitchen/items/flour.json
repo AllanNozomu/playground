@@ -1,0 +1,24 @@
+{
+  "id": "flour",
+  "name": "Flour",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "....k.kkk.k.....",
+    ".....kWWWk......",
+    "......kTk.......",
+    "....kkWWWkk.....",
+    "...kWWWWWWWk....",
+    "..kWWWWWWWWWk...",
+    "..kWWkkkkkWWk...",
+    "..kWWkYYYkWWk...",
+    "..kWWkYYYkWWk...",
+    "..kWWkkkkkWWk...",
+    "..kWWWWWWWWEk...",
+    "..kEWWWWWWEEk...",
+    "...kkkkkkkkk....",
+    "................"
+  ]
+}

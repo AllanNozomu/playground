@@ -1,0 +1,23 @@
+{
+  "id": "tempura",
+  "name": "Tempura",
+  "cat": "dish",
+  "art": [
+    "................",
+    "...........k....",
+    "...........kk...",
+    "..........krrk..",
+    "..........kmrrk.",
+    ".........kmmmrkk",
+    "......k.kkkkkk..",
+    "...k..kkykk.....",
+    "...kkkWWyWk.....",
+    "..kWWyWyWk.k....",
+    "..kWWWyyYYk.....",
+    ".kWWyWykYk......",
+    ".kyWWWk.kkk.....",
+    ".kyWyYYk........",
+    "..kyYYk.k.......",
+    ".k.kkk.........."
+  ]
+}

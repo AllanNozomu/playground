@@ -5,12 +5,17 @@ Serve the folder over HTTP (the page loads its JSON with `fetch`).
 
 ## Files
 
-- `items.json`: palette, catalog categories and items.
+- `items.json`: palette, catalog categories and the list of item ids (catalog order).
+- `items/<id>.json`: one file per item (name, category, unlocks, art).
+- `tools/check.mjs`, `tools/sheet.mjs`: validation and a PNG contact sheet of sprites.
 - `recipes.json`: what combines into what.
 - `recipes.js`: turns the recipes into a lookup table (no game logic).
 - `game.js`: catalog, drag and drop, combining.
 
-## Adding an item (`items.json`)
+## Adding an item
+
+Create `items/<id>.json` and add the id to the `"items"` list in `items.json`,
+at the position where it should appear in the catalog.
 
 ```json
 { "id": "onion", "name": "Onion", "cat": "food", "unlocks": ["oil"], "art": ["16 rows of 16 chars"] }

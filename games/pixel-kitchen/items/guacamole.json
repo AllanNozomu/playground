@@ -1,0 +1,23 @@
+{
+  "id": "guacamole",
+  "name": "Guacamole",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "....nnNnnNnn....",
+    "..nNnlnrnnwnNn..",
+    ".nnlnwnnNnrnlnn.",
+    "kkkkkkkkkkkkkkkk",
+    "kGGGGGGGGGGGGGGk",
+    ".kGgGGGGGGGGGGk.",
+    ".kGGgGGGGGGGGGk.",
+    "..kGGGGGGGGGGk..",
+    "...kkkkkkkkkk...",
+    "....kGGGGGGk....",
+    "....kkkkkkkk...."
+  ]
+}

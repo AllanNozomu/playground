@@ -1,0 +1,24 @@
+{
+  "id": "tomato",
+  "name": "Tomato",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    ".......NN.......",
+    ".....NNnnNN.....",
+    "...kkkNnnNkkk...",
+    "..krrrrNNrrrrk..",
+    ".krwwrrrrrrrrrk.",
+    ".krwrrrrrrrrrRk.",
+    ".krrrrrrrrrrrRk.",
+    ".krrrrrrrrrrrRk.",
+    ".krrrrrrrrrrRRk.",
+    "..krrrrrrrrRRk..",
+    "...kRRrrrRRRk...",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ]
+}

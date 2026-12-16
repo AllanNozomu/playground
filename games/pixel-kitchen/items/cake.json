@@ -1,0 +1,23 @@
+{
+  "id": "cake",
+  "name": "Cake",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    ".......rr.......",
+    ".......rR.......",
+    "...kkkkkkkkkk...",
+    "..kwwwwwwwwwwk..",
+    "..kwwwwwwwwwwk..",
+    "..kwtwwtwwwtwk..",
+    "..kttttttttttk..",
+    "..kTTTTTTTTTTk..",
+    "..kwwwwwwwwwwk..",
+    "..kttttttttttk..",
+    "..kTTTTTTTTTTk..",
+    "kwwwwwwwwwwwwwwk",
+    ".kggggggggggggk.",
+    "..kkkkkkkkkkkk.."
+  ]
+}

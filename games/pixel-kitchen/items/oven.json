@@ -1,0 +1,24 @@
+{
+  "id": "oven",
+  "name": "Oven",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "................",
+    ".kkkkkkkkkkkkkk.",
+    ".kgGgGgggggggGk.",
+    ".kkkkkkkkkkkkkk.",
+    ".kgkkkkkkkkkkgk.",
+    ".kgkzzzzzzzzkgk.",
+    ".kgkzoooooozkgk.",
+    ".kgkzzzzzzzzkgk.",
+    ".kgkkkkkkkkkkgk.",
+    ".kgggggggggggGk.",
+    ".kGGGGGGGGGGGGk.",
+    ".kkkkkkkkkkkkkk.",
+    "..kk........kk..",
+    "................",
+    "................",
+    "................"
+  ]
+}

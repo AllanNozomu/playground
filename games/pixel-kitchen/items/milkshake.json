@@ -1,0 +1,23 @@
+{
+  "id": "milkshake",
+  "name": "Milkshake",
+  "cat": "drink",
+  "art": [
+    "...........r....",
+    "..........r.....",
+    "......rr.r......",
+    ".....wwwwrww....",
+    "....wwwwwrwww...",
+    "...kWwwwwrwwWk..",
+    "...kPPPPPPPPqk..",
+    "...kwPPPPPPPqk..",
+    "....kwPPPPPqk...",
+    "....kPPPPPPqk...",
+    "....kPPPPPPqk...",
+    ".....kPPPPqk....",
+    "......kPPk......",
+    ".......kk.......",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "butter",
+  "name": "Butter",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "...kkkkkkkkkk...",
+    "..kyyyyyyyyyyk..",
+    "..kywyyyyyyyyk..",
+    "..kywyyyyyyyyk..",
+    "..kyyyyyyyyyyk..",
+    "..kYYYYYYYYYYk..",
+    "..kYYYYYYYYYYk..",
+    ".kkkkkkkkkkkkkk.",
+    "kwwwwwwwwwwwwwwk",
+    "kwwwwwwwwwwwwwwk",
+    "kwWWWWWWWWWWWWwk",
+    ".kkkWWWWWWWWkkk.",
+    "....kkkkkkkk...."
+  ]
+}

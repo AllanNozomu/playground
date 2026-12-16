@@ -1,0 +1,23 @@
+{
+  "id": "yakisoba",
+  "name": "Yakisoba",
+  "cat": "dish",
+  "art": [
+    "..........b.....",
+    "...........bk.k.",
+    ".....kkkkk..bBk.",
+    "...kkTtTTtkkbBk.",
+    "..kTtTbTlTTtkBk.",
+    ".kTbTtTTbTqTTkk.",
+    ".kTtTnTtTbTtTbk.",
+    "kTbTtTbTTtbTlTTk",
+    "kTtTqTtTbTtTbTtk",
+    "kbTtTbTlTtTqTbTk",
+    "kTtbTtTbTtbTtTTk",
+    ".kTbTtTnTbTtbTk.",
+    ".kbTtbTtTbTtTBk.",
+    "..kBbTtbTtbTBk..",
+    "...kkBBbbBBkk...",
+    "......kkkk......"
+  ]
+}

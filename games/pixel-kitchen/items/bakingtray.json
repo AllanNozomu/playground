@@ -1,0 +1,24 @@
+{
+  "id": "bakingtray",
+  "name": "Baking Tray",
+  "cat": "utensil",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    ".kkkkkkkkkkkkkk.",
+    "kgggggggggggggGk",
+    "kgGGGGGGGGGGGgGk",
+    "kgGGGGGGGGGGGgGk",
+    "kgGGGGGGGGGGGgGk",
+    "kggggggggggggggk",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+    "................",
+    "................",
+    "................"
+  ]
+}

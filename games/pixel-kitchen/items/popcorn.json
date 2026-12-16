@@ -1,0 +1,23 @@
+{
+  "id": "popcorn",
+  "name": "Popcorn",
+  "cat": "dish",
+  "art": [
+    "................",
+    ".....ww..ww.....",
+    "...wwWwwwwWww...",
+    "..wwywwWwwywWw..",
+    ".wWwwwywwWwwwyw.",
+    ".kkkkkkkkkkkkkk.",
+    ".kwrrwwrrwwrrwk.",
+    ".kwrrwwrrwwrrwk.",
+    "..kwrrwwrrwwrk..",
+    "..kwrrwwrrwwrk..",
+    "..kwrrwwrrwwrk..",
+    "...kwrrwwrrwk...",
+    "...kwrrwwrrwk...",
+    "...kkkkkkkkkk...",
+    "................",
+    "................"
+  ]
+}

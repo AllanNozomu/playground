@@ -1,0 +1,24 @@
+{
+  "id": "cassavaflour",
+  "name": "Cassava Flour",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    ".....kkkkkk.....",
+    "....kEEEEEEk....",
+    "....kEeeeeEk....",
+    "...kkkTTTTkkk...",
+    "..kEEEEEEEEEEk..",
+    "..kEeeeEEEEEEk..",
+    "..kEeeeEEEEEEk..",
+    "..kEEEEEEEEEEk..",
+    "..kEEEEEEEEEEk..",
+    "..kEEEEEEEEEEk..",
+    "..kEEEEEEEEEEk..",
+    "..kEEEEEEEEEEk..",
+    "..kEEEEEEEEEEk..",
+    "...kEEEEEEEEk...",
+    "...kkkkkkkkkk...",
+    "................"
+  ]
+}

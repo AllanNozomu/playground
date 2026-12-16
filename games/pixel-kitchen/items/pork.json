@@ -1,0 +1,24 @@
+{
+  "id": "pork",
+  "name": "Pork",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "..kkwwwwwwwwkk..",
+    ".kwwPPPPPPPPwwk.",
+    ".kwPPqPPPPPPPwk.",
+    "kwPPPPPPPqPPPwk.",
+    "kwPPqPPPPPPPPwk.",
+    "kwPPPPPPPPPPwk..",
+    ".kwPPPPPqPPPwk..",
+    ".kwPPPPPPPPwk...",
+    "..kwwPPPPwwk....",
+    "...kkwwwwkk.....",
+    ".....kkkk.......",
+    "................",
+    "................"
+  ]
+}

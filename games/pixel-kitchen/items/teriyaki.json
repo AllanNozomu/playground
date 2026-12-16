@@ -1,0 +1,23 @@
+{
+  "id": "teriyaki",
+  "name": "Teriyaki",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    ".......l.l......",
+    "......n.n.l.....",
+    ".....nklknk.....",
+    ".....khwhbbk....",
+    "....khwwbbbbk...",
+    "....khhbbbbBk...",
+    "...kkbbbbbBBkk..",
+    ".kkwhkbbBBBkbbk.",
+    ".kwwbbkkkkkbbbbk",
+    ".khbbbbBhhbbbbBk",
+    ".kbbbbBBkbbbbBBk",
+    ".kbbbBBBkbbbBBBk",
+    "..kkkkkk.kkkkkk.",
+    "................"
+  ]
+}

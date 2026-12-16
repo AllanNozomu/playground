@@ -1,0 +1,23 @@
+{
+  "id": "eggsushi",
+  "name": "Egg Sushi",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "...kkkkkkkkkk...",
+    "..kyWyyyyyyyYk..",
+    ".kyyyyyyyyyyYYk.",
+    ".kyyyyyyyyyYYYk.",
+    ".kYYYYYYYYYYYYk.",
+    ".kkssssssssskk..",
+    "kwwksssssssskwwk",
+    "kwWwksssssskwwgk",
+    "kwwwwksssskwwwgk",
+    ".kwwwwwwwwwwwgk.",
+    "..kgwwwwwwwggk..",
+    "...kkkkkkkkkk...",
+    "................"
+  ]
+}

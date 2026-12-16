@@ -1,0 +1,24 @@
+{
+  "id": "milk",
+  "name": "Milk",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    ".....kkkkkk.....",
+    ".....kwwwwk.....",
+    "....kwwwwwwk....",
+    "...kwwwwwwwgk...",
+    "...kkkkkkkkkk...",
+    "...kwwwwwwwgk...",
+    "...kuuuuuuuuk...",
+    "...kwwuuwwwgk...",
+    "...kwuwwuwwgk...",
+    "...kwwwwwwwgk...",
+    "...kuuuuuuuuk...",
+    "...kwwwwwwwgk...",
+    "...kwwwwwwwgk...",
+    "...kkkkkkkkkk...",
+    "................"
+  ]
+}

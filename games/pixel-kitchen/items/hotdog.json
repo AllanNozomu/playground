@@ -1,0 +1,23 @@
+{
+  "id": "hotdog",
+  "name": "Hot Dog",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "...kkkkkkkkkk...",
+    "..kttttttttttk..",
+    "kkkkkkkkkkkkkkkk",
+    "kmmmmmmmmmmmmmmk",
+    "kmyymmyymmyymmmk",
+    "kRkttttttttttkRk",
+    ".kttttttttttttk.",
+    ".kTttttttttttTk.",
+    "..kTTTTTTTTTTk..",
+    "...kkkkkkkkkk...",
+    "................",
+    "................",
+    "................"
+  ]
+}

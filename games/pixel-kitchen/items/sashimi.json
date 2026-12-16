@@ -1,0 +1,28 @@
+{
+  "id": "sashimi",
+  "name": "Sashimi",
+  "cat": "dish",
+  "unlocks": [
+    "lettuce",
+    "tomato",
+    "teppan"
+  ],
+  "art": [
+    "................",
+    "................",
+    "..........kkkk..",
+    "..kkkkkk.knnNk..",
+    ".kopwoppokknNk..",
+    ".kowoppwoppkk...",
+    "kopwoppwopoopk..",
+    "kopoppwoppwopk..",
+    "kooppwoppwoppk..",
+    "kooppwoppwopok..",
+    ".koppwopwoppok..",
+    ".kooppwoppoook..",
+    "..kkoooooookk...",
+    "....kkkkkkk.....",
+    "................",
+    "................"
+  ]
+}

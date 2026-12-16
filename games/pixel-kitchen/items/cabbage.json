@@ -1,0 +1,24 @@
+{
+  "id": "cabbage",
+  "name": "Cabbage",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "......kkkk......",
+    "....kkllllkk....",
+    "...kllnllllllk..",
+    "..kllllnllllnk..",
+    "..kllllllllllk..",
+    "..kllnllllllkk..",
+    "..kllllllnlllk..",
+    "...kllnllllllk..",
+    "....kkllllkk....",
+    "......kkkk......",
+    "................",
+    "................",
+    "................"
+  ]
+}

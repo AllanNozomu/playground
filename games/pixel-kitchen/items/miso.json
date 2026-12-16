@@ -1,0 +1,24 @@
+{
+  "id": "miso",
+  "name": "Miso",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..kGGGGGGGGGGk..",
+    "..kzzzzzzzzzzk..",
+    "..kkkkkkkkkkkk..",
+    "..kttttttttttk..",
+    "..kTtTtttTtTtk..",
+    "..ktttbtttttTk..",
+    "..kTtttTtttbtk..",
+    "..kttbtttTttTk..",
+    "..kTTTTTTTTTTk..",
+    "..kbbbbbbbbbbk..",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ]
+}

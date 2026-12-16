@@ -1,0 +1,24 @@
+{
+  "id": "beef",
+  "name": "Beef",
+  "cat": "food",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "....kkkkkkk.....",
+    "..kkrrrrrrrkk...",
+    ".krrwrrrrrrrrk..",
+    ".krrrwwrrrrwrrk.",
+    "krrrrrrwrrrwrrrk",
+    "krrwrrrrwrrrrRRk",
+    "krrrwrrrrrrRRwwk",
+    ".kRrrrrrrRRRwwk.",
+    "..kRRRRRRRwwwk..",
+    "...kkkkkkkkkk...",
+    "................",
+    "................",
+    "................"
+  ]
+}

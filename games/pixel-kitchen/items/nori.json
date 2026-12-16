@@ -1,0 +1,24 @@
+{
+  "id": "nori",
+  "name": "Nori",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    "..ksssssssssNk..",
+    "..ksNssssssssk..",
+    "..kssssssNsssk..",
+    "..kssssssssssk..",
+    "..kssNsssssssk..",
+    "..ksssssssNssk..",
+    "..kssssssssssk..",
+    "..ksssNssssssk..",
+    "..kssssssssNsk..",
+    "..kNsssssssssk..",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ]
+}

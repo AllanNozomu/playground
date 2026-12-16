@@ -1,0 +1,24 @@
+{
+  "id": "vinegar",
+  "name": "Vinegar",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "......kkkk......",
+    "......kRRk......",
+    "......kkkk......",
+    "......kWWk......",
+    "......kWWk......",
+    ".....kWWWWk.....",
+    "....kEEEEEEk....",
+    "....kwwwwwwk....",
+    "....kwrrrrwk....",
+    "....kwwwwwwk....",
+    "....kEEEEEEk....",
+    "....kEEEEEEk....",
+    "....kEEEEEEk....",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

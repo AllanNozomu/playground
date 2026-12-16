@@ -1,0 +1,24 @@
+{
+  "id": "oil",
+  "name": "Oil",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "......kkkk......",
+    "......kYYk......",
+    "......kkkk......",
+    "......kUUk......",
+    "......kUUk......",
+    ".....kUUUUk.....",
+    "....kUUUUUUk....",
+    "....kyyyyyyk....",
+    "....kwyyyyYk....",
+    "....kwyyyyYk....",
+    "....kyyyyyYk....",
+    "....kyyyyyYk....",
+    "....kYYYYYYk....",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

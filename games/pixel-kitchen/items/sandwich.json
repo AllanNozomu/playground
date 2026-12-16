@@ -1,0 +1,23 @@
+{
+  "id": "sandwich",
+  "name": "Sandwich",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".ktttttttttttTk.",
+    ".kTTTTTTTTTTTTk.",
+    ".nlnnlnnlnnlnnn.",
+    ".kyyyyyyyyyyyyk.",
+    ".krrRrrrRrrrRrk.",
+    ".kttttttttttttk.",
+    ".kTTTTTTTTTTTTk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................"
+  ]
+}

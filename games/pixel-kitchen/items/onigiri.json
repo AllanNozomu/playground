@@ -1,0 +1,26 @@
+{
+  "id": "onigiri",
+  "name": "Onigiri",
+  "cat": "dish",
+  "unlocks": [
+    "tuna"
+  ],
+  "art": [
+    "................",
+    ".......kk.......",
+    "......kwwk......",
+    ".....kwwwwk.....",
+    ".....kwWwwk.....",
+    "....kwwwwwwk....",
+    "....kwwwwWwk....",
+    "...kwwWwwwwwk...",
+    "...kwwwwwwwwk...",
+    "..kwwwsssswwwk..",
+    ".kwwwsssssswwwk.",
+    ".kwWwsssssswwwk.",
+    "kwwwwsssssswwWwk",
+    "kwwwwsssssswwwwk",
+    ".kkkkkkkkkkkkkk.",
+    "................"
+  ]
+}

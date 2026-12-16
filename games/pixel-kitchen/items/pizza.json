@@ -1,0 +1,23 @@
+{
+  "id": "pizza",
+  "name": "Pizza",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kkttttttkk...",
+    "..kttyyyyyyttk..",
+    ".ktyyRyyyyyyytk.",
+    ".ktyRRRyyyRyytk.",
+    "kttyyRyyyRRRyttk",
+    "ktyyyyyyyyRyyytk",
+    "ktyyRyyyyyyyyytk",
+    "kttyRRRyyyRyyttk",
+    ".ktyyRyyyRRRytk.",
+    ".ktyyyyyyyRyytk.",
+    "..kttyyyyyyttk..",
+    "...kkttttttkk...",
+    ".....kkkkkk....."
+  ]
+}

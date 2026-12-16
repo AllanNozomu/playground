@@ -9,8 +9,8 @@ main session. Pick the model by the kind of task:
   ingredient in a recipe, renaming an item, or deleting an item → a subagent
   on the lowest-powered model (`haiku`).
 - **Content: new ingredients, dishes or recipes, or any pixel art** → a
-  subagent on `sonnet`. These tasks only touch `items.json` and
-  `recipes.json`.
+  subagent on `sonnet`. These tasks only touch `items/<id>.json`,
+  `items.json` and `recipes.json`.
 - **New functionality: new features, pages or screens, or any change to how
   the code or game works** (`game.js`, `recipes.js`, `index.html`,
   `style.css`, the data format) → a subagent on a stronger model (`sonnet`).
@@ -37,8 +37,15 @@ the work is done.
 ## Data rules
 
 - See `README.md` for the item and recipe format.
-- `items.json` is formatted as `JSON.stringify(data, null, 2) + "\n"`. Edit it
-  with a node script that parses and rewrites it.
+- Layout: `items.json` holds `palette`, `categories` and `items` (the list of
+  item ids, in catalog order). Each item is its own file, `items/<id>.json`,
+  formatted as `JSON.stringify(item, null, 2) + "\n"`. Edit them with a node
+  script that parses and rewrites the file.
+- A subagent reads and edits only the `items/<id>.json` files of the items it
+  works on, never all of them. To look at art, run
+  `node tools/sheet.mjs out.png id1 id2 ...` and open the PNG.
+- Subagents working on different items may run in parallel, as long as only
+  one of them at a time edits `items.json` (the id list) or `recipes.json`.
 - Art is 16 rows of exactly 16 characters. Each character is a `palette` key or
   `.` (transparent). Base items (anything no recipe makes) have
   `"start": true`. Items that a recipe makes have no `start` and stay locked
@@ -52,11 +59,18 @@ the work is done.
 
 ## Validation
 
-Run from this folder. It must print `[]`:
+Run from this folder. It must print `[]` (and exit 0):
 
 ```sh
-node -e 'const d=require("./items.json");const rd=require("./recipes.json");const {buildRecipes}=require("./recipes.js");const ids=new Set(d.items.map(i=>i.id));const {problems}=buildRecipes(rd,ids);const pal=new Set(Object.keys(d.palette).concat("."));const made=new Set(rd.recipes.map(r=>r.makes));for(const i of d.items){if(i.art.length!==16)problems.push(i.id+" rows");for(const r of i.art){if(r.length!==16)problems.push(i.id+" width");for(const c of r)if(!pal.has(c))problems.push(i.id+" color "+c)}if(!!i.start===made.has(i.id))problems.push(i.id+" start flag");for(const u of i.unlocks||[])if(!ids.has(u))problems.push(i.id+" unlocks "+u)}console.log(problems)'
+node tools/check.mjs
 ```
 
-Then check each new recipe in the same way: look up the sorted ingredient ids,
-joined by `+`, in `buildRecipes(...).lookup`.
+It checks the files and ids, art, start flags, unlocks, categories, recipe
+problems, and that every recipe can be made from the starting items.
+
+To check a new recipe, look up its ingredients (sorted or not, comma
+separated); it prints what they make, or `nothing`:
+
+```sh
+node tools/check.mjs --lookup rice,nori
+```

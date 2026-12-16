@@ -1,0 +1,24 @@
+{
+  "id": "sugar",
+  "name": "Sugar",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "..kkkkkkk.......",
+    "..kwwwwwk.......",
+    "..kwgwwwk.......",
+    "..kwwwwgkkkkkkk.",
+    "..kwwwwwkwwwwwk.",
+    "..kgggggkwwgwwk.",
+    "..kkkkkkkwwwwwk.",
+    "kkkkkkk.kwgwwwk.",
+    "kwwwwwk.kgggggk.",
+    "kwwgwwk.kkkkkkk.",
+    "kwwwwwk.........",
+    "kgggggk.........",
+    "kkkkkkk........."
+  ]
+}

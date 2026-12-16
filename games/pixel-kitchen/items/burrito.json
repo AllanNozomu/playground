@@ -1,0 +1,23 @@
+{
+  "id": "burrito",
+  "name": "Burrito",
+  "cat": "dish",
+  "art": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "..kkkkkkkkkkkk..",
+    ".kWWEWWWWWWWWk..",
+    "kWWEEWWWWWWWWwk.",
+    "kEWWWWWWWWWWwBbk",
+    "kEEWWWWWWWWWwBnk",
+    ".kEEEEEEEEEEBnk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................"
+  ]
+}

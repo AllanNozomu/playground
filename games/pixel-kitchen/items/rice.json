@@ -1,0 +1,24 @@
+{
+  "id": "rice",
+  "name": "Rice",
+  "cat": "ingredient",
+  "start": true,
+  "art": [
+    "................",
+    "................",
+    "................",
+    "....wwwwwwww....",
+    "..wwWwwwwWwwww..",
+    ".wwwwwwWwwwwwWw.",
+    "kkkkkkkkkkkkkkkk",
+    "kuuuuuuuuuuuuuuk",
+    ".kuUuuuuuuuuuuk.",
+    ".kuuUuuuuuuuuuk.",
+    "..kuuuuuuuuuuk..",
+    "...kuuuuuuuuk...",
+    "....kkkkkkkk....",
+    ".....kuuuuk.....",
+    ".....kkkkkk.....",
+    "................"
+  ]
+}

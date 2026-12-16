@@ -1,0 +1,26 @@
+{
+  "id": "vitamina",
+  "name": "Vitamina",
+  "cat": "drink",
+  "art": [
+    "............r...",
+    "...........r....",
+    "..........r.....",
+    "...kkkkkkkrkk...",
+    "...kwwwwwwrwk...",
+    "...kPPPPPPPPk...",
+    "...kwPPPPPPqk...",
+    "...kwPPPPPPqk...",
+    "....kPPPPPqk....",
+    "....kwPPPPqk....",
+    "....kPPPPPqk....",
+    "....kPPPPPqk....",
+    "....kUUUUUUk....",
+    "....kkkkkkkk....",
+    "................",
+    "................"
+  ],
+  "unlocks": [
+    "chocolate"
+  ]
+}
