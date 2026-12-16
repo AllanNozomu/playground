@@ -1,0 +1,23 @@
+{
+  "id": "petitgateau",
+  "name": "Petit Gâteau",
+  "cat": "dish",
+  "art": [
+    "......kkkk......",
+    ".....kwwWWk.....",
+    "....kwwWWWEk....",
+    "....kWWWWEEk....",
+    ".....kEEEEk.....",
+    "....kkkkkkkk....",
+    "...kBBbBBBBBk...",
+    "..kBbBBBBBBBBk..",
+    "..kBBBBBBBBBBk..",
+    ".kHhBBBBBBBBBBk.",
+    ".kHhHBBBBBBBBBk.",
+    "kHHhHHBBBBBBBBk.",
+    "kHHHHHhBBBBBBk..",
+    "kWHHHHHkkkkkkWk.",
+    ".kWWWWWWWWWWWk..",
+    "..kkkkkkkkkkk..."
+  ]
+}
