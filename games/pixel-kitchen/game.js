@@ -63,13 +63,20 @@ function start({ palette, categories, items }, recipeData) {
 
   function renderCatalog() {
     catalogEl.innerHTML = '';
+    const query = $('catalogSearch').value.trim().toLowerCase();
+    let shown = 0;
     for (const { id: cat, title } of categories) {
       const list = items.filter(it => it.cat === cat);
+      const visible = query
+        ? list.filter(it => unlocked.has(it.id) && (it.name.toLowerCase().includes(query) || it.id.toLowerCase().includes(query)))
+        : list;
+      if (query && !visible.length) continue;
+      shown += visible.length;
       const h = document.createElement('h2');
       h.textContent = `${title} (${list.filter(it => unlocked.has(it.id)).length}/${list.length})`;
       const grid = document.createElement('div');
       grid.className = 'grid';
-      for (const it of list) {
+      for (const it of visible) {
         const open = unlocked.has(it.id);
         const tile = document.createElement('div');
         tile.className = 'tile' + (open ? '' : ' locked') + (fresh.has(it.id) ? ' new' : '');
@@ -81,6 +88,7 @@ function start({ palette, categories, items }, recipeData) {
       }
       catalogEl.append(h, grid);
     }
+    if (query && !shown) catalogEl.innerHTML = '<p class="empty">No items match</p>';
     $('count').textContent = `${unlocked.size}/${items.length} discovered`;
     fresh = new Set();
   }
@@ -248,6 +256,7 @@ function start({ palette, categories, items }, recipeData) {
   $('openBook').addEventListener('click', () => { renderBook(); bookEl.showModal(); });
   $('closeBook').addEventListener('click', () => bookEl.close());
   $('bookSearch').addEventListener('input', renderBook);
+  $('catalogSearch').addEventListener('input', () => { renderCatalog(); renderCounter(); });
   $('cookedToggle').addEventListener('click', () => {
     onlyCooked = !onlyCooked;
     $('cookedToggle').setAttribute('aria-pressed', onlyCooked);
