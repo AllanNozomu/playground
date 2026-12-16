@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanji Cards · JLPT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Kanji Cards</h1>
+    <div class="controls">
+      <div class="group" id="levels" role="radiogroup" aria-label="JLPT level"></div>
+      <div class="group" id="modes" role="radiogroup" aria-label="Mode">
+        <button data-mode="k2r" aria-pressed="true">Kanji → Reading</button>
+        <button data-mode="r2k" aria-pressed="false">Meaning → Kanji</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="score"><span id="score">0 / 0</span> <span id="progress"></span></div>
+
+    <section class="card" id="card">
+      <div class="prompt" id="prompt"></div>
+      <div class="details" id="details" hidden></div>
+    </section>
+
+    <div class="options" id="options"></div>
+
+    <button class="next" id="next" hidden>Next →</button>
+    <p class="hint">Keys: 1–4 to answer · Enter for next</p>
+  </main>
+
+  <footer>
+    Kanji data: <a href="http://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC</a> (EDRDG, CC BY-SA 4.0),
+    JLPT levels from <a href="http://www.tanos.co.uk/jlpt/">tanos.co.uk</a>,
+    via <a href="https://github.com/davidluzgouveia/kanji-data">kanji-data</a>.
+  </footer>
+
+  <script src="kanji-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

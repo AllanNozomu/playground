@@ -1,0 +1,161 @@
+// Kanji Cards: JLPT flash cards with 4-choice answers. No dependencies.
+// KANJI rows come from kanji-data.js: [kanji, level, meanings, on, kun]
+
+const LEVELS = [5, 4, 3, 2, 1];
+const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+
+const shuffle = (a) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const toCard = ([kanji, level, meanings, on, kun]) => ({ kanji, level, meanings, on, kun });
+
+// "か.つ" -> "か(つ)": okurigana shown in parentheses.
+const fmtKun = (r) => r.replace(/\.(.+)$/, "($1)");
+const readingText = (c) =>
+  [c.on.slice(0, 3).join("、"), c.kun.slice(0, 3).map(fmtKun).join("、")].filter(Boolean).join(" / ");
+const meaningText = (c) => c.meanings.join(", ");
+
+function buildDeck() {
+  state.deck = shuffle(KANJI.filter((r) => r[1] === state.level).map(toCard));
+  state.pos = 0;
+  state.right = state.total = 0;
+}
+
+// Three distractors from the same level whose shown label differs from the answer's and from each other.
+function pickOptions(card, label) {
+  const seen = new Set([label(card)]);
+  const picks = [card];
+  for (const c of shuffle(state.deck.slice())) {
+    if (picks.length === 4) break;
+    const l = label(c);
+    if (c.kanji === card.kanji || seen.has(l)) continue;
+    seen.add(l);
+    picks.push(c);
+  }
+  return shuffle(picks);
+}
+
+function render() {
+  if (state.pos >= state.deck.length) {
+    shuffle(state.deck);
+    state.pos = 0;
+  }
+  const card = (state.card = state.deck[state.pos]);
+  state.answered = false;
+
+  const prompt = $("prompt");
+  prompt.replaceChildren();
+  if (state.mode === "k2r") {
+    prompt.append(el("div", "kanji", card.kanji));
+  } else {
+    prompt.append(el("div", "meaning", meaningText(card)), el("div", "readings", readingText(card)));
+  }
+
+  const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
+  const box = $("options");
+  box.className = "options" + (state.mode === "r2k" ? " kanji" : "");
+  box.replaceChildren(
+    ...pickOptions(card, label).map((c, i) => {
+      const b = el("button");
+      b.append(el("span", "n", String(i + 1)), document.createTextNode(label(c)));
+      b.dataset.kanji = c.kanji;
+      b.onclick = () => answer(b);
+      return b;
+    })
+  );
+
+  $("details").hidden = true;
+  $("next").hidden = true;
+  $("score").textContent = `${state.right} / ${state.total}`;
+  $("progress").textContent = `· card ${state.pos + 1} of ${state.deck.length}`;
+}
+
+function answer(btn) {
+  if (state.answered) return;
+  state.answered = true;
+  const card = state.card;
+  const ok = btn.dataset.kanji === card.kanji;
+  state.total++;
+  if (ok) state.right++;
+
+  for (const b of $("options").children) {
+    b.disabled = true;
+    if (b.dataset.kanji === card.kanji) b.classList.add("ok");
+  }
+  if (!ok) btn.classList.add("bad");
+
+  const d = $("details");
+  const dl = el("dl");
+  const row = (k, v) => dl.append(el("dt", null, k), el("dd", null, v || "—"));
+  row("Meaning", meaningText(card));
+  row("On'yomi", card.on.join("、"));
+  row("Kun'yomi", card.kun.map(fmtKun).join("、"));
+  row("Level", "N" + card.level);
+  d.replaceChildren(el("div", "big", card.kanji), dl);
+  d.hidden = false;
+
+  $("score").textContent = `${state.right} / ${state.total}`;
+  $("next").hidden = false;
+  $("next").focus();
+}
+
+function next() {
+  state.pos++;
+  render();
+}
+
+function setPressed(group, match) {
+  for (const b of $(group).children) b.setAttribute("aria-pressed", String(match(b)));
+}
+
+// Level buttons
+for (const lv of LEVELS) {
+  const b = el("button", null, "N" + lv);
+  b.dataset.level = lv;
+  b.onclick = () => {
+    state.level = lv;
+    setPressed("levels", (x) => +x.dataset.level === lv);
+    buildDeck();
+    render();
+  };
+  $("levels").append(b);
+}
+setPressed("levels", (x) => +x.dataset.level === state.level);
+
+// Mode buttons
+for (const b of $("modes").children) {
+  b.onclick = () => {
+    state.mode = b.dataset.mode;
+    setPressed("modes", (x) => x === b);
+    render();
+  };
+}
+
+$("next").onclick = next;
+
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!state.answered && e.key >= "1" && e.key <= "4") {
+    const b = $("options").children[+e.key - 1];
+    if (b) answer(b);
+  } else if (state.answered && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    next();
+  }
+});
+
+buildDeck();
+render();
