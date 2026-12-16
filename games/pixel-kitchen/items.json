@@ -28,7 +28,12 @@
     "u": "#4a78d8",
     "U": "#a8d8f8",
     "e": "#f6e6c8",
-    "E": "#d4b890"
+    "E": "#d4b890",
+    "c": "#f4c4a4",
+    "C": "#d0906c",
+    "P": "#f6b0b0",
+    "h": "#b06c24",
+    "H": "#6e3c12"
   },
   "categories": [
     {
@@ -262,6 +267,98 @@
       ]
     },
     {
+      "id": "beef",
+      "name": "Beef",
+      "cat": "food",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "....kkkkkkk.....",
+        "..kkrrrrrrrkk...",
+        ".krrwrrrrrrrrk..",
+        ".krrrwwrrrrwrrk.",
+        "krrrrrrwrrrwrrrk",
+        "krrwrrrrwrrrrRRk",
+        "krrrwrrrrrrRRwwk",
+        ".kRrrrrrrRRRwwk.",
+        "..kRRRRRRRwwwk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "chicken",
+      "name": "Chicken",
+      "cat": "food",
+      "art": [
+        "................",
+        ".......kkkkk....",
+        ".....kkcccccck..",
+        "....kcwccccccCk.",
+        "....kcwcccccCCk.",
+        "....kccccccccCk.",
+        "....kccccccCCCk.",
+        ".....kcccCCCCk..",
+        "....kkkCCCCkk...",
+        "...kwgkkkkk.....",
+        "..kwgk..........",
+        ".kwwgk..........",
+        "kwwwk...........",
+        "kwwk............",
+        ".kk.............",
+        "................"
+      ]
+    },
+    {
+      "id": "pork",
+      "name": "Pork",
+      "cat": "food",
+      "art": [
+        "................",
+        "................",
+        "....kkkkkkkk....",
+        "..kkwwwwwwwwkk..",
+        ".kwwPPPPPPPPwwk.",
+        ".kwPPqPPPPPPPwk.",
+        "kwPPPPPPPqPPPwk.",
+        "kwPPqPPPPPPPPwk.",
+        "kwPPPPPPPPPPwk..",
+        ".kwPPPPPqPPPwk..",
+        ".kwPPPPPPPPwk...",
+        "..kwwPPPPwwk....",
+        "...kkwwwwkk.....",
+        ".....kkkk.......",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "potato",
+      "name": "Potato",
+      "cat": "food",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "....kkkkkkk.....",
+        "..kktttttttkk...",
+        ".kttTttttttttk..",
+        "kttttttTttttTtk.",
+        "ktTtttttttttttk.",
+        "kttttttttTtttTk.",
+        ".kTtttTtttttTTk.",
+        "..kTTTTTTTTTTk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "rice",
       "name": "Rice",
       "cat": "ingredient",
@@ -379,6 +476,29 @@
       ]
     },
     {
+      "id": "curryroux",
+      "name": "Curry Roux",
+      "cat": "ingredient",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "..kkkkkkkkkkkkk.",
+        "..khhhkhhhkhhhk.",
+        "..khHhkhHhkhHhk.",
+        "..khhHkhhHkhhHk.",
+        "..kkkkkkkkkkkkk.",
+        "..khhhkhhhkhhhk.",
+        "..khHhkhHhkhHhk.",
+        "..khhHkhhHkhhHk.",
+        "..kkkkkkkkkkkkk.",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "onigiri",
       "name": "Onigiri",
       "cat": "dish",
@@ -458,7 +578,8 @@
       "name": "Boiled Egg",
       "cat": "dish",
       "unlocks": [
-        "onion"
+        "onion",
+        "potato"
       ],
       "art": [
         "................",
@@ -485,7 +606,8 @@
       "cat": "dish",
       "unlocks": [
         "lettuce",
-        "tomato"
+        "tomato",
+        "teppan"
       ],
       "art": [
         "................",
@@ -565,7 +687,8 @@
       "name": "Omelette",
       "cat": "dish",
       "unlocks": [
-        "oil"
+        "oil",
+        "oven"
       ],
       "art": [
         "................",
@@ -654,6 +777,106 @@
         "..kGGGGGGGGGGk..",
         "...kkkkkkkkkk...",
         "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "teppanyaki",
+      "name": "Teppanyaki",
+      "cat": "dish",
+      "unlocks": [
+        "beef",
+        "chicken",
+        "pork"
+      ],
+      "art": [
+        "................",
+        "................",
+        ".....g....g.....",
+        "....g....g......",
+        ".....g....g.....",
+        "..kkkkkkkkkkkk..",
+        ".kGzzzzzzzzzzGk.",
+        "kkGzrrrRzznNzGkk",
+        "kBGzrwrRzyzzzGBk",
+        "kkGzRRRRzzttzGkk",
+        ".kGzzzzzzzzzzGk.",
+        ".kGGGGGGGGGGGGk.",
+        "..kkkkkkkkkkkk..",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "bakedpotato",
+      "name": "Baked Potato",
+      "cat": "dish",
+      "unlocks": [
+        "curryroux"
+      ],
+      "art": [
+        "................",
+        "................",
+        "................",
+        ".......yy.......",
+        ".....kwyywk.....",
+        "...kkwwwwwwkk...",
+        "..kgkwwwwwwkgk..",
+        ".kgwgkwwwwkgwgk.",
+        "kgwgggkkkkgggwgk",
+        "kggwgggggggwggGk",
+        "kgggggwggggggGGk",
+        ".kGgggggggggGGk.",
+        "..kGGGGGGGGGGk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "curry",
+      "name": "Curry",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "....hhhhhhhh....",
+        "..hhoHhhthhHhh..",
+        ".hhHhhthhhohhhH.",
+        "kkkkkkkkkkkkkkkk",
+        "kwwwwwwwwwwwwwwk",
+        ".kwgwwwwwwwwwwk.",
+        ".kwwgwwwwwwwwwk.",
+        "..kwwwwwwwwwgk..",
+        "...kwwwwwwwgk...",
+        "....kkkkkkkk....",
+        ".....kggggk.....",
+        ".....kkkkkk....."
+      ]
+    },
+    {
+      "id": "karerice",
+      "name": "Kare Rice",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "..kkkkkkkkkkkk..",
+        ".kUUUUUUUUUUUUk.",
+        "kUwwwwwhhhhhhUUk",
+        "kUwWwwhhohhHhhUk",
+        "kUwwwWhthhhhhhUk",
+        "kUwwwwhhhHhthhUk",
+        "kUUwWwwhhhhhUUUk",
+        ".kuUUUUUUUUUUuk.",
+        "..kkkkkkkkkkkk..",
         "................",
         "................"
       ]
@@ -771,6 +994,52 @@
         "kggggggggggggggk",
         ".kkkkkkkkkkkkkk.",
         "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "teppan",
+      "name": "Teppan Grill",
+      "cat": "utensil",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "..kkkkkkkkkkkk..",
+        ".kGzzzzzzzzzzGk.",
+        "kkGzgzzzzzzzzGkk",
+        "kBGzzzzzzzzzzGBk",
+        "kkGzzzzzzzzzzGkk",
+        ".kGzzzzzzzzzzGk.",
+        ".kGGGGGGGGGGGGk.",
+        "..kkkkkkkkkkkk..",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "oven",
+      "name": "Oven",
+      "cat": "utensil",
+      "art": [
+        "................",
+        ".kkkkkkkkkkkkkk.",
+        ".kgGgGgggggggGk.",
+        ".kkkkkkkkkkkkkk.",
+        ".kgkkkkkkkkkkgk.",
+        ".kgkzzzzzzzzkgk.",
+        ".kgkzoooooozkgk.",
+        ".kgkzzzzzzzzkgk.",
+        ".kgkkkkkkkkkkgk.",
+        ".kgggggggggggGk.",
+        ".kGGGGGGGGGGGGk.",
+        ".kkkkkkkkkkkkkk.",
+        "..kk........kk..",
         "................",
         "................",
         "................"

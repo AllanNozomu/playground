@@ -1,7 +1,8 @@
 {
   "groups": {
     "fish": ["salmon", "tuna"],
-    "fruit": ["apple", "strawberry", "banana"]
+    "fruit": ["apple", "strawberry", "banana"],
+    "meat": ["beef", "chicken", "pork"]
   },
   "recipes": [
     { "makes": "onigiri", "ingredients": ["rice", "nori"] },
@@ -15,6 +16,10 @@
     { "makes": "pancake", "ingredients": ["flour", "egg", "sugar", "fryingpan"] },
     { "makes": "pie", "ingredients": ["flour", "sugar", "bakingtray", { "oneOf": "fruit", "flavor": true }] },
     { "makes": "cake", "ingredients": ["egg", "flour", "sugar", "oil", "bakingtray", { "optional": "fruit", "max": 1, "flavor": true }] },
+    { "makes": "teppanyaki", "ingredients": ["teppan", { "oneOf": [{ "oneOf": "fish" }, { "oneOf": "meat" }], "flavor": true }] },
+    { "makes": "bakedpotato", "ingredients": ["potato", "oven"] },
+    { "makes": "curry", "ingredients": ["pan", "curryroux", "potato", "onion"] },
+    { "makes": "karerice", "ingredients": ["curry", "rice"] },
     { "makes": "applejuice", "ingredients": ["apple", "mixer"] }
   ]
 }

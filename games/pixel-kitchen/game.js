@@ -94,14 +94,14 @@ function start({ palette, categories, items }, recipeData) {
   function combine() {
     if (onCounter.length < 2) return say('Put at least two items on the counter.');
     const hit = lookup[recipeKey(onCounter)];
-    onCounter = [];
-    renderCounter();
-    if (!hit) {
+    if (!hit) { // keep the items so the player can adjust them
       counterEl.classList.remove('shake');
       void counterEl.offsetWidth; // restart the animation
       counterEl.classList.add('shake');
       return say('Nothing happened…');
     }
+    onCounter = [];
+    renderCounter();
     const it = byId[hit.makes];
     const name = chip(it, dishName(it, hit.flavor));
     const done = made[it.id] ||= new Set();
