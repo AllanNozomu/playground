@@ -61,8 +61,8 @@ function start({ palette, categories, items }, recipeData) {
     return `${it.name} flavors (${done.size}/${flavors[it.id].size}):\n${list}`;
   }
 
-  // Hidden link #unlock-all shows every item as open without changing progress.
-  const isOpen = id => unlocked.has(id) || showAll();
+  // Hidden link #answers shows every item as open (and every recipe, see below) without changing progress.
+  const isOpen = id => unlocked.has(id) || showAnswers();
 
   function renderCatalog() {
     catalogEl.innerHTML = '';
@@ -216,11 +216,9 @@ function start({ palette, categories, items }, recipeData) {
   $('combine').addEventListener('click', combine);
   $('clear').addEventListener('click', () => { onCounter = []; renderCounter(); say(''); });
 
-  // Recipe book: recipes of dishes made so far. Hidden link: #answers shows every recipe.
+  // Recipe book: recipes of dishes made so far. Hidden link: #answers shows every recipe and opens every item.
   const bookEl = $('book');
   const showAnswers = () => location.hash === '#answers';
-  // Hidden link: #unlock-all shows every item in the menu, without marking anything as cooked.
-  const showAll = () => location.hash === '#unlock-all';
   const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
   const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
   const groupKind = e => Object.keys(groupWords).find(k => k in e);
