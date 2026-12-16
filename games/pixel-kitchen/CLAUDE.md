@@ -27,6 +27,13 @@ The subagent starts cold, so its prompt must be self-contained:
 After it reports back, rerun the validation yourself before telling the user
 the work is done.
 
+## Branches and pull requests
+
+- Do new content work (new ingredients, dishes, recipes, art) on its own
+  branch, named like `pixel-kitchen/<topic>`, never directly on `main`.
+- When a big chunk of new content is finished, push that branch and open a
+  pull request into `main`. Never push `main` itself; the user merges.
+
 ## Data rules
 
 - See `README.md` for the item and recipe format.
