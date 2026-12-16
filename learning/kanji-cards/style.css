@@ -69,5 +69,11 @@ main { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 1rem 1
 }
 .next[hidden], .details[hidden] { display: none; }
 .hint { text-align: center; color: var(--muted); font-size: .85rem; }
+.hint .link { border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; padding: .3rem .7rem; cursor: pointer; }
+.hint .link:hover { border-color: var(--accent); }
+.details .similar { display: flex; flex-wrap: wrap; gap: .25rem .4rem; }
+.details .sim { border: 1px solid var(--line); border-radius: 6px; padding: 0 .35rem; font-size: .9rem; cursor: help; }
+.details .sim b { font-size: 1.2rem; font-weight: normal; }
+.details .sim small { color: var(--muted); }
 footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 1rem; }
 footer a { color: inherit; }

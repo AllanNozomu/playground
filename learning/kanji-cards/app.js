@@ -1,6 +1,7 @@
 // Kanji Cards: JLPT flash cards with 4-choice answers. No dependencies.
 // KANJI rows come from kanji-data.js: [kanji, level, meanings, on, kun]
 // WORDS rows come from words-data.js: [word, level, meanings, reading] (kanji compounds like 天気)
+// SIMILAR comes from similar-data.js: { kanji: "look-alike kanji" }
 
 const LEVELS = [5, 4, 3, 2, 1];
 const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
@@ -31,6 +32,28 @@ const fmtKun = (r) => r.replace(/\.(.+)$/, "($1)");
 const readingText = (c) =>
   c.word ? c.reading : [c.kun.slice(0, 3).map(fmtKun).join("、"), c.on.slice(0, 3).join("、")].filter(Boolean).join("\n");
 const meaningText = (c) => c.meanings.join(", ");
+
+// Answer log, kept in localStorage and saved as a JSON file for later analysis.
+const LOG_KEY = "kanjiCards.log";
+const loadLog = () => {
+  try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch { return []; }
+};
+function logAnswer(entry) {
+  const log = loadLog();
+  log.push(entry);
+  localStorage.setItem(LOG_KEY, JSON.stringify(log));
+  updateLogButton(log.length);
+}
+const updateLogButton = (n) => ($("save-log").textContent = `Save log (${n})`);
+function saveLog() {
+  const log = loadLog();
+  const blob = new Blob([JSON.stringify(log, null, 1)], { type: "application/json" });
+  const a = el("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `kanji-cards-log-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 
 function buildDeck() {
   state.deck = shuffle([
@@ -104,6 +127,21 @@ function answer(btn) {
   }
   if (!ok) btn.classList.add("bad");
 
+  const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
+  const byKanji = new Map([...$("options").children].map((b) => [b.dataset.kanji, b]));
+  logAnswer({
+    time: new Date().toISOString(),
+    level: "N" + card.level,
+    mode: state.mode === "k2r" ? "kanji→reading" : "meaning→kanji",
+    kind: card.word ? "word" : "kanji",
+    card: card.kanji,
+    answer: label(card),
+    correct: ok,
+    chosen: btn.dataset.kanji,
+    chosenAnswer: label(state.deck.find((c) => c.kanji === btn.dataset.kanji)),
+    options: [...byKanji.keys()],
+  });
+
   const d = $("details");
   const dl = el("dl");
   const row = (k, v) => dl.append(el("dt", null, k), el("dd", null, v || "—"));
@@ -115,6 +153,18 @@ function answer(btn) {
   } else {
     row("Kun'yomi", card.kun.map(fmtKun).join("、"));
     row("On'yomi", card.on.join("、"));
+    const similar = [...(SIMILAR[card.kanji] || "")].map((ch) => kanjiByChar.get(ch));
+    if (similar.length) {
+      dl.append(el("dt", null, "Looks like"));
+      const dd = el("dd", "similar");
+      for (const [ch, lv, meanings, on, kun] of similar) {
+        const s = el("span", "sim");
+        s.title = [kun.slice(0, 2).map(fmtKun).join("、"), on.slice(0, 2).join("、")].filter(Boolean).join(" / ");
+        s.append(el("b", null, ch), document.createTextNode(` ${meanings[0]} `), el("small", null, "N" + lv));
+        dd.append(s);
+      }
+      dl.append(dd);
+    }
   }
   row("Level", "N" + card.level);
   d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), dl);
@@ -158,6 +208,8 @@ for (const b of $("modes").children) {
 }
 
 $("next").onclick = next;
+$("save-log").onclick = saveLog;
+updateLogButton(loadLog().length);
 
 document.addEventListener("keydown", (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
