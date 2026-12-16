@@ -55,6 +55,14 @@
     { "makes": "jam", "ingredients": ["sugar", "pan", { "oneOf": "fruit", "flavor": true }] },
     { "makes": "cookies", "ingredients": ["flour", "sugar", "butter", "bakingtray", "oven", { "optional": ["chocolate"], "max": 1, "flavor": true }] },
     { "makes": "donut", "ingredients": ["flour", "sugar", "egg", "milk", "deepfryer"] },
-    { "makes": "mashedpotato", "ingredients": ["potato", "milk", "butter", "pan"] }
+    { "makes": "mashedpotato", "ingredients": ["potato", "milk", "butter", "pan"] },
+    { "makes": "condensedmilk", "ingredients": ["milk", "sugar", "pan"] },
+    { "makes": "brigadeiro", "ingredients": ["condensedmilk", "chocolate", "butter", "pan"] },
+    { "makes": "pudim", "ingredients": ["condensedmilk", "egg", "milk", "oven"] },
+    { "makes": "paodequeijo", "ingredients": ["cassavaflour", "cheese", "egg", "milk", "oven"] },
+    { "makes": "coxinha", "ingredients": ["chicken", "flour", "breadcrumbs", "deepfryer"] },
+    { "makes": "pastel", "ingredients": ["flour", "water", "deepfryer", { "oneOf": ["cheese", "beef", "chicken"], "flavor": true }] },
+    { "makes": "farofa", "ingredients": ["cassavaflour", "butter", "fryingpan", { "optional": ["onion", "sausage"] }] },
+    { "makes": "cocada", "ingredients": ["coconut", "sugar", "pan"] }
   ]
 }

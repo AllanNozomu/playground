@@ -539,6 +539,30 @@
       ]
     },
     {
+      "id": "coconut",
+      "name": "Coconut",
+      "cat": "food",
+      "start": true,
+      "art": [
+        "................",
+        "....kkkkkkkk....",
+        "...kWWWWWWWWk...",
+        "..kWWwWWWWWWk...",
+        "..kkkkkkkkkkkk..",
+        ".kTTTTBTTTTTTk..",
+        ".kTbTTTTTTBTTk..",
+        ".kTTTTTBTTbTTTk.",
+        ".kTBTTTTTbTTTTk.",
+        ".kbTTTTTTTTBTTk.",
+        "..kbTTTTTTTBBk..",
+        "..kBBbbbbbbBBk..",
+        "...kBBBBBBBBk...",
+        "....kkkkkkkk....",
+        "................",
+        "................"
+      ]
+    },
+    {
       "id": "rice",
       "name": "Rice",
       "cat": "ingredient",
@@ -1036,6 +1060,53 @@
         ".krrrrrrrrrRRrk.",
         ".krRRRRRRRRRRrk.",
         "..kkkkkkkkkkkk.."
+      ]
+    },
+    {
+      "id": "cassavaflour",
+      "name": "Cassava Flour",
+      "cat": "ingredient",
+      "start": true,
+      "art": [
+        ".....kkkkkk.....",
+        "....kEEEEEEk....",
+        "....kEeeeeEk....",
+        "...kkkTTTTkkk...",
+        "..kEEEEEEEEEEk..",
+        "..kEeeeEEEEEEk..",
+        "..kEeeeEEEEEEk..",
+        "..kEEEEEEEEEEk..",
+        "..kEEEEEEEEEEk..",
+        "..kEEEEEEEEEEk..",
+        "..kEEEEEEEEEEk..",
+        "..kEEEEEEEEEEk..",
+        "..kEEEEEEEEEEk..",
+        "...kEEEEEEEEk...",
+        "...kkkkkkkkkk...",
+        "................"
+      ]
+    },
+    {
+      "id": "condensedmilk",
+      "name": "Condensed Milk",
+      "cat": "ingredient",
+      "art": [
+        "................",
+        "................",
+        "......kWWk......",
+        ".....kWWWWk.....",
+        "..kkkkkkkkkkkk..",
+        "..kGGGGGGGGGGk..",
+        "..kgggggggggk...",
+        "..kgWWWWWWWgk...",
+        "..kgWuuuuuWgk...",
+        "..kgWuuuuuWgk...",
+        "..kgWWWWWWWgk...",
+        "..kggggggggGk...",
+        "..kGGGGGGGGGk...",
+        "..kkkkkkkkkkk...",
+        "................",
+        "................"
       ]
     },
     {
@@ -2089,6 +2160,167 @@
         ".kGGggggggggGGk.",
         "..kkGGGGGGGGkk..",
         "....kkkkkkkk....",
+        "................"
+      ]
+    },
+    {
+      "id": "brigadeiro",
+      "name": "Brigadeiro",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".kkk..kkk..kkk..",
+        "kBBBkkBBBkkBBBk.",
+        "kBhBkkBHBkkBhBk.",
+        "kBBbkkBBbkkBBbk.",
+        ".kkk..kkk..kkk..",
+        "krrrkkyyykkrrrk.",
+        "rRrRryYyYyrRrRr.",
+        ".kkk..kkk..kkk..",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "pudim",
+      "name": "Pudim",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "....kHHHHHHk....",
+        "...kHhhhhhhHk...",
+        "..kHhhhhhhhhHk..",
+        "..kyyy....yyyk..",
+        "..kYyy....yyYk..",
+        "..kYyy....yyYk..",
+        "..kYYYYYYYYYYk..",
+        "...kYYYYYYYYk...",
+        "...kkkkkkkkkk...",
+        ".kwwwwwwwwwwwwk.",
+        "kgggggggggggggk.",
+        ".kkkkkkkkkkkkkk.",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "paodequeijo",
+      "name": "Pão de Queijo",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".kkk..kkk..kkk..",
+        "kyyykkyyykkyyyk.",
+        "kyyYkkyyYkkyyYk.",
+        "kYYYkkYYYkkYYYk.",
+        ".kkk..kkk..kkk..",
+        "kwwwwwwwwwwwwwk.",
+        "kgggggggggggggk.",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "coxinha",
+      "name": "Coxinha",
+      "cat": "dish",
+      "art": [
+        "................",
+        "......kk........",
+        ".....kTTk.......",
+        ".....kTYTk......",
+        "....kYTTTk......",
+        "....kTTYTTk.....",
+        "...kYTTTTYk.....",
+        "...kTYTTTTTk....",
+        "..kTTTYTTTTk....",
+        "..kYTTTTTTYk....",
+        "..kThTTTTThk....",
+        "..kkkkkkkkkk....",
+        "kwwwwwwwwwwwwwk.",
+        "kgggggggggggggk.",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "pastel",
+      "name": "Pastel",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "..kYkYkYkYkYk...",
+        ".kyyyyyyyyyyk...",
+        ".kyYyyYyyyYyk...",
+        ".kyyyTyyyTyyk...",
+        ".kyYyyyyYyyyk...",
+        ".kyyyTyyyTyyk...",
+        "..kYkYkYkYkYk...",
+        "kwwwwwwwwwwwwk..",
+        "kgggggggggggggk.",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "farofa",
+      "name": "Farofa",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "..kYtTYtttYTk...",
+        ".kttYmtTtYtYk...",
+        ".ktYtwtYtTYtk...",
+        ".kYtTtYmtYTtk...",
+        "kkkkkkkkkkkkkk..",
+        "kbbbbbbbbbbbbk..",
+        "kBbbbbbbbbbbBk..",
+        ".kBBBBBBBBBBk...",
+        "..kkkkkkkkkkk...",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "id": "cocada",
+      "name": "Cocada",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".kkkkkk.kkkkkk..",
+        ".kwWWWk.kwWWWk..",
+        ".kWeWWk.kWeWWk..",
+        ".kWWeWk.kWWeWk..",
+        ".kttttk.kttttk..",
+        ".kkkkkk.kkkkkk..",
+        "kgggggggggggggk.",
+        "kkkkkkkkkkkkkkk.",
+        "................",
+        "................",
+        "................",
         "................"
       ]
     },
