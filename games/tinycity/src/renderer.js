@@ -861,7 +861,6 @@ export class CityView {
     }
     const whole = fresh();
     use(whole);
-    let skyTop = 5;                                                       // aircraft fly above the tallest roof
     // Giant ads for allannozomu.com.br, readable from far away: a banner down the side of
     // each of the four tallest towers, one facing each way (S, N, E, W), and a huge
     // board on the roof of the tallest.
@@ -895,7 +894,6 @@ export class CityView {
             s = e;
           }
         }));
-        skyTop = Math.max(skyTop, top + (i ? 0.5 : 2.9));
         if (i) return;
         // The tallest also carries a huge board on its roof.
         const W = 5, H = 1.9, yb = top + 0.5, out = (dz ? (z1 - z0) : (x1 - x0)) * -0.25;
@@ -914,12 +912,15 @@ export class CityView {
     // small plane towing a banner for allannozomu.com.br.
     {
       const share = Math.min(1, Math.max(0, Math.log(st.pop / 2000) / Math.log(500)));
-      // Places and heights in a few fixed steps, not per population, so a craft
-      // doesn't shift a little on every step of the slider.
-      const rawR = Math.min(HALF - 6, 8 + Math.sqrt(st.pop) * 0.1);
-      const R = [12, 18, 26, 38, HALF - 6].find((r) => r >= rawR) ?? HALF - 6;
-      skyTop = [8, 14, 22, 32, 48].find((h) => h >= skyTop) ?? Math.ceil(skyTop / 16) * 16;   // a few flight levels
-      const spot = (k, salt) => [(hash01(k, salt, 601) - 0.5) * 2 * R, (hash01(k, salt, 602) - 0.5) * 2 * R, hash01(k, salt, 603) * Math.PI * 2];
+      // Every craft stays put for as long as it is in the sky: its place comes from the
+      // population at which it first appears (`born`, the share at which it is added),
+      // and its height is fixed, clear of the tallest tower the city can ever build
+      // (80 floors, about 24.3, plus the roof board), so growth never moves it.
+      const SKY = 30;
+      const spot = (k, salt, born) => {
+        const p = 2000 * 500 ** Math.min(1, born), R = Math.min(HALF - 6, 8 + Math.sqrt(p) * 0.1);
+        return [(hash01(k, salt, 601) - 0.5) * 2 * R, (hash01(k, salt, 602) - 0.5) * 2 * R, hash01(k, salt, 603) * Math.PI * 2];
+      };
       const craft = (x, y, z, r, fn) => {                                // fn(P): P(lx, ly, lz, sx, sy, sz, color), nose along local +x
         const c = Math.cos(r), sn = Math.sin(r);
         fn((lx, ly, lz, sx, sy, sz, col) => props.put(x + lx * c + lz * sn, y + ly, z - lx * sn + lz * c, sx, sy, sz, col, r));
@@ -938,21 +939,22 @@ export class CityView {
       const LIVERIES = ['#d9302a', '#1f4fa8', '#2e8b57', '#f2c43d', '#7a3aa8'];
       const nPlanes = Math.round(share * 6);
       for (let k = 0; k < nPlanes; k++) {
-        const [x, z, r] = spot(k, 1);
-        plane(x, skyTop + 1.5 + hash01(k, 1, 604) * 2.5, z, r, k % 3 !== 2, LIVERIES[k % LIVERIES.length]);
+        const [x, z, r] = spot(k, 1, (k + 0.5) / 6);
+        plane(x, SKY + 3.5 + hash01(k, 1, 604) * 2.5, z, r, k % 3 !== 2, LIVERIES[k % LIVERIES.length]);
       }
       // Each helicopter has a job: hovering over its base, or anywhere for the others.
       const bases = [
         ...B.filter((b) => b.kind === 'hospital' || b.kind === 'clinic').slice(0, 2).map((b) => ({ b, job: 'medic' })),
         ...B.filter((b) => b.kind === 'police').slice(0, 2).map((b) => ({ b, job: 'police' })),
       ];
-      const nHeli = Math.round(share * 8);
-      // Just above the tallest roof within 4 tiles, so towers never hide them.
-      const roofNear = (x, z) => B.reduce((m, b) => (Math.abs(b.x + b.w / 2 - HALF - x) < 4 && Math.abs(b.y + b.h / 2 - HALF - z) < 4 ? Math.max(m, modelHeight(b)) : m), 0);
-      for (let k = 0; k < nHeli; k++) {
-        const base = bases[k], h = base?.b, job = base?.job || (k % 2 ? 'news' : 'tour');
-        const [x, z, r] = h ? [h.x + h.w / 2 - HALF + 0.4, h.y + h.h / 2 - HALF, k * 1.3] : spot(k, 2);
-        const y = Math.max(2.6, roofNear(x, z) + 1.2) + (h ? (k % 3) * 0.3 : hash01(k, 2, 604) * 1.5);
+      // The ones with a base hover over its roof, placed by the base alone; the others
+      // are numbered on their own, so a new hospital or police station doesn't send
+      // them elsewhere.
+      const nHeli = Math.round(share * 8), nBase = Math.min(nHeli, bases.length);
+      for (let k = 0; k < nBase + Math.max(0, nHeli - bases.length); k++) {
+        const base = k < nBase ? bases[k] : null, h = base?.b, j = k - nBase, job = base?.job || (j % 2 ? 'tour' : 'news');
+        const [x, z, r] = h ? [h.x + h.w / 2 - HALF + 0.4, h.y + h.h / 2 - HALF, hash01(h.x, h.y, 605) * Math.PI * 2] : spot(j, 2, (j + 4.5) / 8);
+        const y = h ? modelHeight(h) + 1.2 + Math.floor(hash01(h.x, h.y, 606) * 3) * 0.3 : SKY + hash01(j, 2, 604) * 1.5;
         const col = { medic: '#f2f2ee', police: '#f2f2ee', news: '#f2c43d', tour: '#d9302a' }[job];
         craft(x, y, z, r, (P) => {
           P(0, 0, 0, 0.4, 0.22, 0.2, col);                                                   // cabin
@@ -968,7 +970,7 @@ export class CityView {
         });
       }
       if (st.pop >= 3000) {                                                // the banner plane
-        const [x, z, h] = spot(0, 3), y = skyTop + 0.8, BW = 5.5, BH = 1.2, gap = 0.7;
+        const [x, z, h] = spot(0, 3, Math.log(1.5) / Math.log(500)), y = SKY + 2.2, BW = 5.5, BH = 1.2, gap = 0.7;
         const r = Math.floor(h / (Math.PI / 2)) * (Math.PI / 2);         // along a map axis: every view sees the banner at 45 degrees
         plane(x, y, z, r, false, '#d9302a');
         craft(x, y, z, r, (P) => {

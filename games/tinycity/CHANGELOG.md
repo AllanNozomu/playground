@@ -10,6 +10,10 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 
 - Auto-grow can now add a percentage of the population each tick instead of a fixed number: pick "%" next to the amount (default 5%). The city then grows faster as it gets bigger, by at least one person a tick; switching back to "people" brings back the number you had typed.
 
+**Fixed**
+
+- Planes, helicopters and the banner plane now stay exactly where they are as the city grows (with the slider or auto-grow). Before, they all jumped up together whenever a new tallest tower appeared, and helicopters crept up as buildings around them grew. Planes, the banner plane and the news and sightseeing helicopters now fly at one height above anything the city can ever build, and air ambulances and police helicopters hover over their own base.
+
 ## v13 — 2026-12-14
 
 `git log tinycity-v12..tinycity-v13 -- games/tinycity`
