@@ -63,6 +63,11 @@
     { "makes": "coxinha", "ingredients": ["chicken", "flour", "breadcrumbs", "deepfryer"] },
     { "makes": "pastel", "ingredients": ["flour", "water", "deepfryer", { "oneOf": ["cheese", "beef", "chicken"], "flavor": true }] },
     { "makes": "farofa", "ingredients": ["cassavaflour", "butter", "fryingpan", { "optional": ["onion", "sausage"] }] },
-    { "makes": "cocada", "ingredients": ["coconut", "sugar", "pan"] }
+    { "makes": "cocada", "ingredients": ["coconut", "sugar", "pan"] },
+    { "makes": "tortilla", "ingredients": ["corn", "water", "fryingpan"] },
+    { "makes": "taco", "ingredients": ["tortilla", { "oneOf": "meat", "flavor": true }, { "optional": ["guacamole", "cheese", "tomato", "onion", "lettuce"] }] },
+    { "makes": "burrito", "ingredients": ["tortilla", "rice", "beans", { "optional": ["beef", "chicken", "pork", "cheese"] }] },
+    { "makes": "nachos", "ingredients": ["tortilla", "cheese", "oven", { "optional": ["guacamole", "beans"] }] },
+    { "makes": "quesadilla", "ingredients": ["tortilla", "cheese", "fryingpan", { "optional": ["chicken"] }] }
   ]
 }
