@@ -7,7 +7,7 @@ import { ROOT } from './kinds.mjs';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
-// Serves ROOT on a free local port. `pages` adds generated files: { '/path.html': text }.
+// Serves ROOT on a free local port; pages load three from tools/node_modules, not the CDN. `pages` adds generated files: { '/path.html': text }.
 export async function serve(pages = {}) {
   const server = http.createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -15,6 +15,7 @@ export async function serve(pages = {}) {
     const file = normalize(join(ROOT, path === '/' ? 'index.html' : path));
     if (!file.startsWith(ROOT) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
+    if (extname(file) === '.html') return res.end(localThree(readFileSync(file, 'utf8')));
     res.end(readFileSync(file));
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -33,6 +34,6 @@ export function importMap() {
   const html = readFileSync(ROOT + 'index.html', 'utf8');
   // three comes from tools/node_modules (pinned to the CDN version), so the tools
   // also work where the CDN can't be reached.
-  return html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0]
-    .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\//g, '/tools/node_modules/three/');
+  return localThree(html.match(/<script type="importmap">[\s\S]*?<\/script>/)[0]);
 }
+const localThree = (html) => html.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\//g, '/tools/node_modules/three/');

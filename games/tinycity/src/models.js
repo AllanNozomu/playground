@@ -10,7 +10,7 @@ import { SHIRTS, SKIN, hashN } from './figures.js';
 import {
   FLOOR_H, pick, crowd, layout, carPark, meshFence, figD, fig, person, windTurbine, flowerBed,
   bench, lounger, parasol, shopFront, cafeTable, rnd01, bush, flowerPot, lowFence, zooTree,
-  parkTree, palmTree, mix, pixelText, perimeterFence, kiosk, outdoorGym,
+  parkTree, palmTree, mix, pixelText, perimeterFence, kiosk, outdoorGym, tvAerial,
 } from './parts.js';
 import { KINDS } from './kinds/index.js';
 
@@ -366,6 +366,68 @@ function adverts(B, v, floors) {
   panel(site ? 0.5 : 0.3, h, sd * (x + 0.012), top.y * 0.45, 0, sd * Math.PI / 2);
 }
 
+// Aerials on flat roofs: TV aerials, satellite dishes, flat internet dishes and, on
+// taller buildings, a communications mast with panel antennas and a red light. Only
+// some buildings, never on a helipad or beside a roof ad; spots are picked on the
+// highest flat roof, nearest the edges, and kept apart.
+function roofAerials(B, v, floors, w) {
+  if (B.look === 'Office tower') return;                                         // its roof is a helipad
+  if (floors >= 5 && mix(v + 1) % 5 === 0) return;                               // a roof ad stands there (adverts)
+  if (mix(v + 30) % 10 >= 6) return;
+  const probe = floorProbe(B), e = 0.05, half = w / 2 - 0.06, spots = [];
+  let best = -Infinity;
+  for (let x = -half; x <= half + 1e-9; x += 0.05) for (let z = -half; z <= half + 1e-9; z += 0.05) {
+    const p = probe(x, z);
+    if (!p || p.y < 0.5) continue;
+    if (![[e, 0], [-e, 0], [0, e], [0, -e]].every(([dx, dz]) => { const q = probe(x + dx, z + dz); return q && Math.abs(q.y - p.y) < 0.004; })) continue;
+    spots.push([x, z, p.y]);
+    best = Math.max(best, p.y);
+  }
+  const top = spots.filter((s) => Math.abs(s[2] - best) < 0.004);
+  if (!top.length) return;
+  const cx = top.reduce((a, s) => a + s[0], 0) / top.length, cz = top.reduce((a, s) => a + s[1], 0) / top.length;
+  top.sort((a, b) => Math.hypot(b[0] - cx, b[1] - cz) - Math.hypot(a[0] - cx, a[1] - cz) || a[0] - b[0] || a[1] - b[1]);
+  const n = 1 + mix(v + 31) % (floors >= 6 ? 3 : 2), used = [];
+  let mast = floors >= 9 && mix(v + 32) % 2 === 0;
+  for (let k = 0, i = mix(v + 33) % 4; k < n && i < top.length; i++) {
+    const [x, z, y] = top[i];
+    if (used.some(([ux, uz]) => Math.hypot(ux - x, uz - z) < 0.2)) continue;
+    used.push([x, z]);
+    const aim = Math.atan2(x - cx, z - cz) + ((mix(v + 40 + k) % 5) - 2) * 0.2;  // dishes face outwards
+    if (mast) { commMast(B, x, y, z, v + k, 0.5 + Math.min(floors, 40) * 0.012); mast = false; }
+    else [tvAerial, satDish, flatDish][mix(v + 50 + k) % 3](B, x, y, z, aim);
+    k++;
+  }
+}
+// A round satellite dish on a short stand, tilted up towards aim.
+function satDish(B, x, y, z, aim) {
+  B.box('plain', 0.04, 0.04, 0.04, x, y, z, '#8d9196');
+  const g = new THREE.CylinderGeometry(0.055, 0.012, 0.02, 14).rotateX(1.0);
+  B.add('plain', g, '#eceeef', x, y + 0.085, z, aim);
+  const s = Math.sin(aim), c = Math.cos(aim);
+  B.beam(x, y + 0.04, z, x + s * 0.045, y + 0.125, z + c * 0.045, 0.004, '#6b7177');
+}
+// A flat internet dish: a white panel tilted to the sky on a short pole.
+function flatDish(B, x, y, z, aim) {
+  B.cyl(0.006, 0.006, 0.07, x, y, z, '#6b7177', 5);
+  const g = new THREE.BoxGeometry(0.075, 0.006, 0.11).rotateX(0.6);
+  B.add('plain', g, '#f2f3f4', x, y + 0.085, z, aim);
+}
+// A communications mast: a pole of height h with three panel antennas, a microwave
+// drum and a red light on top.
+function commMast(B, x, y, z, v, h) {
+  B.box('plain', 0.07, 0.03, 0.07, x, y, z, '#8d9196');
+  B.cyl(0.008, 0.013, h, x, y + 0.03, z, '#c9ced4', 6);
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2 + (v % 3) * 0.3;
+    B.box('plain', 0.024, 0.11, 0.012, x + Math.sin(a) * 0.024, y + h - 0.15, z + Math.cos(a) * 0.024, '#eef0f2', { rot: a });
+  }
+  const a = (v % 7) * 0.9;
+  const g = new THREE.CylinderGeometry(0.028, 0.028, 0.018, 12).rotateX(Math.PI / 2);
+  B.add('plain', g, '#e4e6e8', x + Math.sin(a) * 0.03, y + h * 0.55, z + Math.cos(a) * 0.03, a);
+  B.sphere(0.012, x, y + h + 0.04, z, '#e03a2e');
+}
+
 // Snow maps: parks get snowmen (how many: the kind's `snowmen`).
 function snowmen(B, b, n) {
   for (let k = 0; k < n; k++) {
@@ -432,6 +494,7 @@ export function drawModel(B, b) {
   B.biome = biome;
   k.model?.(B, vb);
   if ((b.kind === 'house' && b.floors >= 3) || b.kind === 'big') adverts(B, vb.v, b.kind === 'big' ? 8 : b.floors);
+  if ((b.kind === 'house' && b.floors >= 3) || b.kind === 'big') roofAerials(B, vb.v, b.kind === 'big' ? 15 : b.floors, b.w);
   if (k.fence) {
     const depth = b.kind === 'airport' ? (b.w === 7 ? b.h : b.w) : layout(b).short;
     perimeterFence(B, b.kind === 'airport' ? 7 : layout(b).long, k.fence.depth || depth, k.fence);

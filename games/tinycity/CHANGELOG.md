@@ -9,6 +9,7 @@ in the game is `src/version.js` (it also appears in copied bug reports).
 **Added**
 
 - Auto-grow can now add a percentage of the population each tick instead of a fixed number: pick "%" next to the amount (default 5%). The city then grows faster as it gets bigger, by at least one person a tick; switching back to "people" brings back the number you had typed.
+- Rooftop aerials: about half the flat-roofed apartment blocks and towers now carry TV aerials, round satellite dishes or flat internet dishes, and taller ones may have a communications mast with panel antennas and a red light. Helipad roofs and roof ads stay clear. Some houses have a TV aerial on the ridge.
 
 **Fixed**
 

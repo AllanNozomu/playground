@@ -3,7 +3,7 @@
 import { defineKind } from './registry.js';
 import {
   FLOOR_H, AWNINGS, pick, look, gableRoof, placed, figD, fig, person, flowerBed, bench, shopFront,
-  cafeTable, rnd01, bush, flowerPot, lowFence, mix, car, dog, cat,
+  cafeTable, rnd01, bush, flowerPot, lowFence, mix, car, dog, cat, tvAerial,
 } from '../parts.js';
 import * as F from '../figures.js';
 import { CAR_COLS, hashN } from '../figures.js';
@@ -24,6 +24,7 @@ function house(B, b) {
   B.gable(w + 0.08, 0.24, d + 0.1, jx, h, jz, pick(ROOFS, v, 4));
   B.box('plain', 0.1, 0.18, 0.02, jx + w * 0.22, 0, jz + d / 2 + 0.01, '#6b4a33');
   B.box('plain', 0.07, 0.2, 0.07, jx - w * 0.28, h + 0.05, jz - 0.08, '#8a6f62');
+  if (mix(v + 21) % 3 === 0) tvAerial(B, jx + w * 0.2, h + 0.2, jz, (mix(v + 22) % 8) * 0.4); // a TV aerial on the ridge
   if ((v >>> 9) % 3 === 0) B.box('plain', 0.24, 0.12, 0.2, jx - w / 2 - 0.1, 0, jz + 0.08, pick(HOUSE_WALLS, v, 2)); // shed
   if ((v >>> 11) % 2 === 0) B.box('plain', 0.9, 0.06, 0.02, 0, 0, 0.44, '#e9e1d0'); // picket fence
   if (f <= 2) yardLife(B, v, -0.4, 0.4, jz + d / 2 + 0.05, 0.4);                      // pets, plants, someone outside
