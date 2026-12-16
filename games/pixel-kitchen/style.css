@@ -85,6 +85,24 @@ h2 { font-size: .95rem; color: #c9b6e4; margin: 1.2rem 0 .5rem; }
 .tile:hover { background: #4a3c5c; }
 .tile.locked { cursor: default; color: #6e6080; background: #322840; }
 .tile.new { animation: pop .6s; outline: 2px solid #f3c450; }
+.tile[data-tip] { position: relative; }
+.tile[data-tip]::after {
+  content: attr(data-tip);
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: .4rem .6rem;
+  background: #1d1625;
+  border: 2px solid #f3c450;
+  border-radius: 4px;
+  white-space: pre;
+  text-align: left;
+  pointer-events: none;
+}
+.tile[data-tip]:hover::after { display: block; }
 .tile img { width: 48px; height: 48px; margin-bottom: .3rem; }
 
 img { image-rendering: pixelated; pointer-events: none; }
