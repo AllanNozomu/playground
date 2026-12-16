@@ -41,6 +41,14 @@
     { "makes": "hamburger", "ingredients": ["bread", "beef", "fryingpan", { "optional": ["lettuce", "tomato", "cheese", "onion"] }] },
     { "makes": "popcorn", "ingredients": ["corn", "oil", "pan", { "optional": ["salt", "sugar"] }] },
     { "makes": "applejuice", "ingredients": ["apple", "mixer", { "optional": ["water"] }] },
-    { "makes": "milkshake", "ingredients": ["milk", "ice", "mixer", { "optional": ["apple", "strawberry", "banana", "chocolate"], "max": 1, "flavor": true }] }
+    { "makes": "milkshake", "ingredients": ["milk", "ice", "mixer", { "optional": ["apple", "strawberry", "banana", "chocolate"], "max": 1, "flavor": true }] },
+    { "makes": "misosoup", "ingredients": ["miso", "tofu", "water", "pan", { "optional": ["wakame", "onion"] }] },
+    { "makes": "tempura", "ingredients": ["shrimp", "flour", "egg", "oil", "deepfryer"] },
+    { "makes": "breadcrumbs", "ingredients": ["bread", "knife"] },
+    { "makes": "tonkatsu", "ingredients": ["pork", "flour", "egg", "breadcrumbs", "deepfryer"] },
+    { "makes": "katsucurry", "ingredients": ["tonkatsu", "curry", "rice"] },
+    { "makes": "gyoza", "ingredients": ["flour", "water", "pork", "cabbage", "fryingpan"] },
+    { "makes": "teriyaki", "ingredients": ["chicken", "soysauce", "sugar", "fryingpan"] },
+    { "makes": "yakisoba", "ingredients": ["noodles", "soysauce", "cabbage", "fryingpan", { "optional": ["pork", "chicken", "beef", "onion"] }] }
   ]
 }
