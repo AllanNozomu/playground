@@ -36,6 +36,10 @@ the work is done.
   `.` (transparent). Base items (anything no recipe makes) have
   `"start": true`. Items that a recipe makes have no `start` and stay locked
   until cooked.
+- Pixel art shows one item, big and centred, filling most of the tile. A
+  dish made of several of the same piece (brigadeiro, pão de queijo,
+  cookies, sushi) shows just one piece. Avoid a generic plate under the food
+  unless the plate is part of the dish (e.g. kare rice).
 - `recipes.json` holds one recipe per line. Two recipes must never match the
   same set of items.
 
