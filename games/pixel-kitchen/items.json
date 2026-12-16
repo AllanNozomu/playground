@@ -443,6 +443,54 @@
       ]
     },
     {
+      "id": "avocado",
+      "name": "Avocado",
+      "cat": "food",
+      "start": true,
+      "art": [
+        "................",
+        "................",
+        "......kkkk......",
+        ".....kNNNNk.....",
+        "....kNlllNk.....",
+        "....kNllllNk....",
+        "...kNllllllNk...",
+        "...kNlllllllNk..",
+        "..kNlllBBBlllNk.",
+        "..kNllBbbbBllNk.",
+        "..kNllBbbbBllNk.",
+        "..kNlllBBBlllNk.",
+        "...kNlllllllNk..",
+        "....kNNNNNNNk...",
+        ".....kkkkkkk....",
+        "................"
+      ]
+    },
+    {
+      "id": "corn",
+      "name": "Corn",
+      "cat": "food",
+      "start": true,
+      "art": [
+        "................",
+        ".......kk.......",
+        "......kyyk......",
+        ".....kyYyYk.....",
+        ".....kYyYyk.....",
+        "....kNyYyYNk....",
+        "....kNYyYyNk....",
+        "...kNnyYyYnNk...",
+        "...kNnYyYynNk...",
+        "..kNnnyYyYnnNk..",
+        "..kNnnYyYynnNk..",
+        "..kNnnnyYnnnNk..",
+        "...kNnnnnnnNk...",
+        "....kNNNNNNk....",
+        ".....kkkkkk.....",
+        "................"
+      ]
+    },
+    {
       "id": "rice",
       "name": "Rice",
       "cat": "ingredient",
@@ -731,30 +779,6 @@
       ]
     },
     {
-      "id": "sesame",
-      "name": "Sesame",
-      "cat": "ingredient",
-      "start": true,
-      "art": [
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "...eE.e.Ee.eE...",
-        "..eEeEeEeeEeEe..",
-        ".kkkkkkkkkkkkkk.",
-        ".kbbbbbbbbbbbbk.",
-        "..kbbbbbbbbbbk..",
-        "...kBbbbbbbBk...",
-        "....kkkkkkkk....",
-        "................",
-        "................",
-        "................"
-      ]
-    },
-    {
       "id": "cheese",
       "name": "Cheese",
       "cat": "ingredient",
@@ -1025,6 +1049,29 @@
         ".....kggggk.....",
         ".....kkkkkk.....",
         "................"
+      ]
+    },
+    {
+      "id": "guacamole",
+      "name": "Guacamole",
+      "cat": "dish",
+      "art": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "....nnNnnNnn....",
+        "..nNnlnrnnwnNn..",
+        ".nnlnwnnNnrnlnn.",
+        "kkkkkkkkkkkkkkkk",
+        "kGGGGGGGGGGGGGGk",
+        ".kGgGGGGGGGGGGk.",
+        ".kGGgGGGGGGGGGk.",
+        "..kGGGGGGGGGGk..",
+        "...kkkkkkkkkk...",
+        "....kGGGGGGk....",
+        "....kkkkkkkk...."
       ]
     },
     {
@@ -1530,6 +1577,29 @@
         ".kttttttttttttk.",
         ".kTTTTTTTTTTTTk.",
         "..kkkkkkkkkkkk..",
+        "................"
+      ]
+    },
+    {
+      "id": "popcorn",
+      "name": "Popcorn",
+      "cat": "dish",
+      "art": [
+        "................",
+        ".....ww..ww.....",
+        "...wwWwwwwWww...",
+        "..wwywwWwwywWw..",
+        ".wWwwwywwWwwwyw.",
+        ".kkkkkkkkkkkkkk.",
+        ".kwrrwwrrwwrrwk.",
+        ".kwrrwwrrwwrrwk.",
+        "..kwrrwwrrwwrk..",
+        "..kwrrwwrrwwrk..",
+        "..kwrrwwrrwwrk..",
+        "...kwrrwwrrwk...",
+        "...kwrrwwrrwk...",
+        "...kkkkkkkkkk...",
+        "................",
         "................"
       ]
     },
