@@ -79,6 +79,17 @@ export function meshFence(B, x1, z1, x2, z2) {
   for (let k = 0, n = Math.max(1, Math.round(len / 0.5)); k <= n; k++) B.box('plain', 0.014, H + 0.02, 0.014, x1 + (x2 - x1) * k / n, 0, z1 + (z2 - z1) * k / n, '#5d646b');
 }
 
+// TV aerial: a pole with a boom of crossbars (a Yagi), facing rot. Stands on y.
+export function tvAerial(B, x, y, z, rot = 0, h = 0.26) {
+  const c = '#5f666d', ca = Math.cos(rot), sa = Math.sin(rot);
+  B.cyl(0.006, 0.006, h, x, y, z, c, 5);
+  B.box('plain', 0.008, 0.008, 0.16, x, y + h - 0.01, z, c, { rot });           // the boom
+  for (let k = 0; k < 5; k++) {                                                  // crossbars, shorter to the front
+    const o = -0.065 + k * 0.032, len = 0.09 - k * 0.01;
+    B.box('plain', len, 0.005, 0.005, x + sa * o, y + h - 0.006, z + ca * o, c, { rot });
+  }
+}
+
 // Helipad: a concrete pad with a yellow ring and a white H, maybe a helicopter.
 export function helipad(B, x, z, s, v, y = 0) {
   B.box('plain', s, 0.02, s, x, y, z, '#8d9198');
