@@ -6,8 +6,8 @@ Hand each task to a subagent with its own context instead of doing it in the
 main session. Pick the model by the kind of task:
 
 - **Content: new ingredients, dishes, recipes, or pixel art changes** → a
-  subagent on the lowest-powered model (`haiku`). These tasks only touch
-  `items.json` and `recipes.json`.
+  subagent on `sonnet`. These tasks only touch `items.json` and
+  `recipes.json`.
 - **New functionality: new features, pages or screens, or any change to how
   the code or game works** (`game.js`, `recipes.js`, `index.html`,
   `style.css`, the data format) → a subagent on a stronger model (`sonnet`).
