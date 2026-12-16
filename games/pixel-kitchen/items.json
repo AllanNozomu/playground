@@ -62,6 +62,7 @@
       "id": "apple",
       "name": "Apple",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "........B.......",
@@ -85,6 +86,7 @@
       "id": "egg",
       "name": "Egg",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -108,6 +110,7 @@
       "id": "lettuce",
       "name": "Lettuce",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -131,6 +134,7 @@
       "id": "tomato",
       "name": "Tomato",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -178,6 +182,7 @@
       "id": "tuna",
       "name": "Tuna",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -201,6 +206,7 @@
       "id": "onion",
       "name": "Onion",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         ".......kk.......",
@@ -224,6 +230,7 @@
       "id": "strawberry",
       "name": "Strawberry",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -247,6 +254,7 @@
       "id": "banana",
       "name": "Banana",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -270,6 +278,7 @@
       "id": "beef",
       "name": "Beef",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -293,6 +302,7 @@
       "id": "chicken",
       "name": "Chicken",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         ".......kkkkk....",
@@ -316,6 +326,7 @@
       "id": "pork",
       "name": "Pork",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -339,6 +350,7 @@
       "id": "potato",
       "name": "Potato",
       "cat": "food",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -410,6 +422,7 @@
       "id": "flour",
       "name": "Flour",
       "cat": "ingredient",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -433,6 +446,7 @@
       "id": "sugar",
       "name": "Sugar",
       "cat": "ingredient",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -456,6 +470,7 @@
       "id": "oil",
       "name": "Oil",
       "cat": "ingredient",
+      "start": true,
       "art": [
         "................",
         "......kkkk......",
@@ -479,6 +494,7 @@
       "id": "curryroux",
       "name": "Curry Roux",
       "cat": "ingredient",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -502,6 +518,7 @@
       "id": "milk",
       "name": "Milk",
       "cat": "ingredient",
+      "start": true,
       "art": [
         "................",
         ".....kkkkkk.....",
@@ -525,6 +542,7 @@
       "id": "chocolate",
       "name": "Chocolate",
       "cat": "ingredient",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -1168,6 +1186,7 @@
       "id": "mixer",
       "name": "Mixer",
       "cat": "utensil",
+      "start": true,
       "art": [
         "................",
         ".....kkkkkk.....",
@@ -1191,6 +1210,7 @@
       "id": "bakingtray",
       "name": "Baking Tray",
       "cat": "utensil",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -1214,6 +1234,7 @@
       "id": "teppan",
       "name": "Teppan Grill",
       "cat": "utensil",
+      "start": true,
       "art": [
         "................",
         "................",
@@ -1237,6 +1258,7 @@
       "id": "oven",
       "name": "Oven",
       "cat": "utensil",
+      "start": true,
       "art": [
         "................",
         ".kkkkkkkkkkkkkk.",
@@ -1313,6 +1335,7 @@
       "id": "water",
       "name": "Water",
       "cat": "drink",
+      "start": true,
       "art": [
         "................",
         "................",
