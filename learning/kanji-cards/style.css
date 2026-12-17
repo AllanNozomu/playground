@@ -118,3 +118,4 @@ footer a { color: inherit; }
 .options button .label { display: inline; }
 rt { font-size: .55em; color: var(--muted); }
 .passage .text { line-height: 2.1; }
+a.link { text-decoration: none; display: inline-block; }
