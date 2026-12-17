@@ -279,12 +279,11 @@ function renderPlan() {
     first = addDays(t, 1);
   }
   const rows = [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  const upcoming = [];
-  for (let i = 0; i < q.length; i += S.perDay) upcoming.push(q.slice(i, i + S.perDay));
+  // An unfinished lesson is day 1. Its kanji are not in srs yet, so queue() still has them: leave them out of later days.
   const lessonNew = S.lesson && S.lesson.step !== "done" ? S.lesson.fresh : null;
-  if (lessonNew) upcoming.unshift(lessonNew);
-  // queue() skips kanji already in srs; an unfinished lesson's kanji are not in srs yet, so drop them from the rest.
-  if (lessonNew) for (let i = 1; i < upcoming.length; i++) upcoming[i] = upcoming[i].filter((k) => !lessonNew.includes(k));
+  const rest = lessonNew ? q.filter((k) => !lessonNew.includes(k)) : q;
+  const upcoming = lessonNew && lessonNew.length ? [lessonNew] : [];
+  for (let i = 0; i < rest.length; i += S.perDay) upcoming.push(rest.slice(i, i + S.perDay));
 
   const last = upcoming.length ? addDays(first, upcoming.length - 1) : null;
   $("plan-finish").textContent = last ? `· done by ${fmtDate(last)} (${upcoming.length} day${upcoming.length > 1 ? "s" : ""})` : "";
@@ -303,7 +302,7 @@ function renderPlan() {
   const SHOWN = 60;
   upcoming.slice(0, SHOWN).forEach((ks, i) => row(addDays(first, i), ks, i === 0 && first === t ? "now" : "future"));
   if (upcoming.length > SHOWN) list.append(el("p", "muted", `… and ${upcoming.length - SHOWN} more days.`));
-  if (!q.length && !lessonNew) list.append(el("p", "muted", "Nothing new left to learn: keep doing the daily reviews."));
+  if (!upcoming.length) list.append(el("p", "muted", "Nothing new left to learn: keep doing the daily reviews."));
 }
 // Export every sorted kanji with its status, for a spreadsheet or another app.
 const statusOf = (k) => {
