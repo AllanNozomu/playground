@@ -22,13 +22,13 @@ body {
 header { padding: 1rem; text-align: center; }
 h1 { margin: 0 0 .75rem; font-size: 1.4rem; }
 .controls { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
-.group { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.group { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
 .group button {
-  border: 0; background: var(--card); color: var(--fg); padding: .45rem .8rem;
-  font: inherit; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg);
+  padding: .45rem .8rem; font: inherit; font-size: 1.1rem; white-space: nowrap; cursor: pointer;
 }
-.group button + button { border-left: 1px solid var(--line); }
-.group button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.group button:hover { border-color: var(--accent); }
+.group button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 main { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 1rem 1rem; }
 .score { text-align: center; color: var(--muted); margin-bottom: .5rem; }
@@ -57,15 +57,15 @@ main { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 1rem 1
 }
 .options button:hover:not(:disabled) { border-color: var(--accent); }
 .options button:disabled { cursor: default; }
-.options button { white-space: pre-line; }
-.options button .n { display: block; font-size: .75rem; color: var(--muted); }
-.options.kanji button { font-size: 2.4rem; line-height: 1.2; }
+.options button { white-space: pre-line; font-size: 1.2rem; }
+.options button .n { display: block; font-size: .8rem; color: var(--muted); }
+.options.kanji button { font-size: 2.6rem; line-height: 1.2; }
 .options button.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
 .options button.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, var(--card)); }
 
 .next {
   display: block; width: 100%; margin-top: 1rem; padding: .8rem; border: 0; border-radius: 10px;
-  background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: #fff; font: inherit; font-size: 1.15rem; font-weight: 600; cursor: pointer;
 }
 .next[hidden], .details[hidden] { display: none; }
 .hint { text-align: center; color: var(--muted); font-size: .85rem; }
@@ -77,7 +77,7 @@ footer { text-align: center; color: var(--muted); font-size: .75rem; padding: 1r
 footer a { color: inherit; }
 
 #quiz[hidden], #browse[hidden], #browse-detail[hidden] { display: none; }
-.link { border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; padding: .3rem .7rem; cursor: pointer; }
+.link { border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: 1rem; padding: .4rem .8rem; cursor: pointer; }
 .link:hover { border-color: var(--accent); }
 .browse-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
 .browse-head h2 { margin: 0; font-size: 1.1rem; }
@@ -101,12 +101,12 @@ footer a { color: inherit; }
 .prompt .question { font-family: var(--jp); font-size: 1.15rem; font-weight: 600; margin-top: 1rem; padding-top: .8rem; border-top: 1px dashed var(--line); text-align: left; }
 .details .note { margin: .4rem 0; }
 .details .en { margin: .4rem 0; color: var(--muted); font-size: .9rem; }
-.options.particle button { font-size: 1.5rem; }
+.options.particle button { font-size: 1.7rem; }
 .options.reading { grid-template-columns: 1fr; }
 .options.reading button { min-height: 3rem; text-align: left; padding-left: 1rem; }
 .options.reading button .n { display: inline; margin-right: .6rem; }
 .prompt .sentence.past, .details .sentence.past { font-size: 1.3rem; text-align: left; }
-.options.past button { font-size: 1.15rem; }
+.options.past button { font-size: 1.3rem; }
 .group button[hidden] { display: none; }
 .options.sentence { grid-template-columns: 1fr; }
 .options.sentence button { min-height: 3rem; text-align: left; padding-left: 1rem; font-family: inherit; }
