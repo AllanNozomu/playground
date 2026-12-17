@@ -149,3 +149,4 @@ a.link { text-decoration: none; display: inline-block; }
   content: "✓"; position: absolute; top: -.45rem; right: -.45rem; width: 1.15rem; height: 1.15rem; border-radius: 50%;
   background: var(--accent); color: #fff; font: 700 .75rem/1.15rem system-ui, sans-serif; text-align: center;
 }
+.mark-bar [data-mark=""] { border-style: dashed; }
