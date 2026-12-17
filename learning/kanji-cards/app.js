@@ -340,15 +340,39 @@ function answer(btn) {
   $("next").focus();
 }
 
+// Status from the Learn page (learn.js, same localStorage): known, to learn, learning, mastered.
+function learnStatus() {
+  let L = {};
+  try { L = JSON.parse(localStorage.getItem("kanjiCards.learn")) || {}; } catch {}
+  const sorted = L.sorted || {}, srs = L.srs || {};
+  return (k) => (srs[k] ? (srs[k].box >= 5 ? "mastered" : "learning") : { known: "known", unknown: "to learn" }[sorted[k]] || "");
+}
+const BROWSE_FILTERS = ["all", "known", "to learn", "learning", "mastered", "not sorted"];
+state.browseFilter = "all";
+
 // Browse: every single kanji of the current level; pick one to see its details and compounds.
 function renderBrowse() {
-  const rows = KANJI.filter((r) => r[1] === state.level);
+  const status = learnStatus();
+  const all = KANJI.filter((r) => r[1] === state.level);
+  const match = (r, f) => f === "all" || (f === "not sorted" ? !status(r[0]) : status(r[0]) === f);
+  const filters = $("browse-filter");
+  filters.replaceChildren(
+    ...BROWSE_FILTERS.map((f) => {
+      const b = el("button", null, `${f} (${all.filter((r) => match(r, f)).length})`);
+      b.setAttribute("aria-pressed", String(f === state.browseFilter));
+      b.onclick = () => { state.browseFilter = f; renderBrowse(); };
+      return b;
+    })
+  );
+  const rows = all.filter((r) => match(r, state.browseFilter));
   $("browse-title").textContent = `N${state.level} kanji (${rows.length})`;
   $("browse-detail").hidden = true;
   $("browse-grid").replaceChildren(
     ...rows.map((r) => {
       const b = el("button", null, r[0]);
-      b.title = r[2][0];
+      const st = status(r[0]);
+      if (st) b.dataset.status = st;
+      b.title = r[2][0] + (st ? ` · ${st}` : "");
       b.onclick = () => showBrowseKanji(b, toCard(r));
       return b;
     })

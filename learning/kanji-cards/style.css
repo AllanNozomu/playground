@@ -119,3 +119,10 @@ footer a { color: inherit; }
 rt { font-size: .55em; color: var(--muted); }
 .passage .text { line-height: 2.1; }
 a.link { text-decoration: none; display: inline-block; }
+/* Status from the Learn page */
+.browse-filter { margin-bottom: .75rem; }
+.browse-filter button { font-size: .85rem; padding: .25rem .55rem; }
+.browse-grid button[data-status="known"] { border-color: var(--ok); }
+.browse-grid button[data-status="to learn"] { border-color: var(--bad); }
+.browse-grid button[data-status="learning"] { border-color: #c08a1e; }
+.browse-grid button[data-status="mastered"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }

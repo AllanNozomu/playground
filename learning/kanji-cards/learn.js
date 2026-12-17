@@ -286,6 +286,26 @@ function renderPlan() {
   if (upcoming.length > SHOWN) list.append(el("p", "muted", `… and ${upcoming.length - SHOWN} more days.`));
   if (!q.length && !lessonNew) list.append(el("p", "muted", "Nothing new left to learn: keep doing the daily reviews."));
 }
+// Export every sorted kanji with its status, for a spreadsheet or another app.
+const statusOf = (k) => {
+  const s = S.srs[k];
+  if (s) return s.box >= MASTERED ? "mastered" : "learning";
+  return { known: "known", unknown: "to learn" }[S.sorted[k]] || "";
+};
+$("export").onclick = () => {
+  const cell = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const lines = [["kanji", "level", "status", "meaning", "kun'yomi", "on'yomi", "next review"].join(",")];
+  for (const [k, level, meanings, on, kun] of KANJI) {
+    const status = statusOf(k);
+    if (!status) continue;
+    lines.push([k, "N" + level, status, meanings.join("; "), kun.join(" "), on.join(" "), S.srs[k]?.due || ""].map(cell).join(","));
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
+  a.download = `my-kanji-${today()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
 $("per-day").onchange = (e) => {
   S.perDay = Number(e.target.value);
   save();
@@ -299,8 +319,30 @@ function startLesson() {
   const fresh = queue().slice(0, S.perDay);
   const review = dueReviews(t);
   S.lesson = { date: t, fresh, review, step: fresh.length ? "learn" : "read", i: 0 };
-  if (!fresh.length && !review.length) S.lesson.step = "done";
   save();
+  renderToday();
+}
+
+// Before the lesson starts, today's group follows the current plan (per-day count, sorting).
+// It is fixed only when the lesson starts.
+function renderReady(box) {
+  const t = today();
+  const fresh = queue().slice(0, S.perDay);
+  const review = dueReviews(t);
+  $("today-head").textContent = `${fmtDate(t)} · ${fresh.length} new · ${review.length} to review`;
+  const card = el("section", "card");
+  if (!fresh.length && !review.length) {
+    card.append(el("p", null, "Nothing new or due today."));
+    box.append(card);
+    return;
+  }
+  for (const [label, ks] of [["New", fresh], ["Review", review]]) {
+    if (!ks.length) continue;
+    const chips = el("div", "chips");
+    for (const k of ks) chips.append(chip(k));
+    card.append(el("div", "muted", label), chips);
+  }
+  box.append(card, nextButton("Start lesson →", startLesson));
 }
 
 // Sentences that use kanji k, preferring ones whose other kanji are known or being learned.
@@ -350,10 +392,10 @@ function renderToday() {
     return;
   }
   const t = today();
-  if (!S.lesson || (S.lesson.step === "done" && S.lesson.date !== t)) startLesson();
   const L = S.lesson;
   const box = $("today");
   box.replaceChildren();
+  if (!L || (L.step === "done" && L.date !== t)) return renderReady(box);
   const head = L.date === t ? fmtDate(t) : `Unfinished lesson from ${fmtDate(L.date)}`;
   $("today-head").textContent = `${head} · ${L.fresh.length} new · ${L.review.length} to review`;
   ({ learn: renderLearn, read: renderRead, quiz: renderQuiz, done: renderDone })[L.step](box, L);
