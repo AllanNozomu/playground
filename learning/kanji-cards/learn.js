@@ -69,7 +69,26 @@ const dueReviews = (day) =>
 // ---- Views: the side menu (nav.js) links to learn.html#sort, #plan or #today ----
 const VIEWS = { sort: "Sort known / unknown", plan: "Study plan", today: "Today's lesson" };
 let view = "sort";
+// Until its quiz starts, a lesson follows the current plan: the per-day count, sorting and
+// reclassifying. The first kanji of the queue stay first, so the cards already seen stay the same.
+function syncLesson() {
+  const L = S.lesson;
+  if (!L || L.step === "done" || L.quiz) return;
+  const fresh = queue().slice(0, S.perDay);
+  const review = dueReviews(today());
+  if (fresh.join() === L.fresh.join() && review.join() === L.review.join()) return;
+  Object.assign(L, { fresh, review, date: today() });
+  delete L.sentences;
+  if (!fresh.length && !review.length) S.lesson = null;
+  else if (L.step === "learn") {
+    if (fresh.length) L.i = Math.min(L.i, fresh.length - 1);
+    else Object.assign(L, { step: "read", i: 0 });
+  }
+  save();
+}
+
 function route() {
+  syncLesson();
   const v = location.hash.slice(1);
   view = VIEWS[v] ? v : S.lesson || Object.keys(S.srs).length ? "today" : "sort";
   Nav.setCurrent(view);
@@ -309,6 +328,7 @@ $("export").onclick = () => {
 $("per-day").onchange = (e) => {
   S.perDay = Number(e.target.value);
   save();
+  syncLesson();
   renderPlan();
 };
 
@@ -508,6 +528,7 @@ function finishLesson(box, L) {
   const t = today();
   L.results = {};
   for (const k of [...L.fresh, ...L.review]) {
+    if (S.sorted[k] !== "unknown") continue; // reclassified in Browse during the lesson
     const pass = L.first[k + ":meaning"] && L.first[k + ":reading"];
     L.results[k] = pass;
     const s = S.srs[k];

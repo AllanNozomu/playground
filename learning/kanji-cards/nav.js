@@ -68,6 +68,13 @@ const Nav = (() => {
       side.append(a);
     }
   }
+  // Backup of all progress (progress.js).
+  side.append(make("div", "nav-title", "Your data"));
+  for (const [label, run] of [["Export all data", () => Progress.exportAll()], ["Import data…", () => Progress.importFile()]]) {
+    const btn = make("button", "nav-button", label);
+    btn.onclick = () => { close(); run(); };
+    side.append(btn);
+  }
   const scrim = make("div", "scrim");
   scrim.onclick = () => close();
   document.body.prepend(top, side, scrim);

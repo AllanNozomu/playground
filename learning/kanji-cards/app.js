@@ -339,15 +339,17 @@ function answer(btn) {
   $("next").focus();
 }
 
-// Status from the Learn page (learn.js, same localStorage): known, to learn, learning, mastered.
+// Status from the Learn page (progress.js): known, to learn, learning, mastered.
 function learnStatus() {
-  let L = {};
-  try { L = JSON.parse(localStorage.getItem("kanjiCards.learn")) || {}; } catch {}
-  const sorted = L.sorted || {}, srs = L.srs || {};
-  return (k) => (srs[k] ? (srs[k].box >= 5 ? "mastered" : "learning") : { known: "known", unknown: "to learn" }[sorted[k]] || "");
+  const L = Progress.load();
+  return (k) => Progress.statusOf(L, k);
 }
 const BROWSE_FILTERS = ["all", "known", "to learn", "learning", "mastered", "not sorted"];
 state.browseFilter = "all";
+// Select mode: tap kanji to select them, then mark them all with one status.
+state.selecting = false;
+state.selected = new Set();
+let lastPicked = -1;
 
 // Browse: every single kanji of the current level; pick one to see its details and compounds.
 function renderBrowse() {
@@ -372,10 +374,59 @@ function renderBrowse() {
       const st = status(r[0]);
       if (st) b.dataset.status = st;
       b.title = r[2][0] + (st ? ` · ${st}` : "");
-      b.onclick = () => showBrowseKanji(b, toCard(r));
+      if (state.selecting) b.setAttribute("aria-pressed", String(state.selected.has(r[0])));
+      b.onclick = (e) => (state.selecting ? pick(r[0], e.shiftKey) : showBrowseKanji(b, toCard(r)));
       return b;
     })
   );
+  $("browse-grid").classList.toggle("selecting", state.selecting);
+  renderSelectBar();
+}
+
+const shownKanji = () => [...$("browse-grid").children].map((b) => b.textContent);
+function pick(k, range) {
+  const shown = shownKanji();
+  const i = shown.indexOf(k);
+  if (range && lastPicked >= 0) {
+    const [a, b] = [Math.min(i, lastPicked), Math.max(i, lastPicked)];
+    for (const x of shown.slice(a, b + 1)) state.selected.add(x);
+  } else if (state.selected.has(k)) state.selected.delete(k);
+  else state.selected.add(k);
+  lastPicked = i;
+  for (const b of $("browse-grid").children) b.setAttribute("aria-pressed", String(state.selected.has(b.textContent)));
+  renderSelectBar();
+}
+function renderSelectBar() {
+  $("select-toggle").setAttribute("aria-pressed", String(state.selecting));
+  $("select-toggle").textContent = state.selecting ? "Done selecting" : "Select kanji";
+  $("select-tools").hidden = $("select-hint").hidden = !state.selecting;
+  $("mark-bar").hidden = !state.selecting || !state.selected.size;
+  $("select-count").textContent = `${state.selected.size} selected`;
+}
+$("select-toggle").onclick = () => {
+  state.selecting = !state.selecting;
+  state.selected.clear();
+  lastPicked = -1;
+  renderBrowse();
+};
+$("select-all").onclick = () => {
+  for (const k of shownKanji()) state.selected.add(k);
+  renderBrowse();
+};
+$("select-none").onclick = () => {
+  state.selected.clear();
+  lastPicked = -1;
+  renderBrowse();
+};
+for (const b of $("mark-bar").querySelectorAll("[data-mark]")) {
+  b.onclick = () => {
+    const L = Progress.load();
+    for (const k of state.selected) Progress.setStatus(L, k, b.dataset.mark);
+    Progress.save(L);
+    state.selected.clear();
+    lastPicked = -1;
+    renderBrowse();
+  };
 }
 
 function showBrowseKanji(btn, card) {

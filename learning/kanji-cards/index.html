@@ -34,6 +34,22 @@
         <h2 id="browse-title"></h2>
       </div>
       <div class="group browse-filter" id="browse-filter" aria-label="Show"></div>
+      <div class="select-bar">
+        <button class="link" id="select-toggle" aria-pressed="false">Select kanji</button>
+        <span id="select-tools" hidden>
+          <span id="select-count">0 selected</span>
+          <button class="link" id="select-all">Select all shown</button>
+          <button class="link" id="select-none">Clear</button>
+        </span>
+      </div>
+      <div class="mark-bar" id="mark-bar" hidden>
+        Mark as:
+        <button data-mark="known">Known</button>
+        <button data-mark="to learn">To learn</button>
+        <button data-mark="learning">Learning</button>
+        <button data-mark="mastered">Mastered</button>
+      </div>
+      <p class="hint" id="select-hint" hidden>Tap kanji to select them · Shift-click selects a range</p>
       <div class="card details" id="browse-detail" hidden></div>
       <div class="browse-grid" id="browse-grid"></div>
     </section>
@@ -48,6 +64,7 @@
     sentences from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR).
   </footer>
 
+  <script src="progress.js"></script>
   <script src="nav.js"></script>
   <script src="kanji-data.js"></script>
   <script src="words-data.js"></script>

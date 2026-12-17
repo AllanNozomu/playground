@@ -126,3 +126,26 @@ a.link { text-decoration: none; display: inline-block; }
 .browse-grid button[data-status="to learn"] { border-color: var(--bad); }
 .browse-grid button[data-status="learning"] { border-color: #c08a1e; }
 .browse-grid button[data-status="mastered"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
+/* Browse: select kanji and mark them */
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .5rem; }
+.select-bar #select-tools { display: contents; }
+.select-bar #select-tools[hidden] { display: none; }
+#select-count { color: var(--muted); margin: 0 .3rem; }
+#select-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mark-bar {
+  position: sticky; top: 3.6rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .5rem .7rem; margin-bottom: .6rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .08);
+}
+.mark-bar[hidden], #select-hint[hidden] { display: none; }
+.mark-bar button { font: inherit; font-size: .95rem; padding: .3rem .7rem; border-radius: 8px; border: 2px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.mark-bar [data-mark="known"] { border-color: var(--ok); }
+.mark-bar [data-mark="to learn"] { border-color: var(--bad); }
+.mark-bar [data-mark="learning"] { border-color: #c08a1e; }
+.mark-bar [data-mark="mastered"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
+.browse-grid button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+.browse-grid button { position: relative; }
+.browse-grid.selecting button[aria-pressed="true"]::after {
+  content: "✓"; position: absolute; top: -.45rem; right: -.45rem; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  background: var(--accent); color: #fff; font: 700 .75rem/1.15rem system-ui, sans-serif; text-align: center;
+}
