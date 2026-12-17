@@ -130,8 +130,10 @@ function renderSort() {
   const left = unsortedAt(sortLevel);
   const all = KANJI.filter((r) => r[1] === sortLevel);
   const known = all.filter((r) => S.sorted[r[0]] === "known").length;
-  const unknown = all.filter((r) => S.sorted[r[0]] === "unknown").length;
-  $("sort-count").textContent = `N${sortLevel}: ${left.length} left · ✓ ${known} known · ✗ ${unknown} to learn`;
+  const unknown = all.filter((r) => S.sorted[r[0]] === "unknown" && !S.srs[r[0]]).length;
+  const started = all.filter((r) => S.srs[r[0]]).length;
+  $("sort-count").textContent =
+    `N${sortLevel}: ${left.length} left · ✓ ${known} known · ✗ ${unknown} to learn` + (started ? ` · ${started} learning or mastered` : "");
   const stack = $("stack");
   stack.replaceChildren();
   for (const id of ["btn-no", "btn-yes", "btn-peek"]) $(id).disabled = !left.length;
