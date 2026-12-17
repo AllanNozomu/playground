@@ -76,6 +76,3 @@
 #today .options button { font-family: inherit; }
 .swipe { white-space: nowrap; }
 @media (max-width: 30rem) { .swipe { padding: .6rem .9rem; font-size: 1rem; } }
-header { position: relative; }
-header .back { position: absolute; left: 1rem; top: 1rem; font-size: .9rem; }
-@media (max-width: 30rem) { header .back { position: static; margin-bottom: .5rem; } }

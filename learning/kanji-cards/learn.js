@@ -66,35 +66,34 @@ const dueReviews = (day) =>
     .slice(0, MAX_REVIEWS)
     .map(([k]) => k);
 
-// ---- Tabs ----
+// ---- Views: the side menu (nav.js) links to learn.html#sort, #plan or #today ----
+const VIEWS = { sort: "Sort known / unknown", plan: "Study plan", today: "Today's lesson" };
 let view = "sort";
-function show(v) {
-  view = v;
-  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.view === v);
-  for (const name of ["sort", "plan", "today"]) $("view-" + name).hidden = name !== v;
-  ({ sort: renderSort, plan: renderPlan, today: renderToday })[v]();
+function route() {
+  const v = location.hash.slice(1);
+  view = VIEWS[v] ? v : S.lesson || Object.keys(S.srs).length ? "today" : "sort";
+  Nav.setCurrent(view);
+  Nav.showLevels(view === "sort"); // plan and today cover every level
+  $("page-title").textContent = VIEWS[view];
+  document.title = `${VIEWS[view]} · Kanji Cards`;
+  for (const name of Object.keys(VIEWS)) $("view-" + name).hidden = name !== view;
+  ({ sort: renderSort, plan: renderPlan, today: renderToday })[view]();
 }
-for (const b of $("tabs").children) b.onclick = () => show(b.dataset.view);
+function show(v) {
+  if (location.hash === "#" + v) route();
+  else location.hash = v;
+}
+window.addEventListener("hashchange", route);
 
 // ---- 1. Sort (swipe) ----
-let sortLevel = 5;
+// The level comes from the shared top bar (nav.js).
 let peek = false;
+Nav.onLevel(() => {
+  peek = false;
+  if (view === "sort") renderSort();
+});
 
 const unsortedAt = (lv) => KANJI.filter((r) => r[1] === lv && !S.sorted[r[0]]).map((r) => r[0]);
-
-function renderSortLevels() {
-  const box = $("sort-levels");
-  box.replaceChildren();
-  for (const lv of LEVELS) {
-    const all = KANJI.filter((r) => r[1] === lv).length;
-    const left = unsortedAt(lv).length;
-    const b = el("button", null, `N${lv} `);
-    b.append(el("small", null, left ? `${all - left}/${all}` : "✓"));
-    b.setAttribute("aria-pressed", lv === sortLevel);
-    b.onclick = () => { sortLevel = lv; peek = false; renderSort(); };
-    box.append(b);
-  }
-}
 
 function cardFace(k, withPeek) {
   const c = kanjiBy.get(k);
@@ -108,7 +107,7 @@ function cardFace(k, withPeek) {
 }
 
 function renderSort() {
-  renderSortLevels();
+  const sortLevel = Nav.level;
   const left = unsortedAt(sortLevel);
   const all = KANJI.filter((r) => r[1] === sortLevel);
   const known = all.filter((r) => S.sorted[r[0]] === "known").length;
@@ -123,7 +122,7 @@ function renderSort() {
     const next = LEVELS.find((lv) => unsortedAt(lv).length);
     if (next) {
       const b = el("button", "link", `Sort N${next} →`);
-      b.onclick = () => { sortLevel = next; renderSort(); };
+      b.onclick = () => Nav.setLevel(next);
       done.append(b);
     }
     const plan = el("button", "link", "See the plan →");
@@ -154,7 +153,7 @@ function decide(k, known) {
 
 function fling(known) {
   const top = document.querySelector("#stack .top");
-  const k = unsortedAt(sortLevel)[0];
+  const k = unsortedAt(Nav.level)[0];
   if (!top || !k) return;
   top.style.transition = "transform .25s ease-out, opacity .25s";
   top.style.transform = `translateX(${known ? 140 : -140}%) rotate(${known ? 25 : -25}deg)`;
@@ -196,9 +195,9 @@ function undo() {
   if (!k) return;
   delete S.sorted[k];
   save();
-  sortLevel = kanjiBy.get(k).level;
   peek = false;
-  renderSort();
+  if (kanjiBy.get(k).level !== Nav.level) Nav.setLevel(kanjiBy.get(k).level);
+  else renderSort();
 }
 
 $("btn-yes").onclick = () => fling(true);
@@ -206,6 +205,7 @@ $("btn-no").onclick = () => fling(false);
 $("btn-peek").onclick = () => { peek = !peek; renderSort(); };
 $("btn-undo").onclick = undo;
 $("btn-reset-level").onclick = () => {
+  const sortLevel = Nav.level;
   const ks = KANJI.filter((r) => r[1] === sortLevel && S.sorted[r[0]] && !S.srs[r[0]]).map((r) => r[0]);
   if (!ks.length || !confirm(`Sort the N${sortLevel} kanji again? Kanji you have started learning stay in your plan.`)) return;
   for (const k of ks) delete S.sorted[k];
@@ -570,6 +570,4 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Start on Today once learning has begun, else on Sort.
-sortLevel = LEVELS.find((lv) => unsortedAt(lv).length) || 5;
-show(S.lesson || Object.keys(S.srs).length ? "today" : "sort");
+route();

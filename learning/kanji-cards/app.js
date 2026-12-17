@@ -7,8 +7,7 @@
 // PAST_QUESTIONS (local/past-questions.js) is optional and gitignored: see tools/fetch-past-questions.mjs.
 const hasPast = typeof PAST_QUESTIONS !== "undefined";
 
-const LEVELS = [5, 4, 3, 2, 1];
-const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
+const state = { level: Nav.level, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -399,36 +398,35 @@ function next() {
   render();
 }
 
-function setPressed(group, match) {
-  for (const b of $(group).children) b.setAttribute("aria-pressed", String(match(b)));
-}
+// Levels live in the shared top bar (nav.js).
+Nav.onLevel((lv) => {
+  state.level = lv;
+  buildDeck();
+  render();
+  if (state.browsing) renderBrowse();
+});
 
-// Level buttons
-for (const lv of LEVELS) {
-  const b = el("button", null, "N" + lv);
-  b.dataset.level = lv;
-  b.onclick = () => {
-    state.level = lv;
-    setPressed("levels", (x) => +x.dataset.level === lv);
-    buildDeck();
-    render();
-    if (state.browsing) renderBrowse();
-  };
-  $("levels").append(b);
+// The side menu (nav.js) links to index.html#<mode>, or #browse; the hash picks what is shown.
+// "Past questions" only shows when local/past-questions.js was loaded.
+const MODE_TITLES = {
+  k2r: "Kanji → Reading", r2k: "Meaning → Kanji", particles: "Particles",
+  sentences: "Sentences", reading: "Reading", past: "Past questions", browse: "Browse kanji",
+};
+Nav.setHidden("past", !hasPast);
+function route() {
+  let key = location.hash.slice(1);
+  if (!MODE_TITLES[key] || (key === "past" && !hasPast)) key = state.mode;
+  Nav.setCurrent(key);
+  $("page-title").textContent = MODE_TITLES[key];
+  document.title = `${MODE_TITLES[key]} · Kanji Cards`;
+  if (key === "browse") return setBrowsing(true);
+  const changed = deckKind(key) !== deckKind(state.mode);
+  state.mode = key;
+  if (state.browsing) setBrowsing(false);
+  if (changed) buildDeck();
+  render();
 }
-setPressed("levels", (x) => +x.dataset.level === state.level);
-
-// Mode buttons. "Past questions" only shows when local/past-questions.js was loaded.
-$("modes").querySelector('[data-mode="past"]').hidden = !hasPast;
-for (const b of $("modes").children) {
-  b.onclick = () => {
-    const changed = deckKind(b.dataset.mode) !== deckKind(state.mode);
-    state.mode = b.dataset.mode;
-    setPressed("modes", (x) => x === b);
-    if (changed) buildDeck();
-    render();
-  };
-}
+window.addEventListener("hashchange", route);
 
 $("next").onclick = next;
 $("save-log").onclick = saveLog;
@@ -439,8 +437,6 @@ $("clear-log").onclick = () => {
     updateLogButton(0);
   }
 };
-$("browse-open").onclick = () => setBrowsing(true);
-$("browse-close").onclick = () => setBrowsing(false);
 updateLogButton(loadLog().length);
 
 document.addEventListener("keydown", (e) => {
@@ -455,4 +451,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 buildDeck();
-render();
+route();

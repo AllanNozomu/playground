@@ -1,0 +1,74 @@
+/* Shared page frame (nav.js): top bar, left menu, drawer on small screens. Extends style.css. */
+body {
+  display: grid; min-height: 100vh;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "top top" "side main" "side foot";
+}
+.topbar {
+  grid-area: top; position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 1rem; padding: .6rem 1rem;
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: .5rem; color: var(--fg); text-decoration: none; font-weight: 700; font-size: 1.15rem; }
+.brand .mark {
+  font-family: var(--jp); background: var(--accent); color: #fff; border-radius: 8px;
+  width: 2rem; height: 2rem; display: grid; place-items: center; font-size: 1.2rem;
+}
+.topbar .levels { margin-left: auto; flex-wrap: nowrap; }
+.topbar .levels button { font-size: 1rem; padding: .35rem .7rem; }
+.topbar .levels.off { visibility: hidden; }
+
+.burger { display: none; }
+
+.sidebar {
+  grid-area: side; position: sticky; top: 3.4rem; align-self: start;
+  max-height: calc(100vh - 3.4rem); overflow-y: auto;
+  padding: 1rem .75rem; display: flex; flex-direction: column; gap: .15rem;
+}
+.sidebar .nav-title {
+  color: var(--muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  margin: 1rem .6rem .3rem;
+}
+.sidebar .nav-title:first-child { margin-top: 0; }
+.sidebar a {
+  color: var(--fg); text-decoration: none; padding: .5rem .7rem; border-radius: 8px; font-size: 1.02rem;
+  border-left: 3px solid transparent;
+}
+.sidebar a:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.sidebar a[aria-current] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent); border-left-color: var(--accent); font-weight: 600;
+}
+.sidebar a[hidden] { display: none; }
+.scrim { display: none; }
+
+main { grid-area: main; padding-top: 1.25rem; }
+footer { grid-area: foot; }
+.page-title { text-align: center; margin: 0 0 1rem; font-size: 1.3rem; }
+
+/* Small screens: the menu becomes a drawer opened by the hamburger. */
+@media (max-width: 52rem) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "foot"; }
+  .topbar { gap: .6rem; padding: .5rem .6rem; }
+  .brand .name { display: none; }
+  .topbar .levels { gap: .25rem; }
+  .topbar .levels button { padding: .3rem .5rem; font-size: .95rem; }
+  .burger {
+    display: flex; flex-direction: column; justify-content: center; gap: 5px;
+    width: 2.5rem; height: 2.5rem; padding: 0 .55rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); cursor: pointer; flex: none;
+  }
+  .burger span { display: block; height: 2px; background: var(--fg); border-radius: 2px; transition: transform .2s, opacity .2s; }
+  .menu-open .burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-open .burger span:nth-child(2) { opacity: 0; }
+  .menu-open .burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; width: min(17rem, 82vw); max-height: none; z-index: 40;
+    background: var(--card); border-right: 1px solid var(--line); padding-top: 1.25rem;
+    transform: translateX(-105%); transition: transform .22s ease-out, visibility .22s; visibility: hidden;
+  }
+  .menu-open .sidebar { transform: none; visibility: visible; box-shadow: 0 0 30px rgb(0 0 0 / .25); }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .menu-open .scrim { opacity: 1; pointer-events: auto; }
+  .menu-open { overflow: hidden; }
+}

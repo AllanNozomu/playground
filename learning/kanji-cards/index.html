@@ -5,24 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kanji Cards · JLPT</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
 </head>
 <body>
-  <header>
-    <h1>Kanji Cards</h1>
-    <div class="controls">
-      <div class="group" id="levels" role="radiogroup" aria-label="JLPT level"></div>
-      <div class="group" id="modes" role="radiogroup" aria-label="Mode">
-        <button data-mode="k2r" aria-pressed="true">Kanji → Reading</button>
-        <button data-mode="r2k" aria-pressed="false">Meaning → Kanji</button>
-        <button data-mode="particles" aria-pressed="false">Particles</button>
-        <button data-mode="sentences" aria-pressed="false">Sentences</button>
-        <button data-mode="reading" aria-pressed="false">Reading</button>
-        <button data-mode="past" aria-pressed="false" title="Local only: old level 1 (about N1) questions" hidden>Past questions</button>
-      </div>
-    </div>
-  </header>
 
   <main>
+    <h1 class="page-title" id="page-title">Kanji Cards</h1>
     <div id="quiz">
     <div class="score"><span id="score">0 / 0</span> <span id="progress"></span></div>
 
@@ -36,8 +24,6 @@
     <button class="next" id="next" hidden>Next →</button>
     <p class="hint">Keys: 1–4 to answer · Enter for next</p>
     <p class="hint">
-      <a class="link" href="learn.html">Learn plan</a>
-      <button class="link" id="browse-open">Browse kanji</button>
       <button class="link" id="save-log">Save log (0)</button>
       <button class="link" id="clear-log">Clear log</button>
     </p>
@@ -46,7 +32,6 @@
     <section id="browse" hidden>
       <div class="browse-head">
         <h2 id="browse-title"></h2>
-        <button class="link" id="browse-close">← Back to quiz</button>
       </div>
       <div class="group browse-filter" id="browse-filter" aria-label="Show"></div>
       <div class="card details" id="browse-detail" hidden></div>
@@ -63,6 +48,7 @@
     sentences from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR).
   </footer>
 
+  <script src="nav.js"></script>
   <script src="kanji-data.js"></script>
   <script src="words-data.js"></script>
   <script src="similar-data.js"></script>
