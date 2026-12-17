@@ -3,6 +3,7 @@
 // WORDS rows come from words-data.js: [word, level, meanings, reading] (kanji compounds like 天気)
 // SIMILAR comes from similar-data.js: { kanji: "look-alike kanji" }
 // PARTICLES (particles-data.js) and READING (reading-data.js) feed the particle and reading modes.
+// SENTENCES (sentences-data.js): Tatoeba sentences for the Sentences mode and the Browse examples.
 // PAST_QUESTIONS (local/past-questions.js) is optional and gitignored: see tools/fetch-past-questions.mjs.
 const hasPast = typeof PAST_QUESTIONS !== "undefined";
 
@@ -69,6 +70,18 @@ function makeDeck() {
   if (kind === "past") {
     // Old-format level 1 (about N1) questions: the level buttons don't filter them.
     return shuffle(PAST_QUESTIONS.map(([q, answer, wrong]) => ({ type: "past", level: 1, q, answer, wrong })));
+  }
+  if (kind === "sentences") {
+    const rows = SENTENCES.filter((r) => r[1] === state.level);
+    // Wrong choices: English of other sentences at the same level.
+    return shuffle(rows.map(([id, level, ja, en, user]) => {
+      const wrong = [];
+      for (const r of shuffle(rows.slice())) {
+        if (wrong.length === 3) break;
+        if (r[3] !== en && !wrong.includes(r[3])) wrong.push(r[3]);
+      }
+      return { type: "sentence", level, id, ja, answer: en, wrong, user };
+    }));
   }
   if (kind === "particles") return shuffle(PARTICLES.filter((r) => r[0] >= state.level).map(toParticle));
   if (kind === "reading") {
@@ -151,6 +164,21 @@ function sentenceNode(card, filled) {
   return d;
 }
 
+// Each kanji in a sentence with its first meaning, e.g. "天 heavens · 気 spirit".
+function sentenceKanji(text) {
+  const ks = [...new Set(text)].filter((ch) => kanjiByChar.has(ch));
+  return el("p", "note", ks.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+}
+
+// Tatoeba credit for a sentence (CC BY 2.0 FR asks for attribution).
+function sourceLink(id, user) {
+  const a = el("a", "source", `Tatoeba #${id} by ${user}`);
+  a.href = `https://tatoeba.org/en/sentences/show/${id}`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
 // The question with its （　　　） blank filled in with the answer.
 function pastFilled(card) {
   const d = el("div", "sentence past");
@@ -160,9 +188,26 @@ function pastFilled(card) {
   return d;
 }
 
+// "[漢字|かんじ]" in reading data becomes <ruby>漢字<rt>かんじ</rt></ruby>; plain() drops the readings.
+const RUBY = /\[([^|\]]+)\|([^\]]+)\]/g;
+const plain = (text) => text.replace(RUBY, "$1");
+function ruby(cls, text) {
+  const node = el("div", cls);
+  let last = 0;
+  for (const m of text.matchAll(RUBY)) {
+    node.append(text.slice(last, m.index));
+    const r = el("ruby", null, m[1]);
+    r.append(el("rt", null, m[2]));
+    node.append(r);
+    last = m.index + m[0].length;
+  }
+  node.append(text.slice(last));
+  return node;
+}
+
 function passageNode(p) {
   const d = el("div", "passage");
-  d.append(el("div", "title", p.title), el("div", "text", p.text));
+  d.append(ruby("title", p.title), ruby("text", p.text));
   return d;
 }
 
@@ -171,14 +216,15 @@ function renderChoice(card) {
   const prompt = $("prompt");
   if (card.type === "particle") prompt.replaceChildren(sentenceNode(card, false), el("div", "en", card.en));
   else if (card.type === "past") prompt.replaceChildren(el("div", "sentence past", card.q));
-  else prompt.replaceChildren(passageNode(card.passage), el("div", "question", card.q));
+  else if (card.type === "sentence") prompt.replaceChildren(el("div", "sentence", card.ja), el("div", "en", "What does this mean?"));
+  else prompt.replaceChildren(passageNode(card.passage), ruby("question", card.q));
 
   const box = $("options");
   box.className = "options " + card.type;
   box.replaceChildren(
     ...shuffle([card.answer, ...card.wrong]).map((text, i) => {
       const b = el("button");
-      b.append(el("span", "n", String(i + 1)), document.createTextNode(text));
+      b.append(el("span", "n", String(i + 1)), ruby("label", text));
       b.dataset.key = text;
       b.onclick = () => answer(b);
       return b;
@@ -213,6 +259,16 @@ function detailList(card, withWords = false) {
     }
   }
   if (withWords && !card.word) {
+    const examples = SENTENCES.filter((r) => r[2].includes(card.kanji)).slice(0, 3);
+    dl.append(el("dt", null, "Examples"));
+    const ex = el("dd", "examples");
+    for (const [id, , ja, en, user] of examples) {
+      const item = el("div", "example");
+      item.append(el("div", "ja", ja), el("div", "en", en), sourceLink(id, user));
+      ex.append(item);
+    }
+    if (!examples.length) ex.textContent = "—";
+    dl.append(ex);
     const words = WORDS.filter((w) => w[0].includes(card.kanji)).sort((a, b) => b[1] - a[1]);
     dl.append(el("dt", null, "Words"));
     const dd = el("dd", "similar");
@@ -247,12 +303,15 @@ function answer(btn) {
   if (card.type === "particle") {
     Object.assign(entry, { mode: "particles", kind: "particle", card: card.sentence, answer: card.answer });
     Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else if (card.type === "sentence") {
+    Object.assign(entry, { mode: "sentences", kind: "sentence", tatoeba: card.id, card: card.ja, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
   } else if (card.type === "past") {
     Object.assign(entry, { mode: "past", kind: "past", card: card.q, answer: card.answer });
     Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
   } else if (card.type === "reading") {
-    Object.assign(entry, { mode: "reading", kind: "reading", passage: card.passage.title, card: card.q, answer: card.answer });
-    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+    Object.assign(entry, { mode: "reading", kind: "reading", passage: plain(card.passage.title), card: plain(card.q), answer: plain(card.answer) });
+    Object.assign(entry, { correct: ok, chosen: plain(btn.dataset.key), options: keys.map(plain) });
   } else {
     const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
     Object.assign(entry, {
@@ -271,6 +330,7 @@ function answer(btn) {
   const d = $("details");
   if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
   else if (card.type === "past") d.replaceChildren(pastFilled(card));
+  else if (card.type === "sentence") d.replaceChildren(sentenceKanji(card.ja), sourceLink(card.id, card.user));
   else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
   else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
   d.hidden = false;

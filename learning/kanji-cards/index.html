@@ -15,6 +15,7 @@
         <button data-mode="k2r" aria-pressed="true">Kanji → Reading</button>
         <button data-mode="r2k" aria-pressed="false">Meaning → Kanji</button>
         <button data-mode="particles" aria-pressed="false">Particles</button>
+        <button data-mode="sentences" aria-pressed="false">Sentences</button>
         <button data-mode="reading" aria-pressed="false">Reading</button>
         <button data-mode="past" aria-pressed="false" title="Local only: old level 1 (about N1) questions" hidden>Past questions</button>
       </div>
@@ -56,7 +57,8 @@
     JLPT levels from <a href="http://www.tanos.co.uk/jlpt/">tanos.co.uk</a>,
     via <a href="https://github.com/davidluzgouveia/kanji-data">kanji-data</a>;
     words from <a href="https://github.com/elzup/jlpt-word-list">jlpt-word-list</a>,
-    look-alikes from <a href="https://github.com/siikamiika/similar-kanji">similar-kanji</a>.
+    look-alikes from <a href="https://github.com/siikamiika/similar-kanji">similar-kanji</a>;
+    sentences from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR).
   </footer>
 
   <script src="kanji-data.js"></script>
@@ -64,6 +66,7 @@
   <script src="similar-data.js"></script>
   <script src="particles-data.js"></script>
   <script src="reading-data.js"></script>
+  <script src="sentences-data.js"></script>
   <!-- Optional, gitignored: created by tools/fetch-past-questions.mjs for personal study -->
   <script src="local/past-questions.js" onerror="this.remove()"></script>
   <script src="app.js"></script>

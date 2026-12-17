@@ -1,64 +1,89 @@
 // Reading practice: short passages with questions. Written for this app.
 // { level, title, text, en (translation), questions: [[question, answer, [3 wrong answers], English note]] }
+// N5/N4 follow the official short-passage format (about 80 and 100-200 characters, words spaced out).
+// [漢字|かんじ] shows furigana; used for kanji above the passage level.
 const READING = [
 {
-  level: 5, title: "私の一日",
-  text: "私は毎朝六時に起きます。朝ご飯はパンと卵です。七時半に家を出て、電車で会社へ行きます。昼ご飯は会社の近くの店で食べます。夜は七時ごろ家に帰ります。晩ご飯の後で、テレビを見ます。十一時に寝ます。",
-  en: "I get up at six every morning. Breakfast is bread and eggs. I leave home at 7:30 and go to work by train. I eat lunch at a shop near the office. I get home around seven in the evening. After dinner I watch TV. I go to bed at eleven.",
+  level: 5, title: "メモ",
+  text: "キムさんへ\nあしたの 十時に えきの 前で [会|あ]いましょう。いっしょに [昼|ひる]ごはんを 食べてから、えいがを 見ます。\nたなか",
+  en: "To Kim: Let's meet in front of the station at ten tomorrow. We'll have lunch together and then see a movie. — Tanaka",
   questions: [
-    ["この人は何で会社へ行きますか。", "電車で行きます。", ["バスで行きます。", "歩いて行きます。", "車で行きます。"], "How does this person get to work? By train: 電車で会社へ行きます."],
-    ["昼ご飯はどこで食べますか。", "会社の近くの店で食べます。", ["家で食べます。", "会社の中で食べます。", "駅の店で食べます。"], "Where do they eat lunch? At a shop near the office: 会社の近くの店."],
-    ["晩ご飯の後で、何をしますか。", "テレビを見ます。", ["散歩をします。", "本を読みます。", "会社へ行きます。"], "What do they do after dinner? Watch TV: 晩ご飯の後で、テレビを見ます."],
+    ["キムさんは あした 何時に どこへ 行きますか。", "十時に えきの 前へ 行きます。", ["十時に えいがかんへ 行きます。", "[昼|ひる]に えきの 前へ 行きます。", "[昼|ひる]に たなかさんの [家|いえ]へ 行きます。"], "Where and when does Kim go tomorrow? To the front of the station at ten."],
   ],
 },
 {
-  level: 5, title: "週末",
-  text: "土曜日に友達の田中さんと山へ行きました。天気がとてもよかったです。山の上で、田中さんが作ったおにぎりを食べました。おいしかったです。日曜日は雨でしたから、どこへも行きませんでした。家で日本語を勉強しました。",
-  en: "On Saturday I went to the mountains with my friend Tanaka. The weather was very good. At the top we ate rice balls that Tanaka had made. They were delicious. On Sunday it rained, so I didn't go anywhere. I studied Japanese at home.",
+  level: 5, title: "[日記|にっき]",
+  text: "きのうは 雨でした。わたしは うちで 本を 読みました。[夜|よる]、友だちから 電話が ありました。あしたは 友だちと 山へ 行きます。",
+  en: "Yesterday it rained. I read a book at home. In the evening a friend called me. Tomorrow I'm going to the mountains with my friend.",
   questions: [
-    ["土曜日の天気はどうでしたか。", "とてもよかったです。", ["雨でした。", "雪でした。", "あまりよくなかったです。"], "What was the weather like on Saturday? Very good: 天気がとてもよかったです."],
-    ["おにぎりは誰が作りましたか。", "田中さんです。", ["私です。", "私の母です。", "店の人です。"], "Who made the rice balls? Tanaka: 田中さんが作ったおにぎり."],
-    ["日曜日に何をしましたか。", "家で日本語を勉強しました。", ["山へ行きました。", "友達と映画を見ました。", "買い物に行きました。"], "What did they do on Sunday? Studied Japanese at home, because it rained."],
+    ["この人は あした 何を しますか。", "友だちと 山へ 行きます。", ["うちで 本を 読みます。", "友だちに 電話を します。", "一人で 山へ 行きます。"], "What will this person do tomorrow? Go to the mountains with a friend."],
   ],
 },
 {
-  level: 5, title: "デパートで",
-  text: "きのう、デパートで青いセーターを買いました。三千円でした。赤いセーターもありましたが、五千円でしたから、買いませんでした。それから、一階のカフェでコーヒーを飲みました。",
-  en: "Yesterday I bought a blue sweater at a department store. It was 3,000 yen. There was a red sweater too, but it was 5,000 yen, so I didn't buy it. Then I had coffee at the café on the first floor.",
+  level: 5, title: "学校の お[知|し]らせ",
+  text: "学生の みなさんへ\n[来週|らいしゅう]の [月曜日|げつようび]は 休みです。[火曜日|かようび]は 九時から 日本語の テストが あります。えんぴつを もって きて ください。",
+  en: "To all students: Next Monday is a holiday. On Tuesday there is a Japanese test from nine. Please bring a pencil.",
   questions: [
-    ["この人は何を買いましたか。", "青いセーター", ["赤いセーター", "青いセーターと赤いセーター", "コーヒーカップ"], "What did they buy? The blue sweater."],
-    ["赤いセーターはいくらでしたか。", "五千円", ["三千円", "八千円", "千円"], "How much was the red sweater? 5,000 yen."],
-    ["どうして赤いセーターを買いませんでしたか。", "高かったからです。", ["色が好きじゃなかったからです。", "小さかったからです。", "店が閉まっていたからです。"], "Why didn't they buy the red one? It was expensive: 五千円でしたから."],
+    ["[火曜日|かようび]に 学生は 何を しますか。", "九時から テストを うけます。", ["学校を 休みます。", "九時に えんぴつを [買|か]います。", "九時まで 日本語を べんきょうします。"], "What do students do on Tuesday? Take a test from nine."],
   ],
 },
 {
-  level: 4, title: "先生へのメール",
-  text: "山田先生\n来週の月曜日の授業を休んでもいいでしょうか。母が入院することになったので、病院へ行かなければなりません。宿題は金曜日までに出します。どうぞよろしくお願いします。\nリン",
-  en: "Professor Yamada, may I miss class next Monday? My mother is going into hospital, so I have to go there. I will hand in the homework by Friday. Thank you. — Lin",
+  level: 5, title: "わたしの かぞく",
+  text: "わたしは 父と 母と あにの 四人かぞくです。あには 大学生で、今 [東京|とうきょう]に すんで います。毎年 八月に [家|いえ]に かえって きます。",
+  en: "There are four of us in my family: my father, my mother, my older brother and me. My brother is a university student and lives in Tokyo now. He comes home every August.",
   questions: [
-    ["リンさんはどうして授業を休みますか。", "お母さんの病院へ行くからです。", ["リンさんが病気だからです。", "宿題が終わらないからです。", "旅行に行くからです。"], "Why is Lin missing class? To go to the hospital, where their mother is being admitted."],
-    ["宿題はいつまでに出しますか。", "金曜日までに出します。", ["月曜日までに出します。", "今日出します。", "授業の後で出します。"], "When will the homework be handed in? By Friday: 金曜日までに."],
-    ["リンさんは先生に何を聞いていますか。", "授業を休んでもいいか", ["宿題は何か", "病院はどこか", "授業は何時からか"], "What is Lin asking? Whether they may miss class: 休んでもいいでしょうか."],
+    ["この人の あには 今 どこに いますか。", "[東京|とうきょう]に います。", ["外国に います。", "この人の [家|いえ]に います。", "大学の 先生の [家|いえ]に います。"], "Where is the older brother now? In Tokyo."],
+    ["あには いつ [家|いえ]に かえって きますか。", "毎年 八月に", ["毎月", "[毎週|まいしゅう] [土曜日|どようび]に", "毎年 一月に"], "When does he come home? Every August."],
   ],
 },
 {
-  level: 4, title: "引っ越し",
-  text: "先月、駅の近くのアパートに引っ越しました。前のアパートより狭いですが、駅まで歩いて五分しかかからないので、とても便利です。前は毎朝バスに乗らなければならなかったので、大変でした。でも、近くに公園がないのは少し残念です。",
-  en: "Last month I moved to an apartment near the station. It's smaller than my old one, but it only takes five minutes to walk to the station, so it's very convenient. Before, I had to take a bus every morning, which was hard. But it's a bit of a shame there's no park nearby.",
+  level: 5, title: "かいもの",
+  text: "わたしは きのう デパートへ 行きました。白い シャツを 一まい [買|か]いました。二千円でした。それから、本やさんで 日本語の 本を [買|か]いました。",
+  en: "Yesterday I went to a department store. I bought one white shirt. It was 2,000 yen. Then I bought a Japanese book at a bookshop.",
   questions: [
-    ["新しいアパートはどうですか。", "前のより狭いですが、便利です。", ["前のより広くて、便利です。", "前のより狭くて、不便です。", "前のより広いですが、不便です。"], "What is the new apartment like? Smaller than before, but convenient."],
-    ["新しいアパートから駅までどうやって行きますか。", "歩いて行きます。", ["バスで行きます。", "自転車で行きます。", "電車で行きます。"], "How do they get to the station now? On foot: 歩いて五分."],
-    ["この人が残念だと思っていることは何ですか。", "近くに公園がないこと", ["部屋が狭いこと", "駅から遠いこと", "毎朝バスに乗ること"], "What do they find a shame? That there's no park nearby."],
+    ["この人は きのう 何を [買|か]いましたか。", "シャツと 本", ["シャツだけ", "本だけ", "くつと 本"], "What did this person buy? A shirt and a book."],
   ],
 },
 {
-  level: 4, title: "図書館のお知らせ",
-  text: "図書館からのお知らせです。来月から、図書館は月曜日が休みになります。火曜日から金曜日は朝九時から夜八時まで、土曜日と日曜日は朝十時から夕方五時まで開いています。本は一人十冊まで、二週間借りることができます。",
-  en: "A notice from the library. From next month the library will be closed on Mondays. Tuesday to Friday it is open from 9am to 8pm, and Saturday and Sunday from 10am to 5pm. Each person can borrow up to ten books for two weeks.",
+  level: 4, title: "パーティー",
+  text: "マリアさん\nあしたの パーティーですが、わたしは 仕事が 終わってから 行くので、七時ごろに なると 思います。先に 始めて いて ください。飲み物を 買って 行きますね。\nけん",
+  en: "Maria, about tomorrow's party: I'll come after work, so I think I'll get there around seven. Please start without me. I'll bring some drinks. — Ken",
   questions: [
-    ["来月から、図書館が休みなのは何曜日ですか。", "月曜日", ["日曜日", "土曜日", "金曜日"], "Which day will it be closed? Monday."],
-    ["来月の土曜日の夜七時に図書館へ行きました。どうなりますか。", "閉まっていて、入れません。", ["開いています。", "八時まで入れます。", "一時間だけ入れます。"], "What happens at 7pm on a Saturday? It's closed: weekends end at 5pm."],
-    ["本は一人何冊まで借りられますか。", "十冊", ["二冊", "五冊", "十四冊"], "How many books can one person borrow? Up to ten."],
+    ["けんさんは どうして おそく 行きますか。", "仕事が 終わってから 行くから", ["パーティーが 七時に 始まるから", "飲み物を 作るから", "マリアさんの 家が [遠|とお]いから"], "Why will Ken be late? He's coming after work."],
+  ],
+},
+{
+  level: 4, title: "図書館の お知らせ",
+  text: "図書館の お知らせ\n来月から、月曜日は 休みに なります。[火曜日|かようび]から 金曜日は 朝 九時から 夜 八時まで、土曜日と 日曜日は 朝 十時から 夕方 五時まで 開いて います。",
+  en: "Library notice: From next month the library is closed on Mondays. Tuesday to Friday it is open 9am to 8pm, and Saturday and Sunday 10am to 5pm.",
+  questions: [
+    ["来月から、図書館が 休みの 日は 何曜日ですか。", "月曜日", ["日曜日", "土曜日", "金曜日"], "Which day is it closed? Monday."],
+    ["来月の 土曜日の 夜 七時に 図書館へ 行きました。どう なりますか。", "[閉|し]まって いて、入れません。", ["開いて います。", "八時まで 入れます。", "九時まで 入れます。"], "What happens at 7pm on a Saturday? It's closed: weekends end at 5pm."],
+  ],
+},
+{
+  level: 4, title: "ひっこし",
+  text: "先月、駅の 近くの アパートに ひっこしました。前の アパートより せまいですが、駅まで 歩いて 五分なので、とても [便利|べんり]です。でも、近くに [公園|こうえん]が ないのは 少し ざんねんです。",
+  en: "Last month I moved to an apartment near the station. It's smaller than my old one, but it's a five-minute walk to the station, so it's very convenient. But it's a bit of a shame there's no park nearby.",
+  questions: [
+    ["新しい アパートは どうですか。", "前より せまいですが、[便利|べんり]です。", ["前より 広くて、[便利|べんり]です。", "前より せまくて、[不便|ふべん]です。", "前より 広いですが、[不便|ふべん]です。"], "What is the new apartment like? Smaller than before, but convenient."],
+    ["この人が ざんねんだと 思って いる ことは 何ですか。", "近くに [公園|こうえん]が ない こと", ["へやが せまい こと", "駅から [遠|とお]い こと", "駅まで 歩く こと"], "What do they find a shame? That there's no park nearby."],
+  ],
+},
+{
+  level: 4, title: "先生への メール",
+  text: "山田先生\nかぜを ひいて しまったので、今日の 日本語の クラスを 休みます。しゅくだいは あした 先生の [部屋|へや]へ 持って 行きます。すみません。\nリン",
+  en: "Professor Yamada, I've caught a cold, so I'll miss today's Japanese class. I'll bring my homework to your office tomorrow. I'm sorry. — Lin",
+  questions: [
+    ["リンさんは あした 何を しますか。", "しゅくだいを 持って 行きます。", ["クラスを 休みます。", "病院へ 行きます。", "先生に 電話を します。"], "What will Lin do tomorrow? Bring the homework to the teacher."],
+  ],
+},
+{
+  level: 4, title: "カレー",
+  text: "日曜日に 友だちが [家|いえ]に 来たので、いっしょに カレーを 作りました。わたしは 料理が あまり 上手では ありませんが、友だちが 教えて くれたので、おいしく できました。こんどは 一人で 作って みたいです。",
+  en: "On Sunday a friend came over, so we made curry together. I'm not very good at cooking, but my friend taught me, so it turned out delicious. Next time I want to try making it on my own.",
+  questions: [
+    ["この人は こんど 何を したいですか。", "一人で カレーを 作りたい。", ["友だちに 料理を 教えたい。", "友だちの 家へ 行きたい。", "料理を 習いに 行きたい。"], "What do they want to do next time? Make curry on their own."],
   ],
 },
 {
