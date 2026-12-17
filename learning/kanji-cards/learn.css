@@ -1,0 +1,78 @@
+/* Learn page: extends style.css */
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.center { text-align: center; }
+#sort-levels { margin-bottom: .6rem; }
+#sort-levels small { font-size: .75rem; opacity: .8; }
+
+/* Swipe stack */
+.stack { position: relative; height: 20rem; margin: .5rem 0 1rem; }
+.face {
+  position: absolute; inset: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  box-shadow: 0 6px 20px rgb(0 0 0 / .08); user-select: none; touch-action: none; overflow: hidden; padding: 1rem;
+}
+.face.top { cursor: grab; }
+.face.top:active { cursor: grabbing; }
+.face.behind { transform: scale(.95) translateY(10px); opacity: .6; }
+.face.done { position: relative; inset: auto; height: 100%; gap: .5rem; }
+.face .kanji { font-family: var(--jp); font-size: 8rem; line-height: 1.1; }
+.face .meaning { font-size: 1.5rem; font-weight: 600; }
+.face .readings { font-family: var(--jp); font-size: 1.15rem; color: var(--muted); white-space: pre-line; }
+.stamp {
+  position: absolute; top: 1.2rem; padding: .2rem .7rem; border: 3px solid; border-radius: 8px;
+  font-weight: 800; font-size: 1.3rem; letter-spacing: .05em;
+}
+.stamp.yes { left: 1.2rem; color: var(--ok); transform: rotate(-12deg); opacity: var(--yes, 0); }
+.stamp.no { right: 1.2rem; color: var(--bad); transform: rotate(12deg); opacity: var(--no, 0); }
+.face.go-yes { --yes: 1; }
+.face.go-no { --no: 1; }
+.swipe-buttons { display: flex; gap: .8rem; justify-content: center; }
+.swipe {
+  border: 2px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg);
+  font: inherit; font-size: 1.15rem; font-weight: 600; padding: .7rem 1.3rem; cursor: pointer;
+}
+.swipe.no { border-color: var(--bad); color: var(--bad); }
+.swipe.yes { border-color: var(--ok); color: var(--ok); }
+.swipe:disabled { opacity: .4; cursor: default; }
+
+/* Plan */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; text-align: center; }
+.stat b { display: block; font-size: 1.5rem; }
+.stat span { color: var(--muted); font-size: .85rem; }
+.plan-opts { text-align: center; }
+.plan-opts select { font: inherit; padding: .2rem .4rem; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.plan-row { display: flex; gap: .8rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.plan-row.now { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px; padding-left: .4rem; }
+.plan-row.future { opacity: .75; }
+.plan-day { width: 6.5rem; flex: none; display: flex; flex-direction: column; font-size: .85rem; }
+.plan-day span { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+.plan-row .chips { justify-content: flex-start; }
+.chip {
+  font-family: var(--jp); font-size: 1.4rem; min-width: 2.2rem; text-align: center; padding: .05rem .3rem;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: help;
+}
+.chip.learning { border-color: #c08a1e; }
+.chip.mastered { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
+.chip.pass { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
+.chip.fail { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, var(--card)); }
+
+/* Today */
+.step { text-align: center; font-weight: 600; margin-bottom: .6rem; }
+.card .kanji { font-family: var(--jp); font-size: 6rem; line-height: 1.1; }
+.card.study .meaning { font-size: 1.4rem; font-weight: 600; margin-bottom: .8rem; }
+.card.study dl { text-align: left; display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; margin: 0; }
+.card.study dt { color: var(--muted); }
+.card.study dd { margin: 0; font-family: var(--jp); white-space: pre-line; }
+.card.read { min-height: 0; padding: 1rem; margin-bottom: .6rem; cursor: pointer; text-align: left; }
+.card.read .ja { font-family: var(--jp); font-size: 1.5rem; line-height: 1.6; }
+.card.read mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; }
+.card.read .help { margin-top: .5rem; padding-top: .5rem; border-top: 1px dashed var(--line); }
+.card.read .en { font-weight: 600; }
+.card.read .words { font-family: var(--jp); color: var(--muted); font-size: .9rem; margin-top: .25rem; }
+.card.read .source { font-size: .75rem; color: var(--muted); }
+#today .options button { font-family: inherit; }
+.swipe { white-space: nowrap; }
+@media (max-width: 30rem) { .swipe { padding: .6rem .9rem; font-size: 1rem; } }

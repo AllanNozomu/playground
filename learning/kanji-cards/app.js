@@ -7,8 +7,7 @@
 // PAST_QUESTIONS (local/past-questions.js) is optional and gitignored: see tools/fetch-past-questions.mjs.
 const hasPast = typeof PAST_QUESTIONS !== "undefined";
 
-const LEVELS = [5, 4, 3, 2, 1];
-const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
+const state = { level: Nav.level, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -165,10 +164,23 @@ function sentenceNode(card, filled) {
 }
 
 // Each kanji in a sentence with its first meaning, e.g. "天 heavens · 気 spirit".
-function sentenceKanji(text) {
-  const ks = [...new Set(text)].filter((ch) => kanjiByChar.has(ch));
-  return el("p", "note", ks.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+// With furigana ("[天|てん][気|き]"), each one also gets its reading in this sentence: "天 てん heavens".
+function sentenceKanji(text, furigana) {
+  if (!furigana) {
+    const ks = [...new Set(text)].filter((ch) => kanjiByChar.has(ch));
+    return el("p", "note", ks.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+  }
+  const seen = new Set();
+  const items = [];
+  for (const [, base, reading] of furigana.matchAll(RUBY)) {
+    if (seen.has(base + reading)) continue;
+    seen.add(base + reading);
+    const meaning = [...base].filter((ch) => kanjiByChar.has(ch)).map((ch) => kanjiByChar.get(ch)[2][0]).join(" + ");
+    items.push(`${base} ${reading}${meaning ? " " + meaning : ""}`);
+  }
+  return el("p", "note", items.join(" · "));
 }
+const furiganaOf = (id) => (typeof FURIGANA !== "undefined" && FURIGANA[id]) || null;
 
 // Tatoeba credit for a sentence (CC BY 2.0 FR asks for attribution).
 function sourceLink(id, user) {
@@ -330,7 +342,14 @@ function answer(btn) {
   const d = $("details");
   if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
   else if (card.type === "past") d.replaceChildren(pastFilled(card));
-  else if (card.type === "sentence") d.replaceChildren(sentenceKanji(card.ja), sourceLink(card.id, card.user));
+  else if (card.type === "sentence") {
+    // The sentence gets its readings (furigana) once answered, to practise reading kanji.
+    const f = furiganaOf(card.id);
+    if (f) $("prompt").querySelector(".sentence").replaceWith(ruby("sentence", f));
+    d.replaceChildren(sentenceKanji(card.ja, f));
+    if (f && FURIGANA_UNCHECKED.has(card.id)) d.append(el("p", "en", "Readings made by software, not checked by a person."));
+    d.append(sourceLink(card.id, card.user));
+  }
   else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
   else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
   d.hidden = false;
@@ -340,19 +359,94 @@ function answer(btn) {
   $("next").focus();
 }
 
+// Status from the Learn page (progress.js): known, to learn, learning, mastered.
+function learnStatus() {
+  const L = Progress.load();
+  return (k) => Progress.statusOf(L, k);
+}
+const BROWSE_FILTERS = ["all", "known", "to learn", "learning", "mastered", "not sorted"];
+state.browseFilter = "all";
+// Select mode: tap kanji to select them, then mark them all with one status.
+state.selecting = false;
+state.selected = new Set();
+let lastPicked = -1;
+
 // Browse: every single kanji of the current level; pick one to see its details and compounds.
 function renderBrowse() {
-  const rows = KANJI.filter((r) => r[1] === state.level);
+  const status = learnStatus();
+  const all = KANJI.filter((r) => r[1] === state.level);
+  const match = (r, f) => f === "all" || (f === "not sorted" ? !status(r[0]) : status(r[0]) === f);
+  const filters = $("browse-filter");
+  filters.replaceChildren(
+    ...BROWSE_FILTERS.map((f) => {
+      const b = el("button", null, `${f} (${all.filter((r) => match(r, f)).length})`);
+      b.setAttribute("aria-pressed", String(f === state.browseFilter));
+      b.onclick = () => { state.browseFilter = f; renderBrowse(); };
+      return b;
+    })
+  );
+  const rows = all.filter((r) => match(r, state.browseFilter));
   $("browse-title").textContent = `N${state.level} kanji (${rows.length})`;
   $("browse-detail").hidden = true;
   $("browse-grid").replaceChildren(
     ...rows.map((r) => {
       const b = el("button", null, r[0]);
-      b.title = r[2][0];
-      b.onclick = () => showBrowseKanji(b, toCard(r));
+      const st = status(r[0]);
+      if (st) b.dataset.status = st;
+      b.title = r[2][0] + (st ? ` · ${st}` : "");
+      if (state.selecting) b.setAttribute("aria-pressed", String(state.selected.has(r[0])));
+      b.onclick = (e) => (state.selecting ? pick(r[0], e.shiftKey) : showBrowseKanji(b, toCard(r)));
       return b;
     })
   );
+  $("browse-grid").classList.toggle("selecting", state.selecting);
+  renderSelectBar();
+}
+
+const shownKanji = () => [...$("browse-grid").children].map((b) => b.textContent);
+function pick(k, range) {
+  const shown = shownKanji();
+  const i = shown.indexOf(k);
+  if (range && lastPicked >= 0) {
+    const [a, b] = [Math.min(i, lastPicked), Math.max(i, lastPicked)];
+    for (const x of shown.slice(a, b + 1)) state.selected.add(x);
+  } else if (state.selected.has(k)) state.selected.delete(k);
+  else state.selected.add(k);
+  lastPicked = i;
+  for (const b of $("browse-grid").children) b.setAttribute("aria-pressed", String(state.selected.has(b.textContent)));
+  renderSelectBar();
+}
+function renderSelectBar() {
+  $("select-toggle").setAttribute("aria-pressed", String(state.selecting));
+  $("select-toggle").textContent = state.selecting ? "Done selecting" : "Select kanji";
+  $("select-tools").hidden = $("select-hint").hidden = !state.selecting;
+  $("mark-bar").hidden = !state.selecting || !state.selected.size;
+  $("select-count").textContent = `${state.selected.size} selected`;
+}
+$("select-toggle").onclick = () => {
+  state.selecting = !state.selecting;
+  state.selected.clear();
+  lastPicked = -1;
+  renderBrowse();
+};
+$("select-all").onclick = () => {
+  for (const k of shownKanji()) state.selected.add(k);
+  renderBrowse();
+};
+$("select-none").onclick = () => {
+  state.selected.clear();
+  lastPicked = -1;
+  renderBrowse();
+};
+for (const b of $("mark-bar").querySelectorAll("[data-mark]")) {
+  b.onclick = () => {
+    const L = Progress.load();
+    for (const k of state.selected) Progress.setStatus(L, k, b.dataset.mark);
+    Progress.save(L);
+    state.selected.clear();
+    lastPicked = -1;
+    renderBrowse();
+  };
 }
 
 function showBrowseKanji(btn, card) {
@@ -375,36 +469,35 @@ function next() {
   render();
 }
 
-function setPressed(group, match) {
-  for (const b of $(group).children) b.setAttribute("aria-pressed", String(match(b)));
-}
+// Levels live in the shared top bar (nav.js).
+Nav.onLevel((lv) => {
+  state.level = lv;
+  buildDeck();
+  render();
+  if (state.browsing) renderBrowse();
+});
 
-// Level buttons
-for (const lv of LEVELS) {
-  const b = el("button", null, "N" + lv);
-  b.dataset.level = lv;
-  b.onclick = () => {
-    state.level = lv;
-    setPressed("levels", (x) => +x.dataset.level === lv);
-    buildDeck();
-    render();
-    if (state.browsing) renderBrowse();
-  };
-  $("levels").append(b);
+// The side menu (nav.js) links to index.html#<mode>, or #browse; the hash picks what is shown.
+// "Past questions" only shows when local/past-questions.js was loaded.
+const MODE_TITLES = {
+  k2r: "Kanji → Reading", r2k: "Meaning → Kanji", particles: "Particles",
+  sentences: "Sentences", reading: "Reading", past: "Past questions", browse: "Browse kanji",
+};
+Nav.setHidden("past", !hasPast);
+function route() {
+  let key = location.hash.slice(1);
+  if (!MODE_TITLES[key] || (key === "past" && !hasPast)) key = state.mode;
+  Nav.setCurrent(key);
+  $("page-title").textContent = MODE_TITLES[key];
+  document.title = `${MODE_TITLES[key]} · Kanji Cards`;
+  if (key === "browse") return setBrowsing(true);
+  const changed = deckKind(key) !== deckKind(state.mode);
+  state.mode = key;
+  if (state.browsing) setBrowsing(false);
+  if (changed) buildDeck();
+  render();
 }
-setPressed("levels", (x) => +x.dataset.level === state.level);
-
-// Mode buttons. "Past questions" only shows when local/past-questions.js was loaded.
-$("modes").querySelector('[data-mode="past"]').hidden = !hasPast;
-for (const b of $("modes").children) {
-  b.onclick = () => {
-    const changed = deckKind(b.dataset.mode) !== deckKind(state.mode);
-    state.mode = b.dataset.mode;
-    setPressed("modes", (x) => x === b);
-    if (changed) buildDeck();
-    render();
-  };
-}
+window.addEventListener("hashchange", route);
 
 $("next").onclick = next;
 $("save-log").onclick = saveLog;
@@ -415,8 +508,6 @@ $("clear-log").onclick = () => {
     updateLogButton(0);
   }
 };
-$("browse-open").onclick = () => setBrowsing(true);
-$("browse-close").onclick = () => setBrowsing(false);
 updateLogButton(loadLog().length);
 
 document.addEventListener("keydown", (e) => {
@@ -431,4 +522,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 buildDeck();
-render();
+route();

@@ -1,6 +1,7 @@
 // JLPT kanji compounds: [word, level, meanings, reading]
 // Only words written entirely in kanji, all of which are at that JLPT level or easier.
-// Source: github.com/elzup/jlpt-word-list (MIT), JLPT levels from tanos.co.uk.
+// Source: github.com/elzup/jlpt-word-list (MIT), JLPT levels from tanos.co.uk. English meanings likely
+// derived from JMdict (EDRDG), so this file is distributed under CC BY-SA 4.0: see LICENSE-DATA.md.
 const WORDS = [
 ["一日",5,["one day (duration)"],"いちにち"],
 ["五日",5,["five days","fifth day of the month"],"いつか"],

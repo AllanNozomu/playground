@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanji Cards · Learn</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <link rel="stylesheet" href="learn.css">
+</head>
+<body>
+
+  <main>
+    <h1 class="page-title" id="page-title">Learn</h1>
+    <!-- Sort: swipe right if you know the kanji, left if you don't. -->
+    <section id="view-sort">
+      <div class="score" id="sort-count"></div>
+      <div class="stack" id="stack"></div>
+      <div class="swipe-buttons">
+        <button class="swipe no" id="btn-no" title="Don't know (←)">✗ Don't know</button>
+        <button class="swipe peek" id="btn-peek" title="Show meaning (Space)">Peek</button>
+        <button class="swipe yes" id="btn-yes" title="Know it (→)">✓ Know</button>
+      </div>
+      <p class="hint">Drag the card, or keys ← / → · Space to peek · U to undo</p>
+      <p class="hint">
+        <button class="link" id="btn-undo">Undo</button>
+        <button class="link" id="btn-reset-level">Re-sort this level</button>
+      </p>
+    </section>
+
+    <!-- Plan: the unknown kanji split into daily groups. -->
+    <section id="view-plan" hidden>
+      <div class="stats" id="plan-stats"></div>
+      <p class="plan-opts">
+        New kanji per day:
+        <select id="per-day">
+          <option>3</option><option>5</option><option>8</option><option>10</option><option>15</option>
+        </select>
+        <span id="plan-finish" class="muted"></span>
+      </p>
+      <p class="plan-opts"><button class="link" id="export">Export my kanji (CSV)</button></p>
+      <div id="plan-list"></div>
+    </section>
+
+    <!-- Today: learn the new group, read sentences, then a quiz (new + reviews due). -->
+    <section id="view-today" hidden>
+      <div class="score" id="today-head"></div>
+      <div id="today"></div>
+    </section>
+  </main>
+
+  <footer>
+    Kanji data: <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC</a>
+    and word meanings: <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>
+    (<a href="https://www.edrdg.org/">EDRDG</a>, <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a>),
+    JLPT levels from <a href="http://www.tanos.co.uk/jlpt/">tanos.co.uk</a>,
+    via <a href="https://github.com/davidluzgouveia/kanji-data">kanji-data</a>;
+    words from <a href="https://github.com/elzup/jlpt-word-list">jlpt-word-list</a>,
+    look-alikes from <a href="https://github.com/siikamiika/similar-kanji">similar-kanji</a>;
+    sentences and readings from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR).
+    <a href="LICENSE-DATA.md">Data licences</a>.
+  </footer>
+
+  <script src="progress.js"></script>
+  <script src="nav.js"></script>
+  <script src="kanji-data.js"></script>
+  <script src="themes-data.js"></script>
+  <script src="words-data.js"></script>
+  <script src="similar-data.js"></script>
+  <script src="sentences-data.js"></script>
+  <script src="learn.js"></script>
+</body>
+</html>
