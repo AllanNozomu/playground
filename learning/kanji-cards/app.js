@@ -1,0 +1,434 @@
+// Kanji Cards: JLPT flash cards with 4-choice answers. No dependencies.
+// KANJI rows come from kanji-data.js: [kanji, level, meanings, on, kun]
+// WORDS rows come from words-data.js: [word, level, meanings, reading] (kanji compounds like 天気)
+// SIMILAR comes from similar-data.js: { kanji: "look-alike kanji" }
+// PARTICLES (particles-data.js) and READING (reading-data.js) feed the particle and reading modes.
+// SENTENCES (sentences-data.js): Tatoeba sentences for the Sentences mode and the Browse examples.
+// PAST_QUESTIONS (local/past-questions.js) is optional and gitignored: see tools/fetch-past-questions.mjs.
+const hasPast = typeof PAST_QUESTIONS !== "undefined";
+
+const LEVELS = [5, 4, 3, 2, 1];
+const state = { level: 5, mode: "k2r", deck: [], pos: 0, card: null, answered: false, right: 0, total: 0 };
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+
+const shuffle = (a) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const toCard = ([kanji, level, meanings, on, kun]) => ({ kanji, level, meanings, on, kun });
+const toWord = ([kanji, level, meanings, reading]) => ({ kanji, level, meanings, reading, word: true });
+const kanjiByChar = new Map(KANJI.map((r) => [r[0], r]));
+
+// "か.つ" -> "か(つ)": okurigana shown in parentheses.
+const fmtKun = (r) => r.replace(/\.(.+)$/, "($1)");
+// Kun'yomi first, on'yomi on the next line; a compound shows its word reading.
+const readingText = (c) =>
+  c.word ? c.reading : [c.kun.slice(0, 3).map(fmtKun).join("、"), c.on.slice(0, 3).join("、")].filter(Boolean).join("\n");
+const meaningText = (c) => c.meanings.join(", ");
+
+// Answer log, kept in localStorage and saved as a JSON file for later analysis.
+const LOG_KEY = "kanjiCards.log";
+const loadLog = () => {
+  try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch { return []; }
+};
+function logAnswer(entry) {
+  const log = loadLog();
+  log.push(entry);
+  localStorage.setItem(LOG_KEY, JSON.stringify(log));
+  updateLogButton(log.length);
+}
+const updateLogButton = (n) => ($("save-log").textContent = `Save log (${n})`);
+function saveLog() {
+  const log = loadLog();
+  const blob = new Blob([JSON.stringify(log, null, 1)], { type: "application/json" });
+  const a = el("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `kanji-cards-log-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Particle and reading cards carry their own answer and wrong choices.
+const toParticle = ([level, sentence, answer, wrong, en, note]) => ({ type: "particle", level, sentence, answer, wrong, en, note });
+const deckKind = (mode) => (mode === "k2r" || mode === "r2k" ? "kanji" : mode);
+const keyOf = (c) => (c.type ? c.answer : c.kanji);
+
+// Kanji and words match the level exactly; particles and reading take the level and everything easier.
+function makeDeck() {
+  const kind = deckKind(state.mode);
+  if (kind === "past") {
+    // Old-format level 1 (about N1) questions: the level buttons don't filter them.
+    return shuffle(PAST_QUESTIONS.map(([q, answer, wrong]) => ({ type: "past", level: 1, q, answer, wrong })));
+  }
+  if (kind === "sentences") {
+    const rows = SENTENCES.filter((r) => r[1] === state.level);
+    // Wrong choices: English of other sentences at the same level.
+    return shuffle(rows.map(([id, level, ja, en, user]) => {
+      const wrong = [];
+      for (const r of shuffle(rows.slice())) {
+        if (wrong.length === 3) break;
+        if (r[3] !== en && !wrong.includes(r[3])) wrong.push(r[3]);
+      }
+      return { type: "sentence", level, id, ja, answer: en, wrong, user };
+    }));
+  }
+  if (kind === "particles") return shuffle(PARTICLES.filter((r) => r[0] >= state.level).map(toParticle));
+  if (kind === "reading") {
+    // Passages in random order; each passage's questions stay in order.
+    return shuffle(READING.filter((p) => p.level >= state.level)).flatMap((p) =>
+      p.questions.map(([q, answer, wrong, note]) => ({ type: "reading", level: p.level, passage: p, q, answer, wrong, note }))
+    );
+  }
+  return shuffle([
+    ...KANJI.filter((r) => r[1] === state.level).map(toCard),
+    ...WORDS.filter((r) => r[1] === state.level).map(toWord),
+  ]);
+}
+
+function buildDeck() {
+  state.deck = makeDeck();
+  state.pos = 0;
+  state.right = state.total = 0;
+}
+
+// Three distractors from the same level and kind (kanji or compound) whose shown label differs from the answer's and from each other.
+function pickOptions(card, label) {
+  const seen = new Set([label(card)]);
+  const picks = [card];
+  for (const c of shuffle(state.deck.slice())) {
+    if (picks.length === 4) break;
+    const l = label(c);
+    if (c.kanji === card.kanji || !c.word !== !card.word || seen.has(l)) continue;
+    seen.add(l);
+    picks.push(c);
+  }
+  return shuffle(picks);
+}
+
+function render() {
+  if (state.pos >= state.deck.length) {
+    state.deck = makeDeck();
+    state.pos = 0;
+  }
+  const card = (state.card = state.deck[state.pos]);
+  state.answered = false;
+  if (card.type) return renderChoice(card);
+
+  const prompt = $("prompt");
+  prompt.replaceChildren();
+  if (state.mode === "k2r") {
+    prompt.append(el("div", card.word ? "kanji word" : "kanji", card.kanji));
+  } else {
+    prompt.append(el("div", "meaning", meaningText(card)), el("div", "readings", readingText(card)));
+  }
+
+  const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
+  const box = $("options");
+  box.className = "options" + (state.mode === "r2k" ? " kanji" : "");
+  box.replaceChildren(
+    ...pickOptions(card, label).map((c, i) => {
+      const b = el("button");
+      b.append(el("span", "n", String(i + 1)), document.createTextNode(label(c)));
+      b.dataset.key = c.kanji;
+      b.onclick = () => answer(b);
+      return b;
+    })
+  );
+
+  renderFooter();
+}
+
+function renderFooter() {
+  $("details").hidden = true;
+  $("next").hidden = true;
+  $("score").textContent = `${state.right} / ${state.total}`;
+  $("progress").textContent = `· card ${state.pos + 1} of ${state.deck.length}`;
+}
+
+// A sentence with its blank shown as a box, or filled in with the answer highlighted.
+function sentenceNode(card, filled) {
+  const [before, after] = card.sentence.split("＿");
+  const d = el("div", "sentence");
+  d.append(before, el("span", filled ? "fill" : "blank", filled ? card.answer : "　"), after);
+  return d;
+}
+
+// Each kanji in a sentence with its first meaning, e.g. "天 heavens · 気 spirit".
+function sentenceKanji(text) {
+  const ks = [...new Set(text)].filter((ch) => kanjiByChar.has(ch));
+  return el("p", "note", ks.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+}
+
+// Tatoeba credit for a sentence (CC BY 2.0 FR asks for attribution).
+function sourceLink(id, user) {
+  const a = el("a", "source", `Tatoeba #${id} by ${user}`);
+  a.href = `https://tatoeba.org/en/sentences/show/${id}`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
+// The question with its （　　　） blank filled in with the answer.
+function pastFilled(card) {
+  const d = el("div", "sentence past");
+  const [before, ...rest] = card.q.split(/（[\s　]*）/);
+  if (!rest.length) d.append(card.q, el("div", "en", "Answer: " + card.answer));
+  else d.append(before, el("span", "fill", card.answer), rest.join("（　　　）"));
+  return d;
+}
+
+// "[漢字|かんじ]" in reading data becomes <ruby>漢字<rt>かんじ</rt></ruby>; plain() drops the readings.
+const RUBY = /\[([^|\]]+)\|([^\]]+)\]/g;
+const plain = (text) => text.replace(RUBY, "$1");
+function ruby(cls, text) {
+  const node = el("div", cls);
+  let last = 0;
+  for (const m of text.matchAll(RUBY)) {
+    node.append(text.slice(last, m.index));
+    const r = el("ruby", null, m[1]);
+    r.append(el("rt", null, m[2]));
+    node.append(r);
+    last = m.index + m[0].length;
+  }
+  node.append(text.slice(last));
+  return node;
+}
+
+function passageNode(p) {
+  const d = el("div", "passage");
+  d.append(ruby("title", p.title), ruby("text", p.text));
+  return d;
+}
+
+// Particle and reading cards: the prompt plus the answer and its three wrong choices.
+function renderChoice(card) {
+  const prompt = $("prompt");
+  if (card.type === "particle") prompt.replaceChildren(sentenceNode(card, false), el("div", "en", card.en));
+  else if (card.type === "past") prompt.replaceChildren(el("div", "sentence past", card.q));
+  else if (card.type === "sentence") prompt.replaceChildren(el("div", "sentence", card.ja), el("div", "en", "What does this mean?"));
+  else prompt.replaceChildren(passageNode(card.passage), ruby("question", card.q));
+
+  const box = $("options");
+  box.className = "options " + card.type;
+  box.replaceChildren(
+    ...shuffle([card.answer, ...card.wrong]).map((text, i) => {
+      const b = el("button");
+      b.append(el("span", "n", String(i + 1)), ruby("label", text));
+      b.dataset.key = text;
+      b.onclick = () => answer(b);
+      return b;
+    })
+  );
+  renderFooter();
+}
+
+// Readings, meaning and look-alikes for a card; withWords adds the compounds that use a kanji.
+function detailList(card, withWords = false) {
+  const dl = el("dl");
+  const row = (k, v) => dl.append(el("dt", null, k), el("dd", null, v || "—"));
+  row("Meaning", meaningText(card));
+  if (card.word) {
+    row("Reading", card.reading);
+    const parts = [...new Set(card.kanji)].filter((ch) => kanjiByChar.has(ch));
+    row("Kanji", parts.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+  } else {
+    row("Kun'yomi", card.kun.map(fmtKun).join("、"));
+    row("On'yomi", card.on.join("、"));
+    const similar = [...(SIMILAR[card.kanji] || "")].map((ch) => kanjiByChar.get(ch));
+    if (similar.length) {
+      dl.append(el("dt", null, "Looks like"));
+      const dd = el("dd", "similar");
+      for (const [ch, lv, meanings, on, kun] of similar) {
+        const s = el("span", "sim");
+        s.title = [kun.slice(0, 2).map(fmtKun).join("、"), on.slice(0, 2).join("、")].filter(Boolean).join(" / ");
+        s.append(el("b", null, ch), document.createTextNode(` ${meanings[0]} `), el("small", null, "N" + lv));
+        dd.append(s);
+      }
+      dl.append(dd);
+    }
+  }
+  if (withWords && !card.word) {
+    const examples = SENTENCES.filter((r) => r[2].includes(card.kanji)).slice(0, 3);
+    dl.append(el("dt", null, "Examples"));
+    const ex = el("dd", "examples");
+    for (const [id, , ja, en, user] of examples) {
+      const item = el("div", "example");
+      item.append(el("div", "ja", ja), el("div", "en", en), sourceLink(id, user));
+      ex.append(item);
+    }
+    if (!examples.length) ex.textContent = "—";
+    dl.append(ex);
+    const words = WORDS.filter((w) => w[0].includes(card.kanji)).sort((a, b) => b[1] - a[1]);
+    dl.append(el("dt", null, "Words"));
+    const dd = el("dd", "similar");
+    for (const [w, lv, meanings, reading] of words) {
+      const s = el("span", "sim");
+      s.append(el("b", null, w), document.createTextNode(` ${reading} · ${meanings[0]} `), el("small", null, "N" + lv));
+      dd.append(s);
+    }
+    if (!words.length) dd.textContent = "—";
+    dl.append(dd);
+  }
+  row("Level", "N" + card.level);
+  return dl;
+}
+
+function answer(btn) {
+  if (state.answered) return;
+  state.answered = true;
+  const card = state.card;
+  const ok = btn.dataset.key === keyOf(card);
+  state.total++;
+  if (ok) state.right++;
+
+  for (const b of $("options").children) {
+    b.disabled = true;
+    if (b.dataset.key === keyOf(card)) b.classList.add("ok");
+  }
+  if (!ok) btn.classList.add("bad");
+
+  const keys = [...$("options").children].map((b) => b.dataset.key);
+  const entry = { time: new Date().toISOString(), level: "N" + card.level };
+  if (card.type === "particle") {
+    Object.assign(entry, { mode: "particles", kind: "particle", card: card.sentence, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else if (card.type === "sentence") {
+    Object.assign(entry, { mode: "sentences", kind: "sentence", tatoeba: card.id, card: card.ja, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else if (card.type === "past") {
+    Object.assign(entry, { mode: "past", kind: "past", card: card.q, answer: card.answer });
+    Object.assign(entry, { correct: ok, chosen: btn.dataset.key, options: keys });
+  } else if (card.type === "reading") {
+    Object.assign(entry, { mode: "reading", kind: "reading", passage: plain(card.passage.title), card: plain(card.q), answer: plain(card.answer) });
+    Object.assign(entry, { correct: ok, chosen: plain(btn.dataset.key), options: keys.map(plain) });
+  } else {
+    const label = state.mode === "k2r" ? readingText : (c) => c.kanji;
+    Object.assign(entry, {
+      mode: state.mode === "k2r" ? "kanji→reading" : "meaning→kanji",
+      kind: card.word ? "word" : "kanji",
+      card: card.kanji,
+      answer: label(card),
+      correct: ok,
+      chosen: btn.dataset.key,
+      chosenAnswer: label(state.deck.find((c) => c.kanji === btn.dataset.key)),
+      options: keys,
+    });
+  }
+  logAnswer(entry);
+
+  const d = $("details");
+  if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
+  else if (card.type === "past") d.replaceChildren(pastFilled(card));
+  else if (card.type === "sentence") d.replaceChildren(sentenceKanji(card.ja), sourceLink(card.id, card.user));
+  else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
+  else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
+  d.hidden = false;
+
+  $("score").textContent = `${state.right} / ${state.total}`;
+  $("next").hidden = false;
+  $("next").focus();
+}
+
+// Browse: every single kanji of the current level; pick one to see its details and compounds.
+function renderBrowse() {
+  const rows = KANJI.filter((r) => r[1] === state.level);
+  $("browse-title").textContent = `N${state.level} kanji (${rows.length})`;
+  $("browse-detail").hidden = true;
+  $("browse-grid").replaceChildren(
+    ...rows.map((r) => {
+      const b = el("button", null, r[0]);
+      b.title = r[2][0];
+      b.onclick = () => showBrowseKanji(b, toCard(r));
+      return b;
+    })
+  );
+}
+
+function showBrowseKanji(btn, card) {
+  for (const b of $("browse-grid").children) b.setAttribute("aria-pressed", String(b === btn));
+  const d = $("browse-detail");
+  d.replaceChildren(el("div", "big", card.kanji), detailList(card, true));
+  d.hidden = false;
+  d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function setBrowsing(on) {
+  state.browsing = on;
+  $("quiz").hidden = on;
+  $("browse").hidden = !on;
+  if (on) renderBrowse();
+}
+
+function next() {
+  state.pos++;
+  render();
+}
+
+function setPressed(group, match) {
+  for (const b of $(group).children) b.setAttribute("aria-pressed", String(match(b)));
+}
+
+// Level buttons
+for (const lv of LEVELS) {
+  const b = el("button", null, "N" + lv);
+  b.dataset.level = lv;
+  b.onclick = () => {
+    state.level = lv;
+    setPressed("levels", (x) => +x.dataset.level === lv);
+    buildDeck();
+    render();
+    if (state.browsing) renderBrowse();
+  };
+  $("levels").append(b);
+}
+setPressed("levels", (x) => +x.dataset.level === state.level);
+
+// Mode buttons. "Past questions" only shows when local/past-questions.js was loaded.
+$("modes").querySelector('[data-mode="past"]').hidden = !hasPast;
+for (const b of $("modes").children) {
+  b.onclick = () => {
+    const changed = deckKind(b.dataset.mode) !== deckKind(state.mode);
+    state.mode = b.dataset.mode;
+    setPressed("modes", (x) => x === b);
+    if (changed) buildDeck();
+    render();
+  };
+}
+
+$("next").onclick = next;
+$("save-log").onclick = saveLog;
+$("clear-log").onclick = () => {
+  const n = loadLog().length;
+  if (n && confirm(`Discard all ${n} logged answers? Save the log first if you want to keep it.`)) {
+    localStorage.removeItem(LOG_KEY);
+    updateLogButton(0);
+  }
+};
+$("browse-open").onclick = () => setBrowsing(true);
+$("browse-close").onclick = () => setBrowsing(false);
+updateLogButton(loadLog().length);
+
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || state.browsing) return;
+  if (!state.answered && e.key >= "1" && e.key <= "4") {
+    const b = $("options").children[+e.key - 1];
+    if (b) answer(b);
+  } else if (state.answered && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    next();
+  }
+});
+
+buildDeck();
+render();

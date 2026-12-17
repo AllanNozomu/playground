@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanji Cards · JLPT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Kanji Cards</h1>
+    <div class="controls">
+      <div class="group" id="levels" role="radiogroup" aria-label="JLPT level"></div>
+      <div class="group" id="modes" role="radiogroup" aria-label="Mode">
+        <button data-mode="k2r" aria-pressed="true">Kanji → Reading</button>
+        <button data-mode="r2k" aria-pressed="false">Meaning → Kanji</button>
+        <button data-mode="particles" aria-pressed="false">Particles</button>
+        <button data-mode="sentences" aria-pressed="false">Sentences</button>
+        <button data-mode="reading" aria-pressed="false">Reading</button>
+        <button data-mode="past" aria-pressed="false" title="Local only: old level 1 (about N1) questions" hidden>Past questions</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="quiz">
+    <div class="score"><span id="score">0 / 0</span> <span id="progress"></span></div>
+
+    <section class="card" id="card">
+      <div class="prompt" id="prompt"></div>
+      <div class="details" id="details" hidden></div>
+    </section>
+
+    <div class="options" id="options"></div>
+
+    <button class="next" id="next" hidden>Next →</button>
+    <p class="hint">Keys: 1–4 to answer · Enter for next</p>
+    <p class="hint">
+      <button class="link" id="browse-open">Browse kanji</button>
+      <button class="link" id="save-log">Save log (0)</button>
+      <button class="link" id="clear-log">Clear log</button>
+    </p>
+    </div>
+
+    <section id="browse" hidden>
+      <div class="browse-head">
+        <h2 id="browse-title"></h2>
+        <button class="link" id="browse-close">← Back to quiz</button>
+      </div>
+      <div class="card details" id="browse-detail" hidden></div>
+      <div class="browse-grid" id="browse-grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    Kanji data: <a href="http://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC</a> (EDRDG, CC BY-SA 4.0),
+    JLPT levels from <a href="http://www.tanos.co.uk/jlpt/">tanos.co.uk</a>,
+    via <a href="https://github.com/davidluzgouveia/kanji-data">kanji-data</a>;
+    words from <a href="https://github.com/elzup/jlpt-word-list">jlpt-word-list</a>,
+    look-alikes from <a href="https://github.com/siikamiika/similar-kanji">similar-kanji</a>;
+    sentences from <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR).
+  </footer>
+
+  <script src="kanji-data.js"></script>
+  <script src="words-data.js"></script>
+  <script src="similar-data.js"></script>
+  <script src="particles-data.js"></script>
+  <script src="reading-data.js"></script>
+  <script src="sentences-data.js"></script>
+  <!-- Optional, gitignored: created by tools/fetch-past-questions.mjs for personal study -->
+  <script src="local/past-questions.js" onerror="this.remove()"></script>
+  <script src="app.js"></script>
+</body>
+</html>
