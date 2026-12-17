@@ -164,10 +164,23 @@ function sentenceNode(card, filled) {
 }
 
 // Each kanji in a sentence with its first meaning, e.g. "天 heavens · 気 spirit".
-function sentenceKanji(text) {
-  const ks = [...new Set(text)].filter((ch) => kanjiByChar.has(ch));
-  return el("p", "note", ks.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+// With furigana ("[天|てん][気|き]"), each one also gets its reading in this sentence: "天 てん heavens".
+function sentenceKanji(text, furigana) {
+  if (!furigana) {
+    const ks = [...new Set(text)].filter((ch) => kanjiByChar.has(ch));
+    return el("p", "note", ks.map((ch) => `${ch} ${kanjiByChar.get(ch)[2][0]}`).join(" · "));
+  }
+  const seen = new Set();
+  const items = [];
+  for (const [, base, reading] of furigana.matchAll(RUBY)) {
+    if (seen.has(base + reading)) continue;
+    seen.add(base + reading);
+    const meaning = [...base].filter((ch) => kanjiByChar.has(ch)).map((ch) => kanjiByChar.get(ch)[2][0]).join(" + ");
+    items.push(`${base} ${reading}${meaning ? " " + meaning : ""}`);
+  }
+  return el("p", "note", items.join(" · "));
 }
+const furiganaOf = (id) => (typeof FURIGANA !== "undefined" && FURIGANA[id]) || null;
 
 // Tatoeba credit for a sentence (CC BY 2.0 FR asks for attribution).
 function sourceLink(id, user) {
@@ -329,7 +342,14 @@ function answer(btn) {
   const d = $("details");
   if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
   else if (card.type === "past") d.replaceChildren(pastFilled(card));
-  else if (card.type === "sentence") d.replaceChildren(sentenceKanji(card.ja), sourceLink(card.id, card.user));
+  else if (card.type === "sentence") {
+    // The sentence gets its readings (furigana) once answered, to practise reading kanji.
+    const f = furiganaOf(card.id);
+    if (f) $("prompt").querySelector(".sentence").replaceWith(ruby("sentence", f));
+    d.replaceChildren(sentenceKanji(card.ja, f));
+    if (f && FURIGANA_UNCHECKED.has(card.id)) d.append(el("p", "en", "Readings made by software, not checked by a person."));
+    d.append(sourceLink(card.id, card.user));
+  }
   else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
   else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
   d.hidden = false;
