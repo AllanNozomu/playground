@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #dice { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 56px; }
+  .die { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 10px;
+         background: #f4f4f8; color: #1e1f26; font-size: 1.5rem; font-weight: bold; }
+  .die.max { background: #7be08a; } .die.min { background: #ff8a8a; }
+  #total { text-align: center; font-size: 1.3rem; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">← Menu</a></p>
+  <h1>🎲 Dados</h1>
+
+  <label>Quantidade de dados</label>
+  <div class="row">
+    <button data-count="-1">−</button>
+    <input id="count" type="number" min="1" max="50" value="2">
+    <button data-count="1">+</button>
+  </div>
+
+  <label>Lados por dado</label>
+  <div class="row" id="presets">
+    <button>4</button><button class="on">6</button><button>8</button><button>10</button>
+    <button>12</button><button>20</button><button>100</button>
+    <input id="sides" type="number" min="2" max="1000" value="6">
+  </div>
+
+  <button id="roll" class="big">Rolar (Espaço)</button>
+  <div id="dice"></div>
+  <div id="total"></div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v | 0));
+
+  document.querySelectorAll('[data-count]').forEach(b => b.onclick = () =>
+    $('count').value = clamp(+$('count').value + +b.dataset.count, 1, 50));
+
+  const markPreset = () => document.querySelectorAll('#presets button').forEach(b =>
+    b.classList.toggle('on', b.textContent === $('sides').value));
+  document.querySelectorAll('#presets button').forEach(b => b.onclick = () => {
+    $('sides').value = b.textContent; markPreset();
+  });
+  $('sides').oninput = markPreset;
+
+  function roll() {
+    const n = clamp($('count').value, 1, 50), s = clamp($('sides').value, 2, 1000);
+    $('count').value = n; $('sides').value = s; markPreset();
+    const rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * s));
+    $('dice').innerHTML = rolls.map(r =>
+      `<div class="die${r === s ? ' max' : r === 1 ? ' min' : ''}">${r}</div>`).join('');
+    $('total').textContent = n > 1 ? `Total: ${rolls.reduce((a, b) => a + b, 0)}` : '';
+  }
+  $('roll').onclick = roll;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); roll(); }
+  });
+</script>
+</body>
+</html>
