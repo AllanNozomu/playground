@@ -147,6 +147,13 @@ const Progress = (() => {
     return rows.filter((r) => r.some((x) => x.trim()));
   }
 
+  // Erase every "kanjiCards.*" key (progress, answer log, level, options), then reload.
+  function eraseAll() {
+    if (!confirm("Erase all your data? Kanji statuses, study plan, lessons, answer log and settings will be deleted. Export your data first if you may want it back.")) return;
+    for (const key of Object.keys(localStorage)) if (key.startsWith("kanjiCards.")) localStorage.removeItem(key);
+    location.reload();
+  }
+
   // Ask for a file, import it, then reload so the page shows the new progress.
   function importFile() {
     const input = document.createElement("input");
@@ -167,5 +174,5 @@ const Progress = (() => {
     input.click();
   }
 
-  return { STATUSES, load, save, statusOf, setStatus, quizAnswer, exportAll, importText, importFile };
+  return { STATUSES, load, save, statusOf, setStatus, quizAnswer, exportAll, importText, importFile, eraseAll };
 })();

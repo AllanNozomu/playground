@@ -68,13 +68,20 @@ const Nav = (() => {
       side.append(a);
     }
   }
-  // Backup of all progress (progress.js).
-  side.append(make("div", "nav-title", "Your data"));
-  for (const [label, run] of [["Export all data", () => Progress.exportAll()], ["Import data…", () => Progress.importFile()]]) {
-    const btn = make("button", "nav-button", label);
+  // Settings, folded at the bottom of the menu: backup and erasing of all progress (progress.js).
+  const settings = make("details", "nav-settings");
+  settings.append(make("summary", null, "Settings"));
+  for (const [label, run, cls] of [
+    ["Export all data", () => Progress.exportAll()],
+    ["Import data…", () => Progress.importFile()],
+    ["Erase all data…", () => Progress.eraseAll(), "danger"],
+  ]) {
+    const btn = make("button", "nav-button" + (cls ? " " + cls : ""), label);
     btn.onclick = () => { close(); run(); };
-    side.append(btn);
+    settings.append(btn);
   }
+  settings.ontoggle = () => settings.open && settings.lastChild.scrollIntoView({ block: "nearest" });
+  side.append(settings);
   const scrim = make("div", "scrim");
   scrim.onclick = () => close();
   document.body.prepend(top, side, scrim);
