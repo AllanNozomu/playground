@@ -12,7 +12,7 @@
   <main>
     <h1 class="page-title" id="page-title">Kanji Cards</h1>
     <div id="quiz">
-    <div class="score"><span id="score">0 / 0</span> <span id="progress"></span></div>
+    <div class="score"><span id="score">0 / 0</span> <span id="progress"></span> <button class="link" id="missed" hidden></button> <button class="link" id="reset-missed" hidden>Reset missed</button></div>
 
     <section class="card" id="card">
       <div class="prompt" id="prompt"></div>
@@ -23,6 +23,11 @@
 
     <button class="next" id="next" hidden>Next →</button>
     <p class="hint">Keys: 1–4 to answer · Enter for next</p>
+    <div class="repeat-opts" id="repeat-opts" hidden>
+      <label><input type="checkbox" id="repeat-answered"> Bring answered kanji back until mastered (3 right in a row)</label>
+      <label><input type="checkbox" id="repeat-missed"> Bring missed kanji back a few cards later</label>
+      <label><input type="checkbox" id="repeat-seen"> Only ask kanji I have already answered</label>
+    </div>
     <p class="hint">
       <button class="link" id="save-log">Save log (0)</button>
       <button class="link" id="clear-log">Clear log</button>

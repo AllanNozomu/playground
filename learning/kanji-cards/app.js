@@ -89,10 +89,75 @@ function makeDeck() {
       p.questions.map(([q, answer, wrong, note]) => ({ type: "reading", level: p.level, passage: p, q, answer, wrong, note }))
     );
   }
-  return shuffle([
+  // The whole level stays the pool for wrong choices, also when only the missed cards are asked.
+  state.pool = [
     ...KANJI.filter((r) => r[1] === state.level).map(toCard),
     ...WORDS.filter((r) => r[1] === state.level).map(toWord),
-  ]);
+  ];
+  let deck = state.missedOnly ? missedCards() : state.pool.slice();
+  if (state.mode === "k2r" && repeat.seen) {
+    const seen = new Set(loadLog().filter((e) => e.mode === "kanji→reading").map((e) => e.card));
+    deck = deck.filter((c) => seen.has(c.kanji));
+  }
+  return shuffle(deck);
+}
+
+// Kanji → Reading options (checkboxes under the quiz), kept in localStorage.
+const REPEAT_KEY = "kanjiCards.repeat";
+const repeat = (() => {
+  try { return { answered: false, missed: false, seen: false, ...JSON.parse(localStorage.getItem(REPEAT_KEY)) }; }
+  catch { return { answered: false, missed: false, seen: false }; }
+})();
+// Right answers in a row for a card in Kanji → Reading, from the answer log.
+function streakOf(k) {
+  let n = 0;
+  for (const e of loadLog()) if (e.mode === "kanji→reading" && e.card === k) n = e.correct ? n + 1 : 0;
+  return n;
+}
+// Put the card back 3 to 5 cards later in this round.
+function bringBack(card) {
+  const at = Math.min(state.deck.length, state.pos + 3 + Math.floor(Math.random() * 3));
+  state.deck.splice(at, 0, card);
+}
+
+// Missed: kanji and words of this level whose last answer in this mode (from the answer log) was wrong.
+// Answering one right takes it off the list. Reset takes cards off too, without touching the log:
+// kanjiCards.missedReset = { mode: { card: time } }, and answers up to that time no longer count.
+const logMode = (mode) => (mode === "k2r" ? "kanji→reading" : "meaning→kanji");
+const RESET_KEY = "kanjiCards.missedReset";
+const loadReset = () => {
+  try { return JSON.parse(localStorage.getItem(RESET_KEY)) || {}; } catch { return {}; }
+};
+function missedCards() {
+  const mode = logMode(state.mode);
+  const reset = loadReset()[mode] || {};
+  const last = new Map();
+  for (const e of loadLog()) if (e.mode === mode && !(e.time <= reset[e.card])) last.set(e.card, e.correct);
+  return state.pool.filter((c) => last.get(c.kanji) === false);
+}
+function updateMissedButton() {
+  const b = $("missed");
+  const n = deckKind(state.mode) === "kanji" ? missedCards().length : 0;
+  b.hidden = !state.missedOnly && !n;
+  b.textContent = state.missedOnly ? "Show all cards" : `Review missed (${n})`;
+  $("reset-missed").hidden = !n;
+}
+// Empty the missed list of this mode and level.
+function resetMissed() {
+  const cards = missedCards();
+  if (!cards.length || !confirm(`Reset the ${cards.length} missed cards at N${state.level}? Your answer log and kanji statuses stay as they are.`)) return;
+  const all = loadReset();
+  const mine = (all[logMode(state.mode)] ||= {});
+  const now = new Date().toISOString();
+  for (const c of cards) mine[c.kanji] = now;
+  localStorage.setItem(RESET_KEY, JSON.stringify(all));
+  if (state.missedOnly) buildDeck();
+  render();
+}
+function toggleMissed() {
+  state.missedOnly = !state.missedOnly;
+  buildDeck();
+  render();
 }
 
 function buildDeck() {
@@ -105,7 +170,7 @@ function buildDeck() {
 function pickOptions(card, label) {
   const seen = new Set([label(card)]);
   const picks = [card];
-  for (const c of shuffle(state.deck.slice())) {
+  for (const c of shuffle(state.pool.slice())) {
     if (picks.length === 4) break;
     const l = label(c);
     if (c.kanji === card.kanji || !c.word !== !card.word || seen.has(l)) continue;
@@ -120,6 +185,9 @@ function render() {
     state.deck = makeDeck();
     state.pos = 0;
   }
+  updateMissedButton();
+  $("repeat-opts").hidden = state.mode !== "k2r";
+  if (!state.deck.length) return renderNoMissed();
   const card = (state.card = state.deck[state.pos]);
   state.answered = false;
   if (card.type) return renderChoice(card);
@@ -148,11 +216,28 @@ function render() {
   renderFooter();
 }
 
+// Missed review (or "only kanji already answered") with nothing left to ask.
+function renderNoMissed() {
+  state.card = null;
+  state.answered = true;
+  $("prompt").replaceChildren(el("p", "meaning", state.missedOnly ? "No missed cards at this level." : "No answered cards at this level yet."));
+  $("options").className = "options";
+  $("options").replaceChildren();
+  if (state.missedOnly) {
+    const back = el("button", null, "Back to all cards");
+    back.onclick = toggleMissed;
+    $("options").append(back);
+  }
+  $("details").hidden = true;
+  $("next").hidden = true;
+  $("progress").textContent = "";
+}
+
 function renderFooter() {
   $("details").hidden = true;
   $("next").hidden = true;
   $("score").textContent = `${state.right} / ${state.total}`;
-  $("progress").textContent = `· card ${state.pos + 1} of ${state.deck.length}`;
+  $("progress").textContent = `· ${state.missedOnly ? "missed " : ""}card ${state.pos + 1} of ${state.deck.length}`;
 }
 
 // A sentence with its blank shown as a box, or filled in with the answer highlighted.
@@ -297,7 +382,7 @@ function detailList(card, withWords = false) {
 }
 
 function answer(btn) {
-  if (state.answered) return;
+  if (state.answered || !state.card) return;
   state.answered = true;
   const card = state.card;
   const ok = btn.dataset.key === keyOf(card);
@@ -333,11 +418,20 @@ function answer(btn) {
       answer: label(card),
       correct: ok,
       chosen: btn.dataset.key,
-      chosenAnswer: label(state.deck.find((c) => c.kanji === btn.dataset.key)),
+      chosenAnswer: label(state.pool.find((c) => c.kanji === btn.dataset.key)),
       options: keys,
     });
   }
   logAnswer(entry);
+  updateMissedButton();
+
+  // Kanji → Reading: the answer moves the kanji's status, and the options can bring the card back.
+  let moved = null;
+  if (state.mode === "k2r" && !card.type) {
+    const streak = streakOf(card.kanji);
+    if (!card.word) moved = Progress.quizAnswer(card.kanji, ok, streak);
+    if ((repeat.answered && streak < 3) || (repeat.missed && !ok)) bringBack(card);
+  }
 
   const d = $("details");
   if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
@@ -351,7 +445,10 @@ function answer(btn) {
     d.append(sourceLink(card.id, card.user));
   }
   else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
-  else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
+  else {
+    d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
+    if (moved && moved[0] !== moved[1]) d.append(el("p", "note", `Status: ${moved[0] || "not sorted"} → ${moved[1]}`));
+  }
   d.hidden = false;
 
   $("score").textContent = `${state.right} / ${state.total}`;
@@ -492,20 +589,39 @@ function route() {
   document.title = `${MODE_TITLES[key]} · Kanji Cards`;
   if (key === "browse") return setBrowsing(true);
   const changed = deckKind(key) !== deckKind(state.mode);
+  // The missed list depends on the mode, so switching kanji modes rebuilds a missed review.
+  const rebuild = changed || (state.missedOnly && key !== state.mode);
+  if (changed) state.missedOnly = false;
   state.mode = key;
   if (state.browsing) setBrowsing(false);
-  if (changed) buildDeck();
+  if (rebuild) buildDeck();
   render();
 }
 window.addEventListener("hashchange", route);
 
 $("next").onclick = next;
+$("missed").onclick = toggleMissed;
+$("reset-missed").onclick = resetMissed;
+for (const key of ["answered", "missed", "seen"]) {
+  const box = $("repeat-" + key);
+  box.checked = repeat[key];
+  box.onchange = () => {
+    repeat[key] = box.checked;
+    localStorage.setItem(REPEAT_KEY, JSON.stringify(repeat));
+    // Only "already answered" changes which cards are in the round.
+    if (key === "seen") {
+      buildDeck();
+      render();
+    }
+  };
+}
 $("save-log").onclick = saveLog;
 $("clear-log").onclick = () => {
   const n = loadLog().length;
   if (n && confirm(`Discard all ${n} logged answers? Save the log first if you want to keep it.`)) {
     localStorage.removeItem(LOG_KEY);
     updateLogButton(0);
+    updateMissedButton();
   }
 };
 updateLogButton(loadLog().length);
