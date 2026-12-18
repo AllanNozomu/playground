@@ -94,7 +94,30 @@ function makeDeck() {
     ...KANJI.filter((r) => r[1] === state.level).map(toCard),
     ...WORDS.filter((r) => r[1] === state.level).map(toWord),
   ];
-  return shuffle(state.missedOnly ? missedCards() : state.pool.slice());
+  let deck = state.missedOnly ? missedCards() : state.pool.slice();
+  if (state.mode === "k2r" && repeat.seen) {
+    const seen = new Set(loadLog().filter((e) => e.mode === "kanji→reading").map((e) => e.card));
+    deck = deck.filter((c) => seen.has(c.kanji));
+  }
+  return shuffle(deck);
+}
+
+// Kanji → Reading options (checkboxes under the quiz), kept in localStorage.
+const REPEAT_KEY = "kanjiCards.repeat";
+const repeat = (() => {
+  try { return { answered: false, missed: false, seen: false, ...JSON.parse(localStorage.getItem(REPEAT_KEY)) }; }
+  catch { return { answered: false, missed: false, seen: false }; }
+})();
+// Right answers in a row for a card in Kanji → Reading, from the answer log.
+function streakOf(k) {
+  let n = 0;
+  for (const e of loadLog()) if (e.mode === "kanji→reading" && e.card === k) n = e.correct ? n + 1 : 0;
+  return n;
+}
+// Put the card back 3 to 5 cards later in this round.
+function bringBack(card) {
+  const at = Math.min(state.deck.length, state.pos + 3 + Math.floor(Math.random() * 3));
+  state.deck.splice(at, 0, card);
 }
 
 // Missed: kanji and words of this level whose last answer in this mode (from the answer log) was wrong.
@@ -143,6 +166,7 @@ function render() {
     state.pos = 0;
   }
   updateMissedButton();
+  $("repeat-opts").hidden = state.mode !== "k2r";
   if (!state.deck.length) return renderNoMissed();
   const card = (state.card = state.deck[state.pos]);
   state.answered = false;
@@ -172,15 +196,18 @@ function render() {
   renderFooter();
 }
 
-// Missed review with nothing left to review.
+// Missed review (or "only kanji already answered") with nothing left to ask.
 function renderNoMissed() {
   state.card = null;
   state.answered = true;
-  $("prompt").replaceChildren(el("p", "meaning", "No missed cards at this level."));
-  const back = el("button", null, "Back to all cards");
-  back.onclick = toggleMissed;
+  $("prompt").replaceChildren(el("p", "meaning", state.missedOnly ? "No missed cards at this level." : "No answered cards at this level yet."));
   $("options").className = "options";
-  $("options").replaceChildren(back);
+  $("options").replaceChildren();
+  if (state.missedOnly) {
+    const back = el("button", null, "Back to all cards");
+    back.onclick = toggleMissed;
+    $("options").append(back);
+  }
   $("details").hidden = true;
   $("next").hidden = true;
   $("progress").textContent = "";
@@ -378,6 +405,14 @@ function answer(btn) {
   logAnswer(entry);
   updateMissedButton();
 
+  // Kanji → Reading: the answer moves the kanji's status, and the options can bring the card back.
+  let moved = null;
+  if (state.mode === "k2r" && !card.type) {
+    const streak = streakOf(card.kanji);
+    if (!card.word) moved = Progress.quizAnswer(card.kanji, ok, streak);
+    if ((repeat.answered && streak < 3) || (repeat.missed && !ok)) bringBack(card);
+  }
+
   const d = $("details");
   if (card.type === "particle") d.replaceChildren(sentenceNode(card, true), el("p", "note", card.note));
   else if (card.type === "past") d.replaceChildren(pastFilled(card));
@@ -390,7 +425,10 @@ function answer(btn) {
     d.append(sourceLink(card.id, card.user));
   }
   else if (card.type === "reading") d.replaceChildren(el("p", "note", card.note), el("p", "en", card.passage.en));
-  else d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
+  else {
+    d.replaceChildren(el("div", card.word ? "big word" : "big", card.kanji), detailList(card));
+    if (moved && moved[0] !== moved[1]) d.append(el("p", "note", `Status: ${moved[0] || "not sorted"} → ${moved[1]}`));
+  }
   d.hidden = false;
 
   $("score").textContent = `${state.right} / ${state.total}`;
@@ -543,6 +581,19 @@ window.addEventListener("hashchange", route);
 
 $("next").onclick = next;
 $("missed").onclick = toggleMissed;
+for (const key of ["answered", "missed", "seen"]) {
+  const box = $("repeat-" + key);
+  box.checked = repeat[key];
+  box.onchange = () => {
+    repeat[key] = box.checked;
+    localStorage.setItem(REPEAT_KEY, JSON.stringify(repeat));
+    // Only "already answered" changes which cards are in the round.
+    if (key === "seen") {
+      buildDeck();
+      render();
+    }
+  };
+}
 $("save-log").onclick = saveLog;
 $("clear-log").onclick = () => {
   const n = loadLog().length;

@@ -56,6 +56,26 @@ const Progress = (() => {
     L.undo = (L.undo || []).filter((x) => x !== k);
   }
 
+  // A Kanji → Reading answer moves the kanji's status. streak: right answers in a row, this one included.
+  // Right: 3 in a row → mastered; not sorted → known; to learn → learning.
+  // Wrong: one step down: not sorted or known → to learn, mastered → learning, learning is due again today.
+  // Returns [old status, new status].
+  function quizAnswer(k, ok, streak) {
+    const L = load();
+    const from = statusOf(L, k);
+    let to = from;
+    if (ok) {
+      if (streak >= 3 && from !== "mastered") to = "mastered";
+      else if (!from) to = "known";
+      else if (from === "to learn") to = "learning";
+    } else if (!from || from === "known") to = "to learn";
+    else if (from === "mastered") to = "learning";
+    else if (from === "learning") L.srs[k].due = dayStr(new Date());
+    if (to !== from) setStatus(L, k, to);
+    save(L);
+    return [from, to];
+  }
+
   // ---- Export / import ----
   // Export: every "kanjiCards.*" key (progress, level, answer log) in one JSON file.
   function exportAll() {
@@ -147,5 +167,5 @@ const Progress = (() => {
     input.click();
   }
 
-  return { STATUSES, load, save, statusOf, setStatus, exportAll, importText, importFile };
+  return { STATUSES, load, save, statusOf, setStatus, quizAnswer, exportAll, importText, importFile };
 })();

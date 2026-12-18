@@ -69,6 +69,8 @@ main { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 1rem 1
 }
 .next[hidden], .details[hidden] { display: none; }
 .hint { text-align: center; color: var(--muted); font-size: .85rem; }
+.repeat-opts { display: flex; flex-direction: column; gap: .3rem; width: fit-content; margin: .6rem auto; color: var(--muted); font-size: .85rem; }
+.repeat-opts label { cursor: pointer; }
 .details .similar { display: flex; flex-wrap: wrap; gap: .25rem .4rem; }
 .details .sim { border: 1px solid var(--line); border-radius: 6px; padding: 0 .35rem; font-size: .9rem; cursor: help; }
 .details .sim b { font-size: 1.2rem; font-weight: normal; }
