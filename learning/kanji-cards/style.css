@@ -79,6 +79,7 @@ footer a { color: inherit; }
 #quiz[hidden], #browse[hidden], #browse-detail[hidden] { display: none; }
 .link { border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; font-size: 1rem; padding: .4rem .8rem; cursor: pointer; }
 .link:hover { border-color: var(--accent); }
+.score .link { font-size: .85rem; padding: .15rem .6rem; margin-left: .4rem; }
 .browse-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
 .browse-head h2 { margin: 0; font-size: 1.1rem; }
 #browse-detail { display: block; overflow: hidden; margin: 0 0 1rem; min-height: 0; border-top: 1px solid var(--line); padding: 1rem; scroll-margin: 1rem; }
