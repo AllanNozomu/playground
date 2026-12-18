@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteio de palavras</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #cards { display: grid; gap: 10px; }
+  .card { min-height: 110px; padding: 16px; border-radius: 12px; background: #f4f4f8; color: #1e1f26;
+          text-align: center; display: grid; place-content: center; gap: 6px; }
+  .word { font-size: 2.4rem; font-weight: bold; overflow-wrap: anywhere; }
+  #cards.varias .card { min-height: 0; padding: 12px; } #cards.varias .word { font-size: 1.6rem; }
+  .info { color: #667; font-size: .9rem; }
+  .nota { color: #aab; font-size: .9rem; }
+  #count { color: #aab; text-align: center; margin-top: 10px; }
+</style>
+<script src="palavras.js"></script>
+</head>
+<body>
+<main>
+  <p><a href="./">← Menu</a></p>
+  <h1>🔤 Sorteio de palavras</h1>
+  <p id="fonte" class="nota"></p>
+
+  <label>Temas</label>
+  <div class="row" id="temas"></div>
+  <div class="row" style="margin-top:6px">
+    <button class="small" id="todos">Todos</button><button class="small" id="nenhum">Nenhum</button>
+  </div>
+
+  <label>Nível (1 = muito fácil, 5 = muito difícil)</label>
+  <div class="row" id="niveis"></div>
+
+  <label>Quantas palavras por sorteio</label>
+  <div class="row">
+    <button data-qtd="-1">−</button>
+    <input id="qtd" type="number" min="1" max="50" value="1">
+    <button data-qtd="1">+</button>
+  </div>
+
+  <button id="sortear" class="big">Sortear (Espaço)</button>
+  <div id="cards"><div class="card"><div class="word">?</div></div></div>
+  <div id="count"></div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let TEMAS = [], temasOn = new Set(), temaBtns = [];
+  const niveisOn = new Set([1, 2, 3, 4, 5]);
+  let deck = [];
+
+  const liga = (set, v) => set.delete(v) ? false : !!set.add(v);
+  function chip(parent, text, on, toggle) {
+    const b = document.createElement('button');
+    b.textContent = text; b.classList.toggle('on', on);
+    b.onclick = () => { b.classList.toggle('on', toggle()); b.blur(); novoBaralho(); };
+    parent.append(b); return b;
+  }
+  [1, 2, 3, 4, 5].forEach(n => chip($('niveis'), n, true, () =>
+    liga(niveisOn, n)));
+  $('todos').onclick = () => { TEMAS.forEach(t => temasOn.add(t.nome)); temaBtns.forEach(b => b.classList.add('on')); novoBaralho(); };
+  $('nenhum').onclick = () => { temasOn.clear(); temaBtns.forEach(b => b.classList.remove('on')); novoBaralho(); };
+
+  // Embaralha as palavras filtradas; nenhuma se repete até o baralho acabar.
+  function novoBaralho() {
+    deck = TEMAS.filter(t => temasOn.has(t.nome)).flatMap(t => t.palavras)
+      .filter(p => niveisOn.has(p.nivel));
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    $('count').textContent = `${deck.length} palavras disponíveis`;
+  }
+
+  const qtd = () => Math.min(50, Math.max(1, $('qtd').value | 0));
+  document.querySelectorAll('[data-qtd]').forEach(b => b.onclick = () => { $('qtd').value = qtd() + +b.dataset.qtd; $('qtd').value = qtd(); b.blur(); });
+
+  function carta(palavra, info) {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = '<div class="word"></div><div class="info"></div>';
+    c.firstChild.textContent = palavra; c.lastChild.textContent = info;
+    return c;
+  }
+
+  // Tira várias palavras sem repetir; se o baralho acabar no meio, embaralha de novo.
+  function sortear() {
+    const n = qtd(); $('qtd').value = n;
+    const tiradas = [];
+    while (tiradas.length < n) {
+      if (!deck.length) {
+        novoBaralho();
+        deck = deck.filter(p => !tiradas.includes(p));
+        if (!deck.length) break;
+      }
+      tiradas.push(deck.pop());
+    }
+    $('cards').classList.toggle('varias', tiradas.length > 1);
+    $('cards').replaceChildren(...(tiradas.length
+      ? tiradas.map(p => carta(p.palavra, `${p.tema} · ${p.tipo} · nível ${p.nivel}`))
+      : [carta('—', 'Nenhuma palavra com esses filtros')]));
+    $('count').textContent = deck.length ? `Faltam ${deck.length} palavras` : 'Todas já saíram; o próximo sorteio embaralha de novo';
+  }
+
+
+  $('sortear').onclick = sortear;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); sortear(); }
+  });
+  // Carrega a lista (personalizada ou padrão) e monta os temas.
+  (async () => {
+    let palavras;
+    try { palavras = await carregarPalavras(); }
+    catch (e) { $('fonte').textContent = 'Não foi possível ler os arquivos CSV. Abra esta página por um servidor (ex.: python3 -m http.server).'; return; }
+    const porTema = new Map();
+    palavras.forEach(p => (porTema.get(p.tema) || porTema.set(p.tema, []).get(p.tema)).push(p));
+    TEMAS = [...porTema].map(([nome, palavras]) => ({ nome, palavras })).sort((a, b) => ordemAlfabetica(a.nome, b.nome));
+    temasOn = new Set(TEMAS.map(t => t.nome));
+    temaBtns = TEMAS.map(t => chip($('temas'), `${t.nome} (${t.palavras.length})`, true, () => liga(temasOn, t.nome)));
+    $('fonte').innerHTML = (listaPersonalizada() ? 'Usando sua lista personalizada. ' : 'Usando a lista padrão. ') +
+      '<a href="palavras-dados.html">Ver, editar, baixar ou carregar palavras</a>';
+    novoBaralho();
+  })();
+</script>
+</body>
+</html>

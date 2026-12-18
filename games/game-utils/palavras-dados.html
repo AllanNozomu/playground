@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerenciar palavras</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 760px; }
+  h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+  .nota { color: #aab; font-size: .9rem; }
+  #msg { min-height: 1.2em; } #msg.erro { color: #ff8a8a; } #msg.ok { color: #7be08a; }
+  #erros { color: #ff8a8a; font-size: .85rem; max-height: 140px; overflow: auto; margin: 6px 0; }
+  input[type=search], select { width: auto; flex: 1; text-align: left; padding: 8px; border: 0;
+                               border-radius: 8px; background: #2a2c38; color: #eee; font: inherit; }
+  th::after { content: attr(data-seta); }
+  .tabela { max-height: 360px; overflow: auto; border-radius: 8px; background: #2a2c38; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid #33364a; }
+  th { position: sticky; top: 0; background: #33364a; cursor: pointer; user-select: none; white-space: nowrap; }
+  th:hover { background: #3d4157; }
+  textarea { width: 100%; box-sizing: border-box; height: 320px; padding: 10px; border: 0; border-radius: 8px;
+             background: #2a2c38; color: #eee; font: .85rem/1.4 ui-monospace, monospace; }
+  code { background: #2a2c38; padding: 1px 5px; border-radius: 4px; }
+</style>
+<script src="palavras.js"></script>
+</head>
+<body>
+<main>
+  <p><a href="palavras.html">← Sorteio de palavras</a></p>
+  <h1>Gerenciar palavras</h1>
+  <p id="fonte" class="nota"></p>
+
+  <div class="row">
+    <button id="baixar">⬇ Baixar CSV</button>
+    <button id="carregar">⬆ Carregar CSV</button>
+    <button id="nova">＋ Nova lista</button>
+    <button id="restaurar">↺ Restaurar padrão</button>
+    <input id="arquivo" type="file" accept=".csv,.txt,text/csv" hidden>
+  </div>
+  <p id="msg" class="nota"></p>
+
+  <h2>Ver</h2>
+  <div class="row">
+    <input id="busca" type="search" placeholder="Buscar palavra ou tipo…">
+    <select id="filtroTema"></select>
+  </div>
+  <p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter).</p>
+  <div class="tabela"><table><thead><tr><th data-col="tema">Tema</th><th data-col="palavra">Palavra</th><th data-col="nivel">Nível</th><th data-col="tipo">Tipo</th></tr></thead>
+    <tbody id="linhas"></tbody></table></div>
+  <p id="contagem" class="nota"></p>
+
+  <h2>Editar</h2>
+  <p class="nota">Uma palavra por linha: <code>tema,palavra,nivel,tipo</code>. Nível de 1 (muito comum) a 5 (raro/difícil).
+    Também dá para carregar o CSV de um tema só (<code>palavra,nivel,tipo</code>): o nome do arquivo vira o tema e substitui o tema de mesmo nome.</p>
+  <textarea id="editor" spellcheck="false"></textarea>
+  <div id="erros"></div>
+  <button id="salvar" class="big">Salvar alterações</button>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let palavras = [];
+  // Ordenação da tabela: clique no cabeçalho; clicar de novo inverte. Empates seguem tema e palavra.
+  let ordem = { col: 'tema', dir: 1 };
+  const comparar = (a, b, col) => col === 'nivel' ? a.nivel - b.nivel : ordemAlfabetica(a[col], b[col]);
+  document.querySelectorAll('th[data-col]').forEach(th => th.onclick = () => {
+    ordem = { col: th.dataset.col, dir: ordem.col === th.dataset.col ? -ordem.dir : 1 }; filtrar();
+  });
+
+  function aviso(texto, tipo = '') { $('msg').textContent = texto; $('msg').className = 'nota ' + tipo; }
+
+  function mostrar() {
+    const temas = [...new Set(palavras.map(p => p.tema))].sort(ordemAlfabetica);
+    $('fonte').textContent = `${listaPersonalizada() ? 'Lista personalizada (salva neste navegador)' : 'Lista padrão (arquivos em palavras/)'} · ${palavras.length} palavras em ${temas.length} temas`;
+    const atual = $('filtroTema').value;
+    $('filtroTema').innerHTML = '<option value="">Todos os temas</option>';
+    temas.forEach(t => $('filtroTema').add(new Option(t, t, false, t === atual)));
+    filtrar();
+  }
+
+  function filtrar() {
+    const busca = $('busca').value.trim().toLowerCase(), tema = $('filtroTema').value;
+    const lista = palavras.filter(p => (!tema || p.tema === tema) &&
+      (!busca || p.palavra.toLowerCase().includes(busca) || p.tipo.toLowerCase().includes(busca)));
+    lista.sort((a, b) => comparar(a, b, ordem.col) * ordem.dir || comparar(a, b, 'tema') || comparar(a, b, 'palavra'));
+    document.querySelectorAll('th[data-col]').forEach(th => th.dataset.seta = th.dataset.col === ordem.col ? (ordem.dir > 0 ? ' ▲' : ' ▼') : '');
+    $('linhas').replaceChildren(...lista.map(p => {
+      const tr = document.createElement('tr');
+      [p.tema, p.palavra, p.nivel, p.tipo].forEach(v => tr.insertCell().textContent = v);
+      return tr;
+    }));
+    $('contagem').textContent = `${lista.length} de ${palavras.length} palavras`;
+  }
+
+  // Valida o texto do editor; se estiver certo, salva no navegador.
+  function salvar(texto) {
+    const linhas = lerCSV(texto);
+    if (linhas.length && !('tema' in linhas[0])) { $('erros').textContent = 'O cabeçalho precisa ter as colunas tema,palavra,nivel,tipo'; return false; }
+    const r = validar(linhas);
+    $('erros').replaceChildren(...r.erros.slice(0, 50).map(e => Object.assign(document.createElement('div'), { textContent: e })));
+    if (r.erros.length) { aviso(`Não salvo: ${r.erros.length} linha(s) com erro.`, 'erro'); return false; }
+    if (!r.palavras.length) { aviso('Não salvo: a lista está vazia.', 'erro'); return false; }
+    localStorage.setItem(CHAVE, escreverCSV(r.palavras));
+    palavras = r.palavras; $('editor').value = escreverCSV(palavras); mostrar();
+    return true;
+  }
+
+  $('salvar').onclick = () => salvar($('editor').value) && aviso('Salvo. O sorteio já usa esta lista.', 'ok');
+  $('baixar').onclick = () => baixarArquivo('palavras.csv', escreverCSV(palavras));
+  $('carregar').onclick = () => $('arquivo').click();
+  $('arquivo').onchange = async () => {
+    const f = $('arquivo').files[0]; $('arquivo').value = '';
+    if (!f) return;
+    const linhas = lerCSV(await f.text());
+    let texto;
+    if (!linhas.length || 'tema' in linhas[0]) texto = await f.text();           // lista completa
+    else {                                                                        // um tema só
+      const tema = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
+      const novas = validar(linhas, tema);
+      if (novas.erros.length) { $('erros').textContent = novas.erros.join('\n'); aviso('Arquivo com erros.', 'erro'); return; }
+      texto = escreverCSV([...palavras.filter(p => p.tema !== tema), ...novas.palavras]);
+    }
+    $('editor').value = texto;
+    if (salvar(texto)) aviso(`"${f.name}" carregado e salvo.`, 'ok');
+  };
+  $('nova').onclick = () => {
+    $('editor').value = 'tema,palavra,nivel,tipo\nMeu tema,exemplo,1,tipo\n';
+    $('editor').focus(); aviso('Escreva as palavras e clique em Salvar alterações.');
+  };
+  $('restaurar').onclick = async () => {
+    if (!confirm('Apagar a lista personalizada e voltar para a lista padrão?')) return;
+    localStorage.removeItem(CHAVE); await iniciar(); aviso('Lista padrão restaurada.', 'ok');
+  };
+  $('busca').oninput = filtrar;
+  $('filtroTema').onchange = filtrar;
+
+  async function iniciar() {
+    try { palavras = await carregarPalavras(); }
+    catch (e) { aviso('Não foi possível ler os arquivos CSV. Abra esta página por um servidor (ex.: python3 -m http.server).', 'erro'); return; }
+    $('editor').value = escreverCSV(palavras); $('erros').textContent = ''; mostrar();
+  }
+  iniciar();
+</script>
+</body>
+</html>
