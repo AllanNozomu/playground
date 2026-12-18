@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Utils</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #1e1f26; color: #eee;
+         display: flex; justify-content: center; }
+  main { width: 100%; max-width: 480px; padding: 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 16px; }
+  label { display: block; margin: 12px 0 6px; color: #aab; font-size: .9rem; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button, input { font: inherit; border: 0; border-radius: 8px; }
+  .row button { background: #33364a; color: #eee; padding: 8px 12px; cursor: pointer; }
+  .row button.on { background: #5b6cff; }
+  input { width: 64px; padding: 8px; background: #2a2c38; color: #eee; text-align: center; }
+  #roll { width: 100%; margin: 20px 0; padding: 14px; font-size: 1.2rem; font-weight: bold;
+          background: #5b6cff; color: #fff; cursor: pointer; }
+  #dice { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 56px; }
+  .die { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 10px;
+         background: #f4f4f8; color: #1e1f26; font-size: 1.5rem; font-weight: bold; }
+  .die.max { background: #7be08a; } .die.min { background: #ff8a8a; }
+  #total { text-align: center; font-size: 1.3rem; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎲 Dice</h1>
+
+  <label>Number of dice</label>
+  <div class="row">
+    <button data-count="-1">−</button>
+    <input id="count" type="number" min="1" max="50" value="2">
+    <button data-count="1">+</button>
+  </div>
+
+  <label>Sides per die</label>
+  <div class="row" id="presets">
+    <button>4</button><button class="on">6</button><button>8</button><button>10</button>
+    <button>12</button><button>20</button><button>100</button>
+    <input id="sides" type="number" min="2" max="1000" value="6">
+  </div>
+
+  <button id="roll">Roll (Space)</button>
+  <div id="dice"></div>
+  <div id="total"></div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v | 0));
+
+  document.querySelectorAll('[data-count]').forEach(b => b.onclick = () =>
+    $('count').value = clamp(+$('count').value + +b.dataset.count, 1, 50));
+
+  const markPreset = () => document.querySelectorAll('#presets button').forEach(b =>
+    b.classList.toggle('on', b.textContent === $('sides').value));
+  document.querySelectorAll('#presets button').forEach(b => b.onclick = () => {
+    $('sides').value = b.textContent; markPreset();
+  });
+  $('sides').oninput = markPreset;
+
+  function roll() {
+    const n = clamp($('count').value, 1, 50), s = clamp($('sides').value, 2, 1000);
+    $('count').value = n; $('sides').value = s; markPreset();
+    const rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * s));
+    $('dice').innerHTML = rolls.map(r =>
+      `<div class="die${r === s ? ' max' : r === 1 ? ' min' : ''}">${r}</div>`).join('');
+    $('total').textContent = n > 1 ? `Total: ${rolls.reduce((a, b) => a + b, 0)}` : '';
+  }
+  $('roll').onclick = roll;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); roll(); }
+  });
+</script>
+</body>
+</html>
