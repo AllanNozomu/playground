@@ -121,11 +121,18 @@ function bringBack(card) {
 }
 
 // Missed: kanji and words of this level whose last answer in this mode (from the answer log) was wrong.
-// Answering one right takes it off the list.
+// Answering one right takes it off the list. Reset takes cards off too, without touching the log:
+// kanjiCards.missedReset = { mode: { card: time } }, and answers up to that time no longer count.
 const logMode = (mode) => (mode === "k2r" ? "kanji→reading" : "meaning→kanji");
+const RESET_KEY = "kanjiCards.missedReset";
+const loadReset = () => {
+  try { return JSON.parse(localStorage.getItem(RESET_KEY)) || {}; } catch { return {}; }
+};
 function missedCards() {
+  const mode = logMode(state.mode);
+  const reset = loadReset()[mode] || {};
   const last = new Map();
-  for (const e of loadLog()) if (e.mode === logMode(state.mode)) last.set(e.card, e.correct);
+  for (const e of loadLog()) if (e.mode === mode && !(e.time <= reset[e.card])) last.set(e.card, e.correct);
   return state.pool.filter((c) => last.get(c.kanji) === false);
 }
 function updateMissedButton() {
@@ -133,6 +140,19 @@ function updateMissedButton() {
   const n = deckKind(state.mode) === "kanji" ? missedCards().length : 0;
   b.hidden = !state.missedOnly && !n;
   b.textContent = state.missedOnly ? "Show all cards" : `Review missed (${n})`;
+  $("reset-missed").hidden = !n;
+}
+// Empty the missed list of this mode and level.
+function resetMissed() {
+  const cards = missedCards();
+  if (!cards.length || !confirm(`Reset the ${cards.length} missed cards at N${state.level}? Your answer log and kanji statuses stay as they are.`)) return;
+  const all = loadReset();
+  const mine = (all[logMode(state.mode)] ||= {});
+  const now = new Date().toISOString();
+  for (const c of cards) mine[c.kanji] = now;
+  localStorage.setItem(RESET_KEY, JSON.stringify(all));
+  if (state.missedOnly) buildDeck();
+  render();
 }
 function toggleMissed() {
   state.missedOnly = !state.missedOnly;
@@ -581,6 +601,7 @@ window.addEventListener("hashchange", route);
 
 $("next").onclick = next;
 $("missed").onclick = toggleMissed;
+$("reset-missed").onclick = resetMissed;
 for (const key of ["answered", "missed", "seen"]) {
   const box = $("repeat-" + key);
   box.checked = repeat[key];
