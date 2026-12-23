@@ -50,15 +50,15 @@ function start({ palette, categories, items }, recipeData) {
   const $ = id => document.getElementById(id);
   const counterEl = $('counter'), catalogEl = $('catalog'), msgEl = $('msg');
 
-  const flavorLabel = key => key ? key.split('+').map(id => byId[id].name).join(' & ') : 'Plain';
+  const flavorLabel = key => key ? key.split('+').map(id => byId[id].name).join(' e ') : 'Simples';
   const dishName = (it, key) => !flavors[it.id] ? it.name
-    : (it.flavorName || '{flavor} {name}').replace('{flavor}', flavorLabel(key)).replace('{name}', it.name);
+    : (it.flavorName || '{name} de {flavor}').replace('{flavor}', flavorLabel(key)).replace('{name}', it.name);
 
   function tooltip(it) {
     const done = made[it.id];
     if (!flavors[it.id] || !done) return '';
     const list = [...done].map(flavorLabel).join('\n');
-    return `${it.name} flavors (${done.size}/${flavors[it.id].size}):\n${list}`;
+    return `${it.name}: sabores (${done.size}/${flavors[it.id].size}):\n${list}`;
   }
 
   // Hidden link #answers shows every item as open (and every recipe, see below) without changing progress.
@@ -91,15 +91,15 @@ function start({ palette, categories, items }, recipeData) {
       }
       catalogEl.append(h, grid);
     }
-    if (query && !shown) catalogEl.innerHTML = '<p class="empty">No items match</p>';
-    $('count').textContent = `${unlocked.size}/${items.length} discovered`;
+    if (query && !shown) catalogEl.innerHTML = '<p class="empty">Nenhum item encontrado</p>';
+    $('count').textContent = `${unlocked.size}/${items.length} descobertos`;
     fresh = new Set();
   }
 
   function renderCounter() {
     counterEl.innerHTML = onCounter.length
-      ? onCounter.map(id => `<button class="slot" data-id="${id}" title="Remove ${byId[id].name}"><img src="${byId[id].img}" alt="${byId[id].name}"></button>`).join('')
-      : '<span class="hint">Click or drag items here to combine</span>';
+      ? onCounter.map(id => `<button class="slot" data-id="${id}" title="Remover ${byId[id].name}"><img src="${byId[id].img}" alt="${byId[id].name}"></button>`).join('')
+      : '<span class="hint">Clique ou arraste itens para cá para combinar</span>';
     // Highlight catalog items that are on the counter.
     for (const tile of catalogEl.querySelectorAll('.tile')) {
       tile.classList.toggle('selected', onCounter.includes(tile.dataset.id));
@@ -118,13 +118,13 @@ function start({ palette, categories, items }, recipeData) {
   }
 
   function combine() {
-    if (onCounter.length < 2) return say('Put at least two items on the counter.');
+    if (onCounter.length < 2) return say('Coloque pelo menos dois itens na bancada.');
     const hit = lookup[recipeKey(onCounter)];
     if (!hit) { // keep the items so the player can adjust them
       counterEl.classList.remove('shake');
       void counterEl.offsetWidth; // restart the animation
       counterEl.classList.add('shake');
-      return say('Nothing happened…');
+      return say('Nada aconteceu…');
     }
     onCounter = [];
     renderCounter();
@@ -136,14 +136,14 @@ function start({ palette, categories, items }, recipeData) {
 
     if (!unlocked.has(it.id)) {
       const extra = unlock(it.id);
-      let text = `New discovery: ${name}!`;
-      if (extra.length) text += ` Also unlocked: ${extra.map(x => byId[x].name).join(', ')}.`;
-      if (unlocked.size === items.length) text += ' You discovered everything!';
+      let text = `Nova descoberta: ${name}!`;
+      if (extra.length) text += ` Também desbloqueado: ${extra.map(x => byId[x].name).join(', ')}.`;
+      if (unlocked.size === items.length) text += ' Você descobriu tudo!';
       say(text);
     } else if (flavors[it.id] && newFlavor) {
-      say(`New flavor: ${name}! (${done.size}/${flavors[it.id].size} found)`);
+      say(`Novo sabor: ${name}! (${done.size}/${flavors[it.id].size} encontrados)`);
     } else {
-      say(`You made ${name} again.`);
+      say(`Você fez ${name} de novo.`);
     }
     renderCatalog();
   }
@@ -219,7 +219,7 @@ function start({ palette, categories, items }, recipeData) {
   // Recipe book: recipes of dishes made so far. Hidden link: #answers shows every recipe and opens every item.
   const bookEl = $('book');
   const showAnswers = () => location.hash === '#answers';
-  const groupWords = { oneOf: 'one of', anyOf: 'any of', optional: 'optional', allOf: 'all of' };
+  const groupWords = { oneOf: 'um de', anyOf: 'qualquer de', optional: 'opcional', allOf: 'todos de' };
   const expand = g => typeof g === 'string' ? recipeData.groups[g] : g;
   const groupKind = e => Object.keys(groupWords).find(k => k in e);
   let onlyCooked = false;
@@ -232,7 +232,7 @@ function start({ palette, categories, items }, recipeData) {
     const kind = groupKind(e);
     // A "one of" inside a "one of" reads as one flat list.
     const list = expand(e[kind]).flatMap(x => kind === 'oneOf' && x.oneOf ? expand(x.oneOf) : [x]);
-    const word = kind === 'optional' && e.max === 1 ? 'up to one of' : groupWords[kind];
+    const word = kind === 'optional' && e.max === 1 ? 'até um de' : groupWords[kind];
     return `<span class="group">${word}: ${list.map(ingredientHtml).join(' / ')}</span>`;
   }
 
@@ -250,9 +250,9 @@ function start({ palette, categories, items }, recipeData) {
       if (query && !(open && [it.name, ...r.ingredients.flatMap(namesIn)].some(n => n.toLowerCase().includes(query)))) return '';
       return `<div class="recipe${open ? '' : ' locked'}">
         <div class="makes"><img src="${open ? it.img : it.shadow}" alt=""><b>${open ? it.name : '???'}</b></div>
-        <div class="ings">${open ? r.ingredients.map(ingredientHtml).join(' + ') : 'Not discovered yet'}</div>
+        <div class="ings">${open ? r.ingredients.map(ingredientHtml).join(' + ') : 'Ainda não descoberto'}</div>
       </div>`;
-    }).join('') || '<p class="empty">No recipes match.</p>';
+    }).join('') || '<p class="empty">Nenhuma receita encontrada.</p>';
     $('bookCount').textContent = `(${known}/${recipeData.recipes.length})`;
   }
 

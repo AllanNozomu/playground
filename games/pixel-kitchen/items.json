@@ -38,23 +38,23 @@
   "categories": [
     {
       "id": "food",
-      "title": "Foods"
+      "title": "Comidas"
     },
     {
       "id": "ingredient",
-      "title": "Ingredients"
+      "title": "Ingredientes"
     },
     {
       "id": "dish",
-      "title": "Dishes"
+      "title": "Pratos"
     },
     {
       "id": "utensil",
-      "title": "Utensils"
+      "title": "Utensílios"
     },
     {
       "id": "drink",
-      "title": "Drinks"
+      "title": "Bebidas"
     }
   ],
   "items": [

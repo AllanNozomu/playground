@@ -1,8 +1,8 @@
 {
   "id": "roast",
-  "name": "Roast",
+  "name": "Assado",
   "cat": "dish",
-  "flavorName": "Roast {flavor}",
+  "flavorName": "{flavor} Assado",
   "art": [
     "................",
     "................",

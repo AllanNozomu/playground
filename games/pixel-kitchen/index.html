@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,31 +10,31 @@
   <header>
     <h1>Pixel Kitchen</h1>
     <span id="count"></span>
-    <button id="openBook">Recipe Book</button>
+    <button id="openBook">Livro de Receitas</button>
   </header>
   <dialog id="book">
     <div class="bookTop">
     <div class="bookHead">
-      <h2>Recipe Book <span id="bookCount"></span></h2>
-      <button id="closeBook">Close</button>
+      <h2>Livro de Receitas <span id="bookCount"></span></h2>
+      <button id="closeBook">Fechar</button>
     </div>
     <div class="bookTools">
-      <input id="bookSearch" type="search" placeholder="Search dish or ingredient">
-      <button id="cookedToggle" aria-pressed="false">Cooked only</button>
+      <input id="bookSearch" type="search" placeholder="Buscar prato ou ingrediente">
+      <button id="cookedToggle" aria-pressed="false">Só os feitos</button>
     </div>
     </div>
     <div id="recipes"></div>
   </dialog>
   <main>
     <section id="kitchen">
-      <div id="counter"><span class="hint">Click or drag items here to combine</span></div>
+      <div id="counter"><span class="hint">Clique ou arraste itens para cá para combinar</span></div>
       <div class="buttons">
-        <button id="combine">Combine</button>
-        <button id="clear">Clear</button>
+        <button id="combine">Combinar</button>
+        <button id="clear">Limpar</button>
       </div>
       <div id="msg"></div>
     </section>
-    <input id="catalogSearch" type="search" placeholder="Search items">
+    <input id="catalogSearch" type="search" placeholder="Buscar itens">
     <section id="catalog"></section>
   </main>
   <script src="recipes.js"></script>

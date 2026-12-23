@@ -2,7 +2,7 @@
   "id": "fondue",
   "name": "Fondue",
   "cat": "dish",
-  "flavorName": "Chocolate Fondue with {flavor}",
+  "flavorName": "Fondue de Chocolate com {flavor}",
   "art": [
     "................",
     "..........rr....",
