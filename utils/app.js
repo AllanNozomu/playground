@@ -512,4 +512,9 @@
   }
 
   render();
+
+  // Offline copy of the page when served over http(s). Opening the file from disk works offline already.
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* still works online */ });
+  }
 })();
