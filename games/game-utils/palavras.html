@@ -6,20 +6,29 @@
 <title>Sorteio de palavras</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  #cards { display: grid; gap: 10px; }
-  .card { min-height: 110px; padding: 16px; border-radius: 12px; background: #f4f4f8; color: #1e1f26;
-          text-align: center; display: grid; place-content: center; gap: 6px; }
+  .card { padding: 16px; border-radius: 12px; background: #f4f4f8; color: #1e1f26;
+          text-align: center; display: grid; align-content: center; gap: 14px; }
+  #carta .card { min-height: 110px; }
   .word { font-size: 2.4rem; font-weight: bold; overflow-wrap: anywhere; }
-  #cards.varias .card { min-height: 0; padding: 12px; } #cards.varias .word { font-size: 1.6rem; }
+  .varias .word { font-size: 1.6rem; }
   .info { color: #667; font-size: .9rem; }
   .nota { color: #aab; font-size: .9rem; }
   #count { color: #aab; text-align: center; margin-top: 10px; }
+  /* Cemitério: pilha de cartas usadas; clicar abre a lista. */
+  #cemiterio { margin-top: 28px; text-align: center; }
+  #pilha { width: 120px; height: 84px; background: #c9cad6; color: #1e1f26; font-weight: bold; cursor: pointer;
+           box-shadow: 4px 4px 0 -1px #1e1f26, 4px 4px 0 #8b8da0, 8px 8px 0 -1px #1e1f26, 8px 8px 0 #6b6d80; }
+  #pilha:disabled { background: none; color: #aab; box-shadow: none; border: 2px dashed #4a4d63; cursor: default; }
+  #aberto { margin-top: 24px; } #aberto .row { justify-content: center; }
+  #usadas { display: grid; gap: 10px; margin-top: 12px; }
+  #usadas .card { background: #c9cad6; padding: 10px; gap: 6px; }
+  #usadas .word { font-size: 1.15rem; } #usadas .info { color: #445; font-size: .8rem; }
 </style>
 <script src="palavras.js"></script>
 </head>
 <body>
 <main>
-  <p><a href="./">← Menu</a></p>
+  <p><a href="index.html">← Menu</a></p>
   <h1>🔤 Sorteio de palavras</h1>
   <p id="fonte" class="nota"></p>
 
@@ -35,19 +44,40 @@
   <label>Quantas palavras por sorteio</label>
   <div class="row">
     <button data-qtd="-1">−</button>
-    <input id="qtd" type="number" min="1" max="50" value="1">
+    <input id="qtd" type="number" min="1" max="50" value="1" autocomplete="off">
     <button data-qtd="1">+</button>
   </div>
 
   <button id="sortear" class="big">Sortear (Espaço)</button>
-  <div id="cards"><div class="card"><div class="word">?</div></div></div>
+  <div id="carta"><div class="card"><div class="word">?</div></div></div>
   <div id="count"></div>
+
+  <section id="cemiterio">
+    <button id="pilha" aria-expanded="false" aria-controls="aberto" disabled></button>
+    <div id="aberto" hidden>
+      <div class="row"><button id="devolver">↺ Devolver as cartas ao baralho</button></div>
+      <div id="usadas"></div>
+    </div>
+  </section>
 </main>
 <script>
   const $ = id => document.getElementById(id);
   let TEMAS = [], temasOn = new Set(), temaBtns = [];
-  const niveisOn = new Set([1, 2, 3, 4, 5]);
+  // Escolhas e cartas ficam guardadas no navegador, para poder ir a outros menus e voltar.
+  // Guarda os temas desligados (e não os ligados) para que temas novos já apareçam ligados.
+  const CHAVE_SORTEIO = 'palavras-sorteio';
+  const salvo = JSON.parse(localStorage.getItem(CHAVE_SORTEIO) || '{}');
+  const niveisOn = new Set(salvo.niveis || [1, 2, 3, 4, 5]);
   let deck = [];
+  // Cada carta é a lista de palavras de um sorteio. A atual vai para o cemitério no sorteio seguinte.
+  let atual = salvo.atual || [], cemiterio = salvo.cemiterio || [];
+  $('qtd').value = salvo.qtd || 1;
+
+  function salvar() {
+    if (!TEMAS.length) return; // a lista de palavras não carregou
+    localStorage.setItem(CHAVE_SORTEIO, JSON.stringify({
+      temasOff: TEMAS.map(t => t.nome).filter(n => !temasOn.has(n)), niveis: [...niveisOn], qtd: qtd(), atual, cemiterio }));
+  }
 
   const liga = (set, v) => set.delete(v) ? false : !!set.add(v);
   function chip(parent, text, on, toggle) {
@@ -56,51 +86,81 @@
     b.onclick = () => { b.classList.toggle('on', toggle()); b.blur(); novoBaralho(); };
     parent.append(b); return b;
   }
-  [1, 2, 3, 4, 5].forEach(n => chip($('niveis'), n, true, () =>
+  [1, 2, 3, 4, 5].forEach(n => chip($('niveis'), n, niveisOn.has(n), () =>
     liga(niveisOn, n)));
   $('todos').onclick = () => { TEMAS.forEach(t => temasOn.add(t.nome)); temaBtns.forEach(b => b.classList.add('on')); novoBaralho(); };
   $('nenhum').onclick = () => { temasOn.clear(); temaBtns.forEach(b => b.classList.remove('on')); novoBaralho(); };
 
-  // Embaralha as palavras filtradas; nenhuma se repete até o baralho acabar.
+  // Embaralha as palavras filtradas, sem as que já saíram (mesmo que apareçam em outro tema).
   function novoBaralho() {
+    const vistas = new Set([atual, ...cemiterio].flat().map(p => p.palavra));
     deck = TEMAS.filter(t => temasOn.has(t.nome)).flatMap(t => t.palavras)
       .filter(p => niveisOn.has(p.nivel));
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]];
     }
+    deck = deck.filter(p => !vistas.has(p.palavra) && vistas.add(p.palavra));
     $('count').textContent = `${deck.length} palavras disponíveis`;
+    salvar();
   }
 
   const qtd = () => Math.min(50, Math.max(1, $('qtd').value | 0));
-  document.querySelectorAll('[data-qtd]').forEach(b => b.onclick = () => { $('qtd').value = qtd() + +b.dataset.qtd; $('qtd').value = qtd(); b.blur(); });
+  document.querySelectorAll('[data-qtd]').forEach(b => b.onclick = () => { $('qtd').value = qtd() + +b.dataset.qtd; $('qtd').value = qtd(); salvar(); b.blur(); });
+  $('qtd').onchange = salvar;
 
-  function carta(palavra, info) {
-    const c = document.createElement('div'); c.className = 'card';
-    c.innerHTML = '<div class="word"></div><div class="info"></div>';
-    c.firstChild.textContent = palavra; c.lastChild.textContent = info;
+  function elemento(classe, texto = '') {
+    const d = document.createElement('div'); d.className = classe; d.textContent = texto;
+    return d;
+  }
+
+  function carta(palavras) {
+    const c = elemento('card'); c.classList.toggle('varias', palavras.length > 1);
+    c.append(...palavras.map(p => {
+      const d = elemento('');
+      d.append(elemento('word', p.palavra), elemento('info', `${p.tema} · ${p.tipo} · nível ${p.nivel}`));
+      return d;
+    }));
     return c;
   }
 
-  // Tira várias palavras sem repetir; se o baralho acabar no meio, embaralha de novo.
-  function sortear() {
-    const n = qtd(); $('qtd').value = n;
-    const tiradas = [];
-    while (tiradas.length < n) {
-      if (!deck.length) {
-        novoBaralho();
-        deck = deck.filter(p => !tiradas.includes(p));
-        if (!deck.length) break;
-      }
-      tiradas.push(deck.pop());
-    }
-    $('cards').classList.toggle('varias', tiradas.length > 1);
-    $('cards').replaceChildren(...(tiradas.length
-      ? tiradas.map(p => carta(p.palavra, `${p.tema} · ${p.tipo} · nível ${p.nivel}`))
-      : [carta('—', 'Nenhuma palavra com esses filtros')]));
-    $('count').textContent = deck.length ? `Faltam ${deck.length} palavras` : 'Todas já saíram; o próximo sorteio embaralha de novo';
+  function abrirCemiterio(aberto) {
+    $('aberto').hidden = !aberto; $('pilha').setAttribute('aria-expanded', aberto);
   }
 
+  function mostrarCemiterio() {
+    const n = cemiterio.length;
+    $('pilha').textContent = `🪦 Cemitério (${n})`;
+    $('pilha').disabled = !n;
+    if (!n) abrirCemiterio(false);
+    $('usadas').replaceChildren(...cemiterio.map((palavras, i) => {
+      const c = carta(palavras); c.prepend(elemento('info', `Carta ${i + 1}`));
+      return c;
+    }).reverse());
+  }
 
+  // Tira uma carta com n palavras (ou as que restarem) e manda a anterior para o cemitério.
+  function sortear() {
+    const n = qtd(); $('qtd').value = n;
+    if (atual.length) cemiterio.push(atual);
+    atual = deck.splice(-n);
+    if (atual.length) $('carta').replaceChildren(carta(atual));
+    else {
+      const c = elemento('card');
+      c.append(elemento('word', '—'), elemento('info', cemiterio.length
+        ? 'Acabaram as palavras com esses filtros. Abra o cemitério para devolver as cartas ao baralho.'
+        : 'Nenhuma palavra com esses filtros'));
+      $('carta').replaceChildren(c);
+    }
+    $('count').textContent = `Faltam ${deck.length} palavras`;
+    mostrarCemiterio(); salvar();
+  }
+
+  $('pilha').onclick = () => { abrirCemiterio($('aberto').hidden); $('pilha').blur(); };
+  $('devolver').onclick = () => { cemiterio = []; mostrarCemiterio(); novoBaralho(); };
+  if (atual.length) $('carta').replaceChildren(carta(atual));
+  mostrarCemiterio();
+  // Voltar pelo navegador pode mostrar uma cópia antiga da página; recarrega para usar o que foi salvo.
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   $('sortear').onclick = sortear;
   document.addEventListener('keydown', e => {
     if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); sortear(); }
@@ -109,12 +169,12 @@
   (async () => {
     let palavras;
     try { palavras = await carregarPalavras(); }
-    catch (e) { $('fonte').textContent = 'Não foi possível ler os arquivos CSV. Abra esta página por um servidor (ex.: python3 -m http.server).'; return; }
+    catch (e) { $('fonte').textContent = 'Não foi possível ler os arquivos de palavras (pasta palavras/).'; return; }
     const porTema = new Map();
     palavras.forEach(p => (porTema.get(p.tema) || porTema.set(p.tema, []).get(p.tema)).push(p));
     TEMAS = [...porTema].map(([nome, palavras]) => ({ nome, palavras })).sort((a, b) => ordemAlfabetica(a.nome, b.nome));
-    temasOn = new Set(TEMAS.map(t => t.nome));
-    temaBtns = TEMAS.map(t => chip($('temas'), `${t.nome} (${t.palavras.length})`, true, () => liga(temasOn, t.nome)));
+    temasOn = new Set(TEMAS.map(t => t.nome).filter(n => !(salvo.temasOff || []).includes(n)));
+    temaBtns = TEMAS.map(t => chip($('temas'), `${t.nome} (${t.palavras.length})`, temasOn.has(t.nome), () => liga(temasOn, t.nome)));
     $('fonte').innerHTML = (listaPersonalizada() ? 'Usando sua lista personalizada. ' : 'Usando a lista padrão. ') +
       '<a href="palavras-dados.html">Ver, editar, baixar ou carregar palavras</a>';
     novoBaralho();

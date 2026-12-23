@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placar</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .nota { color: #aab; font-size: .9rem; }
+  #novo { flex-wrap: nowrap; }
+  input.nome { flex: 1; min-width: 0; text-align: left; }
+  input[type=color] { width: 40px; height: 40px; padding: 4px; flex: none; cursor: pointer; }
+  #jogadores { display: grid; gap: 10px; margin-top: 20px; }
+  .jogador { padding: 12px; border-radius: 12px; background: #2a2c38; border-left: 10px solid; display: grid; gap: 10px; }
+  .jogador .row { flex-wrap: nowrap; }
+  .jogador input { background: #1e1f26; }
+  .jogador .nome { font-weight: bold; }
+  .jogador .pontos { flex: 1; min-width: 0; font-size: 1.6rem; font-weight: bold; }
+  .row .alca { cursor: grab; touch-action: none; user-select: none; padding: 8px 10px; color: #aab; }
+  .jogador.arrastando { position: relative; z-index: 1; box-shadow: 0 8px 20px #000a; }
+  .jogador.arrastando .alca { cursor: grabbing; }
+  .coroa { display: none; font-size: 1.3rem; } .lider .coroa { display: block; }
+  #lider { margin: 20px 0 0; text-align: center; font-size: 1.2rem; font-weight: bold; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Menu</a></p>
+  <h1>🏆 Placar</h1>
+  <form id="novo" class="row">
+    <input id="cor" type="color" aria-label="Cor do novo jogador">
+    <input id="nome" class="nome" placeholder="Nome do jogador" aria-label="Nome do novo jogador" maxlength="40" required>
+    <button>Adicionar</button>
+  </form>
+  <p id="lider" aria-live="polite"></p>
+  <div id="jogadores"></div>
+  <p class="nota">Use os botões para somar ou tirar pontos, ou digite no número para definir o total. Arraste pelo ⠿ para mudar a ordem.</p>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const CHAVE = 'placar';
+  const CORES = ['#e6484d', '#3d8bff', '#35b56a', '#f5b82e', '#a45cff', '#ff7f32', '#22b8c7', '#f062a6'];
+  // Jogadores { nome, cor, pontos }, guardados no navegador para não perder o placar ao recarregar.
+  let jogadores = JSON.parse(localStorage.getItem(CHAVE) || '[]');
+  const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(jogadores));
+
+  function novo(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+  function linha(j) {
+    const div = novo('div', { className: 'jogador', jogador: j });
+    div.style.borderColor = j.cor;
+
+    const cor = novo('input', { type: 'color', value: j.cor, ariaLabel: 'Cor' });
+    cor.oninput = () => { j.cor = div.style.borderColor = cor.value; salvar(); };
+    const nome = novo('input', { className: 'nome', value: j.nome, maxLength: 40, ariaLabel: 'Nome' });
+    nome.onchange = () => { j.nome = nome.value = nome.value.trim() || j.nome; salvar(); mostrarLider(); };
+    const tirar = novo('button', { textContent: '✕', ariaLabel: 'Remover jogador' });
+    tirar.onclick = () => {
+      if (!confirm(`Remover ${j.nome} do placar?`)) return;
+      jogadores = jogadores.filter(o => o !== j); salvar(); mostrar();
+    };
+
+    const pontos = novo('input', { className: 'pontos', type: 'number', step: 1, value: j.pontos, ariaLabel: 'Pontos' });
+    const definir = v => { j.pontos = v; pontos.value = v; salvar(); mostrarLider(); };
+    pontos.onfocus = () => pontos.select();
+    pontos.onchange = () => definir(pontos.value === '' ? j.pontos : Math.trunc(+pontos.value));
+    pontos.onkeydown = e => { if (e.key === 'Enter') pontos.blur(); };
+    const botao = n => {
+      const b = novo('button', { type: 'button', textContent: n > 0 ? `+${n}` : `−${-n}` });
+      b.onclick = () => definir(j.pontos + n);
+      return b;
+    };
+
+    const topo = novo('div', { className: 'row' }), baixo = novo('div', { className: 'row' });
+    const alca = novo('button', { className: 'alca', type: 'button', textContent: '⠿', ariaLabel: 'Arrastar para mudar a ordem' });
+    alca.onpointerdown = e => arrastar(e, div, alca);
+    topo.append(alca, cor, nome, novo('span', { className: 'coroa', textContent: '👑' }), tirar);
+    baixo.append(botao(-5), botao(-1), pontos, botao(1), botao(5));
+    div.append(topo, baixo);
+    return div;
+  }
+
+  // Arrasta com mouse ou toque. Quem muda de lugar no DOM são os vizinhos: mover a própria linha soltaria o ponteiro.
+  function arrastar(e, div, alca) {
+    if (e.button || document.querySelector('.arrastando')) return;
+    const lista = $('jogadores'), pega = e.pageY - div.offsetTop;
+    let y = e.clientY, quadro;
+    alca.setPointerCapture(e.pointerId);
+    div.classList.add('arrastando');
+    const meio = o => (div.offsetTop + o.offsetTop) / 2;
+    const passo = () => {
+      if (y < 60) scrollBy(0, -8); else if (y > innerHeight - 60) scrollBy(0, 8);
+      const topo = Math.min(lista.lastChild.offsetTop, Math.max(lista.firstChild.offsetTop, y + scrollY - pega));
+      while (div.nextSibling && topo > meio(div.nextSibling)) lista.insertBefore(div.nextSibling, div);
+      while (div.previousSibling && topo < meio(div.previousSibling)) div.after(div.previousSibling);
+      div.style.transform = `translateY(${topo - div.offsetTop}px)`;
+      quadro = requestAnimationFrame(passo);
+    };
+    passo();
+    alca.onpointermove = e => { y = e.clientY; };
+    alca.onlostpointercapture = () => {
+      cancelAnimationFrame(quadro); passo(); cancelAnimationFrame(quadro);
+      alca.onpointermove = alca.onlostpointercapture = null;
+      div.classList.remove('arrastando'); div.style.transform = '';
+      jogadores = [...lista.children].map(d => d.jogador); salvar();
+    };
+  }
+
+  // Marca quem tem mais pontos; ninguém está ganhando enquanto todos estão iguais.
+  function mostrarLider() {
+    const max = Math.max(...jogadores.map(j => j.pontos));
+    const lideres = jogadores.some(j => j.pontos < max) ? jogadores.filter(j => j.pontos === max) : [];
+    for (const d of $('jogadores').children) d.classList.toggle('lider', lideres.includes(d.jogador));
+    const nomes = new Intl.ListFormat('pt-BR').format(lideres.map(j => j.nome));
+    $('lider').textContent = lideres.length > 1 ? `👑 Empate na frente: ${nomes}`
+      : lideres.length ? `👑 ${nomes} está ganhando` : jogadores.length > 1 ? 'Todos empatados' : '';
+  }
+
+  // Redesenha a lista e sugere a primeira cor ainda não usada.
+  function mostrar() {
+    $('jogadores').replaceChildren(...jogadores.map(linha));
+    mostrarLider();
+    $('cor').value = CORES.find(c => !jogadores.some(j => j.cor === c)) || CORES[jogadores.length % CORES.length];
+  }
+
+  $('novo').onsubmit = e => {
+    e.preventDefault();
+    const nome = $('nome').value.trim();
+    if (!nome) return;
+    jogadores.push({ nome, cor: $('cor').value, pontos: 0 });
+    $('nome').value = ''; salvar(); mostrar(); $('nome').focus();
+  };
+  mostrar();
+  // Voltar pelo navegador pode mostrar uma cópia antiga da página; recarrega para usar o que foi salvo.
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>

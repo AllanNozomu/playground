@@ -1,6 +1,9 @@
-// Dados do sorteio de palavras.
-// Padrão: palavras/temas.csv lista os arquivos; cada arquivo tem "palavra,nivel,tipo".
+// Dados do sorteio de palavras. Sem bibliotecas; funciona offline (abrindo o arquivo direto do disco).
+// Padrão: um arquivo por tema em palavras/, com o CSV "palavra,nivel,tipo" dentro de tema('Nome', `...`).
+// Para criar um tema, crie palavras/<nome>.js e acrescente <nome> em ARQUIVOS abaixo.
 // Lista personalizada: um único CSV "tema,palavra,nivel,tipo" guardado no navegador (localStorage).
+const ARQUIVOS = ['animais', 'ciencia', 'comidas', 'corpo', 'esportes', 'fantasia', 'frutas', 'lazer', 'lugares',
+  'natureza', 'objetos', 'pessoas', 'profissoes', 'roupas', 'sentimentos', 'veiculos', 'verbos'];
 const CHAVE = 'palavras-csv';
 const ordemAlfabetica = (a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
 
@@ -48,11 +51,18 @@ function validar(linhas, temaPadrao = '') {
   return { palavras, erros };
 }
 
-async function carregarPadrao() {
-  const baixar = async f => { const r = await fetch('palavras/' + f); if (!r.ok) throw new Error(f); return r.text(); };
-  const temas = lerCSV(await baixar('temas.csv'));
-  const textos = await Promise.all(temas.map(t => baixar(t.arquivo)));
-  return temas.flatMap((t, i) => validar(lerCSV(textos[i]), t.tema).palavras);
+// Cada arquivo de palavras/ chama tema(); os arquivos são carregados com <script>, o que funciona sem servidor.
+const PADRAO = [];
+function tema(nome, csv) { PADRAO.push(...validar(lerCSV(csv.trim()), nome).palavras); }
+
+let carregando;
+function carregarPadrao() {
+  carregando ||= Promise.all(ARQUIVOS.map(nome => new Promise((ok, erro) => {
+    const s = document.createElement('script');
+    s.src = `palavras/${nome}.js`; s.onload = ok; s.onerror = () => erro(new Error(nome));
+    document.head.append(s);
+  }))).then(() => PADRAO);
+  return carregando;
 }
 
 const listaPersonalizada = () => localStorage.getItem(CHAVE);

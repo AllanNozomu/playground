@@ -15,13 +15,13 @@
 </head>
 <body>
 <main>
-  <p><a href="./">← Menu</a></p>
+  <p><a href="index.html">← Menu</a></p>
   <h1>🎲 Dados</h1>
 
   <label>Quantidade de dados</label>
   <div class="row">
     <button data-count="-1">−</button>
-    <input id="count" type="number" min="1" max="50" value="2">
+    <input id="count" type="number" min="1" max="50" value="2" autocomplete="off">
     <button data-count="1">+</button>
   </div>
 
@@ -29,7 +29,7 @@
   <div class="row" id="presets">
     <button>4</button><button class="on">6</button><button>8</button><button>10</button>
     <button>12</button><button>20</button><button>100</button>
-    <input id="sides" type="number" min="2" max="1000" value="6">
+    <input id="sides" type="number" min="2" max="1000" value="6" autocomplete="off">
   </div>
 
   <button id="roll" class="big">Rolar (Espaço)</button>
@@ -40,19 +40,30 @@
   const $ = id => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v | 0));
 
-  document.querySelectorAll('[data-count]').forEach(b => b.onclick = () =>
-    $('count').value = clamp(+$('count').value + +b.dataset.count, 1, 50));
+  // Quantidade e lados ficam guardados no navegador, para poder ir a outros menus e voltar.
+  const CHAVE = 'dados';
+  const salvar = () => localStorage.setItem(CHAVE, JSON.stringify({
+    count: clamp($('count').value, 1, 50), sides: clamp($('sides').value, 2, 1000) }));
+  const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+  if (salvo) { $('count').value = salvo.count; $('sides').value = salvo.sides; }
+
+  document.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
+    $('count').value = clamp(+$('count').value + +b.dataset.count, 1, 50); salvar();
+  });
+  $('count').onchange = salvar;
 
   const markPreset = () => document.querySelectorAll('#presets button').forEach(b =>
     b.classList.toggle('on', b.textContent === $('sides').value));
   document.querySelectorAll('#presets button').forEach(b => b.onclick = () => {
-    $('sides').value = b.textContent; markPreset();
+    $('sides').value = b.textContent; markPreset(); salvar();
   });
   $('sides').oninput = markPreset;
+  $('sides').onchange = salvar;
+  markPreset();
 
   function roll() {
     const n = clamp($('count').value, 1, 50), s = clamp($('sides').value, 2, 1000);
-    $('count').value = n; $('sides').value = s; markPreset();
+    $('count').value = n; $('sides').value = s; markPreset(); salvar();
     const rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * s));
     $('dice').innerHTML = rolls.map(r =>
       `<div class="die${r === s ? ' max' : r === 1 ? ' min' : ''}">${r}</div>`).join('');
@@ -62,6 +73,8 @@
   document.addEventListener('keydown', e => {
     if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); roll(); }
   });
+  // Voltar pelo navegador pode mostrar uma cópia antiga da página; recarrega para usar o que foi salvo.
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 </script>
 </body>
 </html>

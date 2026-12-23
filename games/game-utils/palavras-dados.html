@@ -136,7 +136,7 @@
 
   async function iniciar() {
     try { palavras = await carregarPalavras(); }
-    catch (e) { aviso('Não foi possível ler os arquivos CSV. Abra esta página por um servidor (ex.: python3 -m http.server).', 'erro'); return; }
+    catch (e) { aviso('Não foi possível ler os arquivos de palavras (pasta palavras/).', 'erro'); return; }
     $('editor').value = escreverCSV(palavras); $('erros').textContent = ''; mostrar();
   }
   iniciar();

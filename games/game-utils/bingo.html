@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .big:disabled { opacity: .4; cursor: default; }
+  #atual { padding: 16px; border-radius: 12px; background: #f4f4f8; color: #1e1f26; text-align: center;
+           font-size: 4rem; line-height: 1.1; font-weight: bold; }
+  #count { color: #aab; text-align: center; margin: 10px 0; }
+  #quadro { display: grid; gap: 4px; }
+  /* 75 bolas: uma coluna por letra, como na cartela. 90 bolas: dezenas em linhas. */
+  #quadro.b75 { grid-template-rows: repeat(16, auto); grid-template-columns: repeat(5, 1fr); grid-auto-flow: column; }
+  #quadro.b90 { grid-template-columns: repeat(10, 1fr); }
+  #quadro div { padding: 5px 0; border-radius: 6px; background: #2a2c38; color: #aab; text-align: center; }
+  #quadro .letra { background: none; color: #eee; font-weight: bold; }
+  #quadro .saiu { background: #7be08a; color: #1e1f26; font-weight: bold; }
+  #quadro .ultimo { outline: 2px solid #fff; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Menu</a></p>
+  <h1>🎱 Bingo</h1>
+
+  <label>Quantidade de bolas</label>
+  <div class="row">
+    <button data-bolas="75">75</button><button data-bolas="90">90</button>
+  </div>
+
+  <button id="sortear" class="big">Sortear (Espaço)</button>
+  <div id="atual" aria-live="polite"></div>
+  <div id="count"></div>
+  <div id="quadro"></div>
+  <div class="row" style="margin-top:20px"><button id="novo">↺ Novo jogo</button></div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+
+  // O jogo (bolas e números já sorteados, em ordem) fica guardado no navegador, para não se perder ao recarregar.
+  const CHAVE = 'bingo';
+  let { bolas, sorteados } = JSON.parse(localStorage.getItem(CHAVE) || '{"bolas":75,"sorteados":[]}');
+  const salvar = () => localStorage.setItem(CHAVE, JSON.stringify({ bolas, sorteados }));
+
+  // Só o bingo de 75 usa letras: 15 números para cada uma.
+  const letra = n => bolas === 75 ? 'BINGO'[Math.floor((n - 1) / 15)] : '';
+
+  function mostrar() {
+    const ultimo = sorteados.at(-1);
+    document.querySelectorAll('[data-bolas]').forEach(b => b.classList.toggle('on', +b.dataset.bolas === bolas));
+    $('atual').textContent = ultimo ? `${letra(ultimo)} ${ultimo}`.trim() : '?';
+    $('count').textContent = `${sorteados.length} de ${bolas} sorteados`;
+    $('sortear').disabled = sorteados.length === bolas;
+    $('quadro').className = `b${bolas}`;
+    $('quadro').innerHTML = Array.from({ length: bolas }, (_, i) => i + 1).map(n =>
+      (letra(n) && n % 15 === 1 ? `<div class="letra">${letra(n)}</div>` : '') +
+      `<div class="${sorteados.includes(n) ? 'saiu' : ''}${n === ultimo ? ' ultimo' : ''}">${n}</div>`).join('');
+  }
+
+  function sortear() {
+    const restam = Array.from({ length: bolas }, (_, i) => i + 1).filter(n => !sorteados.includes(n));
+    if (!restam.length) return;
+    sorteados.push(restam[Math.floor(Math.random() * restam.length)]);
+    salvar(); mostrar();
+  }
+
+  function novoJogo(quantas) {
+    if (sorteados.length && !confirm('Começar um novo jogo? Os números já sorteados serão apagados.')) return;
+    bolas = quantas; sorteados = [];
+    salvar(); mostrar();
+  }
+
+  $('sortear').onclick = sortear;
+  $('novo').onclick = () => novoJogo(bolas);
+  document.querySelectorAll('[data-bolas]').forEach(b => b.onclick = () => {
+    if (+b.dataset.bolas !== bolas) novoJogo(+b.dataset.bolas);
+  });
+  // Espaço sempre sorteia, mesmo com outro botão em foco. Segurar a tecla não sorteia várias vezes.
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) sortear(); }
+  });
+  mostrar();
+  // Voltar pelo navegador pode mostrar uma cópia antiga da página; recarrega para usar o que foi salvo.
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>

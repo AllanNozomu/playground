@@ -13,7 +13,21 @@
   <nav class="menu">
     <a href="dados.html">🎲 Dados<small>Escolha quantos dados e quantos lados</small></a>
     <a href="palavras.html">🔤 Sorteio de palavras<small>Para Quem sou eu?, Imagem e Ação, mímica…</small></a>
+    <a href="pontos.html">🏆 Placar<small>Jogadores, cores e pontos para qualquer jogo</small></a>
+    <a href="sorteador.html">🎁 Sorteador<small>Sorteie um nome ou item da sua lista</small></a>
+    <a href="bingo.html">🎱 Bingo<small>Sorteie os números para quem joga com cartela</small></a>
   </nav>
+  <div class="row"><button id="resetar">🗑️ Resetar tudo</button></div>
 </main>
+<script>
+  // Chaves de todos os menus daqui. Nada de localStorage.clear(): os outros jogos do site usam o mesmo armazenamento.
+  const CHAVES = ['dados', 'palavras-sorteio', 'palavras-csv', 'placar', 'sorteador', 'sorteador-remover', 'bingo'];
+  document.getElementById('resetar').onclick = () => {
+    if (!confirm('Resetar tudo? Isto apaga as configurações dos dados, o sorteio e a lista personalizada de palavras, '
+      + 'o placar, a lista do sorteador e o jogo de bingo. Não dá para desfazer.')) return;
+    CHAVES.forEach(c => localStorage.removeItem(c));
+    alert('Pronto, tudo foi resetado.');
+  };
+</script>
 </body>
 </html>

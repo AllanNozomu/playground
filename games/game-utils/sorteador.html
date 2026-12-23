@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteador</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #lista { width: 100%; box-sizing: border-box; padding: 12px; border: 0; border-radius: 8px; resize: vertical;
+           font: inherit; background: #2a2c38; color: #eee; }
+  .opcao { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .opcao input { width: 20px; height: 20px; margin: 0; accent-color: #5b6cff; cursor: pointer; }
+  #resultado { padding: 24px 16px; border-radius: 12px; background: #f4f4f8; color: #1e1f26; text-align: center;
+               font-size: 2.4rem; font-weight: bold; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Menu</a></p>
+  <h1>🎁 Sorteador</h1>
+
+  <label for="lista">Nomes ou itens, um por linha</label>
+  <textarea id="lista" rows="8" autocomplete="off"></textarea>
+  <label class="opcao"><input id="remover" type="checkbox" autocomplete="off"> Remover da lista quem for sorteado</label>
+
+  <button id="sortear" class="big">Sortear (Espaço)</button>
+  <div id="resultado" aria-live="polite">?</div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+
+  // A lista fica guardada no navegador, para poder ir a outros menus e voltar.
+  const CHAVE = 'sorteador';
+  $('lista').value = localStorage.getItem(CHAVE) || '';
+  const CHAVE_REMOVER = 'sorteador-remover';
+  $('remover').checked = localStorage.getItem(CHAVE_REMOVER) === '1';
+  // Solta o foco para a barra de espaço voltar a sortear em vez de desmarcar a opção.
+  $('remover').onchange = () => { localStorage.setItem(CHAVE_REMOVER, $('remover').checked ? '1' : '0'); $('remover').blur(); };
+  const itens = () => $('lista').value.split('\n').map(l => l.trim()).filter(Boolean);
+  const atualizar = () => { $('sortear').disabled = !itens().length; };
+  const salvar = () => { localStorage.setItem(CHAVE, $('lista').value); atualizar(); };
+  $('lista').oninput = salvar;
+  atualizar();
+
+  function sortear() {
+    const lista = itens();
+    if (!lista.length) return;
+    const i = Math.floor(Math.random() * lista.length);
+    $('resultado').textContent = lista[i];
+    // Tira só a linha sorteada: nomes repetidos continuam na lista.
+    if ($('remover').checked) { lista.splice(i, 1); $('lista').value = lista.join('\n'); salvar(); }
+    // Pisca para mostrar que houve um novo sorteio mesmo quando sai o mesmo item.
+    $('resultado').animate([{ opacity: 0 }, { opacity: 1 }], 250);
+  }
+  $('sortear').onclick = sortear;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !['TEXTAREA', 'INPUT'].includes(e.target.tagName)) { e.preventDefault(); sortear(); }
+  });
+  // Voltar pelo navegador pode mostrar uma cópia antiga da página; recarrega para usar o que foi salvo.
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>
