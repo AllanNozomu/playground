@@ -1,0 +1,24 @@
+#lista { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+#lista a {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .4rem .8rem;
+  background: #1d1625; color: #f3e9d2; text-decoration: none;
+  border: 2px solid #3f2a1f; border-radius: 4px;
+}
+#lista a.on { border-color: #f3c450; }
+#receita { user-select: text; -webkit-user-select: text; }
+#receita h2.titulo { display: flex; align-items: center; gap: 1rem; font-size: 1.5rem; color: #f3e9d2; margin: 0 0 .5rem; }
+#receita ul, #receita ol { margin: 0; padding: 0; list-style-position: inside; }
+#receita li { display: flex; align-items: center; gap: .6rem; padding: .3rem 0; }
+#receita ol { counter-reset: passo; }
+#receita ol li:not(.sub) { counter-increment: passo; }
+#receita ol li::before { content: counter(passo) "."; color: #f3c450; min-width: 1.6rem; }
+#receita ul li::before { content: "•"; color: #f3c450; }
+.pic { width: 32px; height: 32px; flex: none; image-rendering: pixelated; }
+.pic.grande { width: 96px; height: 96px; }
+.pic.vazio { visibility: hidden; }
+.dica { margin-top: 1rem; padding: .6rem .8rem; background: #1d1625; border-left: 4px solid #f3c450; }
+#receita li.sub { display: block; color: #f3c450; font-weight: bold; padding: .6rem 0 .1rem; }
+#receita li.sub::before { content: none; }
+.fonte { margin-top: 1rem; }
+.fonte a { color: #f3c450; }

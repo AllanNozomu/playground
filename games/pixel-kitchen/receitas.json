@@ -1,0 +1,64 @@
+[
+  {
+    "id": "bolo-de-banana",
+    "nome": "Bolo de Banana",
+    "icone": "cake",
+    "ingredientes": [
+      { "texto": "2 bananas maduras", "item": "banana" },
+      { "texto": "4 ovos", "item": "egg" },
+      { "texto": "1 xícara de farinha de trigo", "item": "flour" },
+      { "texto": "1 xícara de aveia em flocos", "item": "aveia" },
+      { "texto": "1/2 xícara de leite", "item": "milk" },
+      { "texto": "1/2 xícara de óleo", "item": "oil" },
+      { "texto": "3/4 xícara de açúcar (opcional, conforme a doçura das bananas)", "item": "sugar" },
+      { "texto": "1 colher (sopa) de fermento químico", "item": "fermento" },
+      { "texto": "Canela a gosto", "item": "canela" }
+    ],
+    "preparo": [
+      { "texto": "Amasse as bananas com um garfo.", "item": "banana" },
+      { "texto": "Em uma tigela, misture os ovos, o leite, o óleo e o açúcar.", "item": "egg" },
+      "Acrescente as bananas amassadas.",
+      { "texto": "Adicione a farinha e a aveia. Misture bem.", "item": "flour" },
+      { "texto": "Incorpore o fermento delicadamente.", "item": "fermento" },
+      { "texto": "Despeje em uma forma untada e enfarinhada.", "item": "bakingtray" },
+      { "texto": "Leve ao forno preaquecido a 180 °C por 35–45 minutos.", "item": "oven" },
+      "Faça o teste do palito: se sair limpo, está pronto."
+    ],
+    "dica": "Se quiser um bolo mais úmido, use aveia em flocos finos. Se a massa ficar muito grossa, acrescente um pouquinho mais de leite."
+  },
+  {
+    "id": "bolo-de-cenoura-com-aveia",
+    "nome": "Bolo de Cenoura com Aveia",
+    "icone": "cake",
+    "ingredientes": [
+      { "titulo": "Massa" },
+      { "texto": "2 cenouras grandes", "item": "cenoura" },
+      { "texto": "4 ovos", "item": "egg" },
+      { "texto": "1/2 xícara (chá) de óleo", "item": "oil" },
+      { "texto": "1/2 xícara (chá) de leite integral", "item": "milk" },
+      { "texto": "1 e 1/2 xícara (chá) de açúcar", "item": "sugar" },
+      { "texto": "1 e 1/2 xícara (chá) de farinha de trigo", "item": "flour" },
+      { "texto": "1 colher (sopa) de fermento em pó", "item": "fermento" },
+      { "texto": "1 xícara (chá) de aveia em flocos", "item": "aveia" },
+      { "titulo": "Cobertura" },
+      { "texto": "1 xícara (chá) de chocolate em pó", "item": "chocolate" },
+      { "texto": "1/2 xícara (chá) de açúcar", "item": "sugar" },
+      { "texto": "50 g de manteiga", "item": "butter" },
+      { "texto": "1/2 xícara (chá) de leite integral", "item": "milk" },
+      { "texto": "1/2 xícara (chá) de aveia em flocos", "item": "aveia" }
+    ],
+    "preparo": [
+      { "titulo": "Massa" },
+      { "texto": "Bata no liquidificador as cenouras, os ovos, o óleo e o leite.", "item": "cenoura" },
+      { "texto": "Passe para uma tigela e misture o açúcar, a farinha peneirada com o fermento e a aveia.", "item": "flour" },
+      { "texto": "Despeje em uma forma retangular de 20 × 30 cm untada com manteiga e enfarinhada.", "item": "bakingtray" },
+      { "texto": "Asse em forno médio preaquecido a 180 °C por cerca de 40 minutos.", "item": "oven" },
+      { "titulo": "Cobertura" },
+      { "texto": "Em uma panela, misture o chocolate em pó, o açúcar, a manteiga e o leite e leve ao fogo baixo.", "item": "pan" },
+      { "texto": "Deixe ferver por 2 minutos, ou até engrossar.", "item": "pan" },
+      { "texto": "Desligue o fogo, junte a aveia e bata bem com uma colher ou garfo. Espalhe sobre o bolo ainda quente.", "item": "aveia" }
+    ],
+    "dica": "Para facilitar na hora de bater a massa, cozinhe as cenouras antes.",
+    "fonte": "https://www.receitasnestle.com.br/receitas/bolo-de-cenoura-com-aveia"
+  }
+]

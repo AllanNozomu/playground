@@ -184,3 +184,14 @@ img { image-rendering: pixelated; pointer-events: none; }
 #book .empty { text-align: center; color: #6e6080; }
 #catalogSearch { display: block; width: 100%; box-sizing: border-box; margin-bottom: .75rem; }
 #catalog .empty { text-align: center; color: #6e6080; }
+
+/* link styled like a button (header "Receitas" / "Voltar ao jogo") */
+.btnlink {
+  font: inherit;
+  padding: .4rem 1rem;
+  background: #c9b6e4;
+  color: #2b2135;
+  border-bottom: 3px solid #8a75a8;
+  border-radius: 4px;
+  text-decoration: none;
+}

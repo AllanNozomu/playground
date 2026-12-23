@@ -50,3 +50,26 @@ either an item id or a group:
   flavors made so far. A flavored dish made without any flavor item is "Plain".
 - The counter must hold exactly the items of one combination: extra items mean no match.
 - Two recipes that match the same set of items are reported in the browser console.
+
+## Receitas reais (`receitas.json`)
+
+The page `receitas.html` lists real-life recipes, with pixel icons from the game's items. `receitas.json` is a list; add recipes by hand:
+
+```json
+{
+  "id": "bolo-de-banana",
+  "nome": "Bolo de Banana",
+  "icone": "cake",
+  "ingredientes": [{ "texto": "2 bananas maduras", "item": "banana" }, { "texto": "Canela a gosto" }],
+  "preparo": [{ "texto": "Amasse as bananas com um garfo.", "item": "banana" }, "Misture tudo."],
+  "dica": "Texto opcional."
+}
+```
+
+- `id` is used in the link (`receitas.html#bolo-de-banana`).
+- `icone` and `item` are item ids from `items.json`; both are optional (no icon shows a blank space). Unknown ids only log a console warning.
+- A `preparo` step is a plain string or `{ "texto", "item" }`. `dica` is optional.
+- Icons show even if the item is not unlocked in the game.
+- Recipe-only icons (ingredients not in the game, e.g. `aveia`, `fermento`, `canela`, `cenoura`) live in `icones/<id>.json` as `{ "id", "name", "art" }`, with the same art rules and `palette`. They are not listed in `items.json` and don't appear in the game; an `item`/`icone` id not in `items.json` is loaded from there.
+- An `ingredientes` or `preparo` entry can be `{ "titulo": "Cobertura" }`: a small subheading inside the list. Step numbers continue across headings and don't count them.
+- `fonte` is optional: a source URL (http/https), shown at the bottom as a "Fonte" link that opens in a new tab.
