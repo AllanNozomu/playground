@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decrypto</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .big:disabled { opacity: .4; cursor: default; }
+  #codigos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .codigo { padding: 24px 8px; border-radius: 12px; color: #fff; text-align: center; cursor: pointer; }
+  .codigo:disabled { cursor: default; }
+  .codigo output { display: block; margin-top: 8px; font-size: 2.6rem; line-height: 1.1; font-weight: bold; }
+  #vermelho { background: #c62f3b; }
+  #azul { background: #2563c9; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Menu</a></p>
+  <h1>🔐 Decrypto</h1>
+
+  <button id="sortear" class="big">Sortear (Espaço)</button>
+  <div id="codigos">
+    <button id="vermelho" class="codigo" disabled>Vermelho<output>?</output></button>
+    <button id="azul" class="codigo" disabled>Azul<output>?</output></button>
+  </div>
+  <button id="revelar" class="big" disabled>Revelar os dois códigos</button>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+
+  // Os 24 códigos possíveis: 3 números diferentes de 1 a 4, em que a ordem importa.
+  const N = [1, 2, 3, 4];
+  const CODIGOS = N.flatMap(a => N.flatMap(b => N.map(c => [a, b, c])))
+    .filter(codigo => new Set(codigo).size === 3).map(codigo => codigo.join('.'));
+
+  let sorteados = [];
+  const cartas = [$('vermelho'), $('azul')];
+
+  let visiveis = [false, false];
+  function mostrar() {
+    cartas.forEach((c, i) => {
+      c.querySelector('output').textContent = visiveis[i] ? sorteados[i] : '•.•.•';
+      c.disabled = false;
+    });
+    $('revelar').textContent = visiveis.every(Boolean) ? 'Esconder os dois códigos' : 'Revelar os dois códigos';
+    $('revelar').disabled = false;
+  }
+
+  function sortear() {
+    // O segundo sai do que restou, então os dois códigos são sempre diferentes.
+    const restam = [...CODIGOS];
+    sorteados = [0, 1].map(() => restam.splice(Math.floor(Math.random() * restam.length), 1)[0]);
+    visiveis = [false, false];
+    mostrar();
+    // Pisca para mostrar que houve um novo sorteio mesmo com os códigos escondidos.
+    $('codigos').animate([{ opacity: 0 }, { opacity: 1 }], 250);
+  }
+  $('sortear').onclick = sortear;
+  // Revelar pede confirmação, para ninguém ver um código sem querer; esconder é direto.
+  cartas.forEach((c, i) => { c.onclick = () => {
+    if (!visiveis[i] && !confirm(`Revelar só o código ${['VERMELHO', 'AZUL'][i]}?`)) return;
+    visiveis[i] = !visiveis[i];
+    mostrar();
+  }; });
+  $('revelar').onclick = () => {
+    const revelar = !visiveis.every(Boolean);
+    if (revelar && !confirm('Revelar OS DOIS códigos, o vermelho e o azul?')) return;
+    visiveis = [revelar, revelar];
+    mostrar();
+  };
+  // Espaço sempre sorteia, mesmo com outro botão em foco. Segurar a tecla não sorteia várias vezes.
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) sortear(); }
+  });
+</script>
+</body>
+</html>

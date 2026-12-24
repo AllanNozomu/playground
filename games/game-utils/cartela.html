@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartela de bingo</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  #cartela { display: grid; gap: 4px; margin: 20px 0; }
+  #cartela.b75 { grid-template-columns: repeat(5, 1fr); font-size: 2.4rem; }
+  #cartela.b90 { grid-template-columns: repeat(9, 1fr); font-size: min(1.7rem, 6.6vw); }
+  #cartela > * { display: grid; place-items: center; padding: 0; height: 68px; border-radius: 8px; font-weight: bold; }
+  #cartela .letra { height: 44px; }
+  #cartela .vazio { background: #25262f; }
+  #cartela button { background: #f4f4f8; color: #1e1f26; cursor: pointer; touch-action: manipulation; }
+  #cartela .marcado { background: #7be08a; text-decoration: line-through; }
+  #cartela .livre { background: #7be08a; color: #1e1f26; }
+  #chave { width: 150px; text-transform: uppercase; }
+  #erro { color: #ff9a9a; min-height: 1.3em; margin: 8px 0; }
+  .ajuda { color: #aab; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="bingo.html">← Bingo</a></p>
+  <h1>🎟️ Cartela de bingo</h1>
+
+  <label>Quantidade de bolas</label>
+  <div class="row"><button data-bolas="75">75</button><button data-bolas="90">90</button></div>
+
+  <button id="gerar" class="big">🔄 Gerar outra cartela</button>
+  <div id="cartela"></div>
+
+  <form id="form">
+    <label for="chave">Chave desta cartela</label>
+    <div class="row"><input id="chave" autocomplete="off" spellcheck="false"><button>Abrir chave</button></div>
+  </form>
+  <div id="erro" role="alert"></div>
+  <p class="ajuda">Cada jogador deve ter uma chave diferente. A mesma chave gera sempre a mesma cartela, em qualquer aparelho:
+    digite a chave de alguém para abrir ou conferir a cartela dela.</p>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+
+  // A chave (ex.: 75-K7QM2XRT) define a cartela inteira. São 8 letras sorteadas entre 32, sem as que se confundem
+  // (0/O, 1/I): mais de 1 trilhão de chaves, então dois aparelhos não caem na mesma na prática.
+  const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const novaChave = bolas =>
+    `${bolas}-${Array.from(crypto.getRandomValues(new Uint8Array(8)), n => LETRAS[n % 32]).join('')}`;
+  // Aceita minúsculas, espaços e falta do hífen. Devolve null se a chave não for válida.
+  function lerChave(texto) {
+    const m = texto.toUpperCase().replace(/[\s-]/g, '').match(/^(75|90)([A-HJ-NP-Z2-9]{8})$/);
+    return m && `${m[1]}-${m[2]}`;
+  }
+
+  // Sorteio que depende só da chave (gerador sfc32). Mudar qualquer conta aqui muda as cartelas de todas as chaves.
+  function sorteioDaChave(chave) {
+    let [a, b, c, d] = [1, 2, 3, 4].map(semente => {
+      let h = Math.imul(semente, 0x9e3779b1);
+      for (const letra of chave) { h = Math.imul(h ^ letra.charCodeAt(0), 0x85ebca6b); h ^= h >>> 13; }
+      return h;
+    });
+    const proximo = () => {
+      const t = (a + b + d) | 0;
+      d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0;
+      return (t >>> 0) / 2 ** 32;
+    };
+    for (let i = 0; i < 15; i++) proximo();
+    return proximo;
+  }
+
+  // Devolve as linhas da cartela; null é um espaço sem número.
+  function gerar(chave) {
+    const sorteio = sorteioDaChave(chave);
+    // Sorteia n valores diferentes de "de" até "ate", fora de ordem.
+    const escolher = (n, de, ate) => {
+      const restam = Array.from({ length: ate - de + 1 }, (_, i) => de + i);
+      return Array.from({ length: n }, () => restam.splice(Math.floor(sorteio() * restam.length), 1)[0]);
+    };
+    if (chave.startsWith('75')) {
+      // 5 × 5: cada letra tem 15 números possíveis, e o centro é livre.
+      const colunas = [0, 1, 2, 3, 4].map(c => escolher(c === 2 ? 4 : 5, c * 15 + 1, c * 15 + 15));
+      colunas[2].splice(2, 0, null);
+      return [0, 1, 2, 3, 4].map(l => colunas.map(col => col[l]));
+    }
+    // 3 × 9: 5 números por linha, pelo menos 1 por coluna; colunas 1–9, 10–19, …, 80–90.
+    let linhas;
+    do linhas = [0, 1, 2].map(() => escolher(5, 0, 8));
+    while (new Set(linhas.flat()).size < 9);
+    const colunas = Array.from({ length: 9 }, (_, c) =>
+      escolher(linhas.filter(l => l.includes(c)).length, c ? c * 10 : 1, c === 8 ? 90 : c * 10 + 9));
+    return linhas.map(l => colunas.map((col, c) => l.includes(c) ? col.shift() : null));
+  }
+
+  // A cartela e as marcações ficam guardadas no navegador, para não se perderem ao recarregar.
+  const CHAVE = 'bingo-cartela';
+  let { chave, marcados } = JSON.parse(localStorage.getItem(CHAVE) || 'null') || { chave: novaChave(75), marcados: [] };
+  const salvar = () => localStorage.setItem(CHAVE, JSON.stringify({ chave, marcados }));
+
+  function mostrar() {
+    const b75 = chave.startsWith('75');
+    $('chave').value = chave;
+    document.querySelectorAll('[data-bolas]').forEach(b => b.classList.toggle('on', chave.startsWith(b.dataset.bolas)));
+    $('erro').textContent = '';
+    $('cartela').className = b75 ? 'b75' : 'b90';
+    $('cartela').innerHTML = (b75 ? [...'BINGO'].map(l => `<div class="letra">${l}</div>`).join('') : '') +
+      gerar(chave).flat().map(n => n
+        ? `<button data-n="${n}" class="${marcados.includes(n) ? 'marcado' : ''}" aria-pressed="${marcados.includes(n)}">${n}</button>`
+        : b75 ? '<div class="livre" title="Livre">★</div>' : '<div class="vazio"></div>').join('');
+  }
+
+  function trocar(nova) {
+    if (nova === chave) return mostrar();
+    if (marcados.length && !confirm('Trocar de cartela? As marcações desta serão apagadas.')) return mostrar();
+    chave = nova; marcados = [];
+    salvar(); mostrar();
+  }
+
+  $('cartela').onclick = e => {
+    const botao = e.target.closest('[data-n]');
+    if (!botao) return;
+    const n = +botao.dataset.n, marcar = !marcados.includes(n);
+    marcados = marcar ? [...marcados, n] : marcados.filter(m => m !== n);
+    botao.classList.toggle('marcado', marcar);
+    botao.setAttribute('aria-pressed', marcar);
+    salvar();
+  };
+  document.querySelectorAll('[data-bolas]').forEach(b => b.onclick = () => {
+    if (!chave.startsWith(b.dataset.bolas)) trocar(novaChave(b.dataset.bolas));
+  });
+  $('gerar').onclick = () => trocar(novaChave(chave.slice(0, 2)));
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const nova = lerChave($('chave').value);
+    if (nova) trocar(nova);
+    else $('erro').textContent = 'Chave inválida. Ela é assim: 75-K7QM2XRT.';
+  };
+
+  salvar(); mostrar();
+  // Voltar pelo navegador pode mostrar uma cópia antiga da página; recarrega para usar o que foi salvo.
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>
