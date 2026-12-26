@@ -1,4 +1,4 @@
-// 3D low-poly board for Space Explorers, drawn with Three.js (vendor/three.min.js).
+// 3D low-poly board for Void Explorers, drawn with Three.js (vendor/three.min.js).
 // The spaceship floats at the bottom of the screen; the minerals (asteroids, moons,
 // planets and rare crystals) rise above it along a winding route into deep space.
 (function (root) {

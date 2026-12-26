@@ -1,4 +1,4 @@
-# Space Explorers
+# Void Explorers
 
 Push-your-luck board game for 2 to 6 players on one screen: share one oxygen tank, collect minerals and get back to the ship. Rules are in the game.
 

@@ -1,4 +1,4 @@
-// Space Explorers: rules engine (no DOM). Works in the browser (window.SE) and in Node (module.exports).
+// Void Explorers: rules engine (no DOM). Works in the browser (window.SE) and in Node (module.exports).
 (function (root) {
   'use strict';
 
@@ -252,7 +252,7 @@
     const best = ranking[0];
     const winners = ranking.filter((r) => r.score === best.score && r.level4 === best.level4);
     const text = winners.length === 1
-      ? `${winners[0].name} wins with ${best.score} points and earns the title of Greatest Space Explorer!`
+      ? `${winners[0].name} wins with ${best.score} points and earns the title of Greatest Void Explorer!`
       : `It's a draw between ${winners.map((w) => w.name).join(' and ')} (${best.score} points, ${best.level4} Level 4 tiles each).`;
     return { ranking, winners: winners.map((w) => w.name), text };
   }

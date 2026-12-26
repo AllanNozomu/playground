@@ -1,4 +1,4 @@
-// Low-poly SVG art for Space Explorers. Everything is drawn from flat-shaded polygons.
+// Low-poly SVG art for Void Explorers. Everything is drawn from flat-shaded polygons.
 (function (root) {
   'use strict';
 
