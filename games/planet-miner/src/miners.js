@@ -1,6 +1,7 @@
-// Little mining machines on the planet, one per Auto Miner level. Only for show.
-// Each one rides along with the turning ground while it works, then drives back
-// to its home, so all of them stay in view. Everything is instanced: one mesh
+// Mining machines on the planet: a little one per Auto Miner level, and big drill rigs with
+// the Heavy Auto Miner. Only for show. A little one rides along with the turning ground
+// while it works, then drives back to its home, so all of them stay in view. A heavy one
+// stays where it stands on the ground and turns around with the planet. Everything is instanced: one mesh
 // per machine kind, body and tool, plus its ink outline.
 import * as THREE from 'three';
 import { MINERS } from './config.js';
@@ -17,14 +18,15 @@ const DEG = Math.PI / 180;
 // viewer) and how far it turns while working, in degrees. Mostly near
 // the rim, where they show from the side. The top is left free: on a small screen
 // the counter covers it.
-const HOMES = [
-  [8, 52, 15], [35, -62, -10], [-49, -39, 15], [13, -72, 10], [-13, 53, -15],
-  [23, -28, 10], [-34, -2, 15], [-31, -63, -10], [-32, 34, 15], [-10, -68, 15],
-];
+const HOMES = [[8, 52, 15], [-10, -68, 15], [-34, -2, 15], [-31, -63, -10], [-32, 34, 15]];
+
+// Where the heavy ones stand: the same, but longitudes on the ground (as of props in config.js), about
+// opposite each other so that one is in view. Free of rocks and props on every planet, and of the landmarks.
+const HEAVY = [[28, 117, 12], [28, 312, 25]];
 
 // --- shapes: a machine is about 1.5 units long, stands on y = 0 and faces +z ---
 
-const METAL = 0xdfe6ee, DARK = 0x5a4a6e, GLASS = 0x9be8ff, GOLD = 0xffd23f;
+const METAL = 0xdfe6ee, DARK = 0x5a4a6e, INK = 0x2a1430, GLASS = 0x9be8ff, GOLD = 0xffd23f;
 
 // A disc with a rounded tread.
 export function wheel(r, width) {
@@ -59,7 +61,7 @@ const eyes = (y, z, x = 0.17) => [-x, x].flatMap((at) => [
 // `tool` turns or moves around `pivot`; `pose(tool, t, on)` sets it at `t`
 // seconds of work, with `on` going from 0 (driving) to 1 (working).
 // `rate` is hits per second, for the dust, and `reach` where they land.
-const KINDS = [
+const LITTLE = [
   { // drill
     body: [...wheels(), [box(0.72, 0.5, 1.05), 0x2ec4b6, 0, 0.5, -0.05], [box(0.6, 0.5, 0.5, 0.16), GLASS, 0, 0.92, -0.2],
       [ball(0.09), 0xff5a4d, 0, 1.24, -0.2], [box(0.3, 0.2, 0.6, 0.08), GOLD, 0, 0.98, 0.42], ...eyes(0.6, 0.45, 0.2)],
@@ -95,6 +97,38 @@ const KINDS = [
     },
   },
 ];
+const ORANGE = 0xff8a3d, STEEL = 0x6b7a90;
+// A drill rig on tracks, like the upgrade's icon.
+const RIG = {
+  size: 0.28, sink: 0.022, rate: 0.8, puff: 0.12, stays: true,
+  body: [
+    ...[-0.47, 0.47].flatMap((x) => [
+      [box(0.36, 0.46, 1.36, 0.2), DARK, x, 0.23, -0.27],
+      ...[-0.72, -0.27, 0.18].map((z) => [wheel(0.15, 0.12), GOLD, x * 1.36, 0.23, z]),
+    ]),
+    [box(0.96, 0.46, 1.2, 0.12), ORANGE, 0, 0.66, -0.3],
+    // Hazard stripes across the back and down its sides.
+    [box(1.02, 0.3, 0.62, 0.08), GOLD, 0, 0.82, -0.62],
+    ...[-0.36, 0, 0.36].map((x) => [box(0.13, 0.32, 0.66, 0.04).rotateY(0.45), INK, x, 0.83, -0.62]),
+    ...[-0.36, -0.16].map((x) => [rod(0.075, 0.26), STEEL, x, 1.06, -0.8]),
+    [box(0.62, 0.5, 0.5, 0.14), GLASS, 0, 1.02, -0.12], [box(0.7, 0.14, 0.58, 0.06), ORANGE, 0, 1.3, -0.12], [ball(0.1), 0xff5a4d, 0, 1.42, -0.12],
+    // The mast that holds the drill.
+    ...[-0.3, 0.3].map((x) => [box(0.13, 1.5, 0.15, 0.05), GOLD, x, 0.95, 0.4]), [box(0.78, 0.2, 0.24, 0.07), ORANGE, 0, 1.66, 0.4],
+  ],
+  tool: [[rod(0.1, 0.5), STEEL, 0, 0.36], [box(0.5, 0.22, 0.5, 0.09), ORANGE, 0, 0.08], [screw(0.36, 0.95), METAL, 0, -0.48]],
+  pivot: [0, 0.98, 0.7], reach: 0.7,
+  pose(tool, t) { // presses down slowly and comes up again
+    tool.position.y -= 0.12 * Math.cos(t * 1.5) + 0.1;
+    tool.rotation.y = t * 3.5;
+  },
+};
+const KINDS = [...LITTLE.map((k) => ({ size: SIZE, sink: 0.012, puff: 0.17, ...k })), RIG];
+
+// Every machine there can be. `slot`: its number among those of its kind.
+const SITES = [
+  ...HOMES.slice(0, MINERS.max).map((at, i) => ({ at, kind: i % LITTLE.length, slot: Math.floor(i / LITTLE.length), shows: (levels) => levels.auto > i })),
+  ...HEAVY.map((at, i) => ({ at, kind: KINDS.indexOf(RIG), slot: i, shows: (levels) => levels.heavyMiner > 0 })),
+];
 
 // Overshoots a little before it settles at 1.
 export const popIn = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
@@ -112,9 +146,11 @@ export class Miners {
       mesh.count = 0;
       return { mesh, line };
     };
-    const each = Math.ceil(MINERS.max / KINDS.length);
-    this.kinds = KINDS.map((k) => ({ body: add(join(k.body), paint, each), tool: add(join(k.tool), paint, each) }));
-    this.dust = add(new THREE.SphereGeometry(1, 8, 6), toon(0xffffff), MINERS.max * PUFFS);
+    this.kinds = KINDS.map((k, i) => {
+      const each = SITES.filter((site) => site.kind === i).length;
+      return { body: add(join(k.body), paint, each), tool: add(join(k.tool), paint, each) };
+    });
+    this.dust = add(new THREE.SphereGeometry(1, 8, 6), toon(0xffffff), SITES.length * PUFFS);
     this.node = new THREE.Object3D(); // one machine, reused for all
     this.tool = new THREE.Object3D();
     this.puff = new THREE.Object3D();
@@ -127,36 +163,30 @@ export class Miners {
   }
 
   // Moves to another planet: `planet` is its mesh, which turns around its y axis; `colors` are its palette.
-  // No machines until the next setLevel, which places them at once.
+  // No machines until the next setLevels, which places them at once.
   setPlanet(planet, colors) {
     this.planet = planet;
     for (const { mesh, line } of [...this.kinds.flatMap((k) => [k.body, k.tool]), this.dust]) planet.add(mesh, line);
     this.dust.mesh.material.uniforms.mid.value.set(colors.high);
-    this.ready = false;
-    this.list.length = 0;
-    this.setLevel(0);
+    this.setLevels({});
     this.ready = false;
   }
 
-  // Machines for an Auto Miner level. The first call on a planet places them at once; later ones pop in.
-  setLevel(level) {
-    const count = Math.min(level, MINERS.max, HOMES.length);
-    if (count === this.list.length && this.ready) return;
-    this.list.length = Math.min(this.list.length, count);
-    while (this.list.length < count) {
-      const i = this.list.length;
-      this.list.push({
-        clock: (i * 0.618 * CYCLE) % WORK, age: this.ready ? 0 : POP, driving: false,
-        lon: HOMES[i][1] * DEG - this.planet.rotation.y, from: 0, // on the planet, so it turns along
-      });
-    }
+  // Machines for the levels (by upgrade id). The first call on a planet places them at once; later ones pop in.
+  setLevels(levels) {
+    const sites = SITES.filter((site) => site.shows(levels));
+    if (sites.length === this.list.length && this.ready) return;
+    this.list = sites.map((site) => this.list.find((m) => m.site === site) ?? {
+      site, clock: (SITES.indexOf(site) * 0.618 * CYCLE) % WORK, age: this.ready ? 0 : POP, driving: false,
+      lon: site.at[1] * DEG - (KINDS[site.kind].stays ? 0 : this.planet.rotation.y), from: 0, // on the planet, so it turns along
+    });
     const show = ({ mesh, line }, n) => { mesh.count = line.count = n; };
     this.kinds.forEach((k, i) => {
-      const n = Math.ceil(Math.max(0, count - i) / KINDS.length);
+      const n = sites.filter((site) => site.kind === i).length;
       show(k.body, n);
       show(k.tool, n);
     });
-    show(this.dust, count * PUFFS);
+    show(this.dust, sites.length * PUFFS);
     this.ready = true;
     this.dirty = true;
   }
@@ -175,16 +205,16 @@ export class Miners {
   }
 
   place(i, dt, still) {
-    const m = this.list[i], kind = KINDS[i % KINDS.length], slot = Math.floor(i / KINDS.length);
-    const [lat, home, turn] = HOMES[i];
+    const m = this.list[i], { slot, at: [lat, home, turn] } = m.site, kind = KINDS[m.site.kind];
     const { node, tool, puff, dir, east, side } = this;
     m.age = still ? POP : m.age + dt;
-    m.clock = (m.clock + dt * this.speed) % CYCLE;
-    const t = m.clock, driving = t > WORK;
+    m.clock += dt * this.speed;
+    if (!kind.stays) m.clock %= CYCLE;
+    const t = m.clock, driving = !kind.stays && t > WORK;
     if (driving && !m.driving) m.from = m.lon;
     m.driving = driving;
     if (driving) m.lon = THREE.MathUtils.lerp(m.from, home * DEG - this.planet.rotation.y, THREE.MathUtils.smoothstep(t, WORK, CYCLE));
-    const on = still ? 1 : THREE.MathUtils.smoothstep(t, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(t, WORK - 0.3, WORK));
+    const on = still || kind.stays ? 1 : THREE.MathUtils.smoothstep(t, 0, 0.3) * (1 - THREE.MathUtils.smoothstep(t, WORK - 0.3, WORK));
 
     // Stand on the ground, facing west: that is the way back home.
     dir.setFromSphericalCoords(1, (90 - lat) * DEG, m.lon);
@@ -194,14 +224,14 @@ export class Miners {
     node.rotateY(turn * DEG * on);
     if (!still) node.rotateX(driving ? Math.sin(t * 22) * 0.05 : Math.sin(t * 40) * 0.012 * on);
     const pop = m.age < POP ? popIn(m.age / POP) : 1;
-    node.position.copy(dir).multiplyScalar(this.planet.userData.surface(dir) - 0.012 + (m.age < POP ? 0.25 * (1 - m.age / POP) ** 2 : 0));
-    node.scale.setScalar(SIZE * Math.max(0.01, pop));
+    node.position.copy(dir).multiplyScalar(this.planet.userData.surface(dir) - kind.sink + (m.age < POP ? 0.25 * (1 - m.age / POP) ** 2 : 0));
+    node.scale.setScalar(kind.size * Math.max(0.01, pop));
 
     tool.position.fromArray(kind.pivot);
     tool.rotation.set(0, 0, 0);
     kind.pose(tool, t, on);
     node.updateMatrixWorld(true);
-    const { body, tool: toolMeshes } = this.kinds[i % KINDS.length];
+    const { body, tool: toolMeshes } = this.kinds[m.site.kind];
     body.mesh.setMatrixAt(slot, node.matrixWorld);
     toolMeshes.mesh.setMatrixAt(slot, tool.matrixWorld);
 
@@ -209,7 +239,7 @@ export class Miners {
     for (let j = 0; j < PUFFS; j++) {
       const k = (t * kind.rate / 2 + j / PUFFS) % 1, a = j * 2.4 + i;
       puff.position.set(Math.cos(a) * k * 0.6, 0.05 + k * (1.5 - k) * 1.1, kind.reach + Math.sin(a) * k * 0.45);
-      puff.scale.setScalar(still ? 0 : 0.17 * on * Math.sin(Math.PI * Math.sqrt(k)));
+      puff.scale.setScalar(still ? 0 : kind.puff * on * Math.sin(Math.PI * Math.sqrt(k)));
       puff.updateMatrixWorld();
       this.dust.mesh.setMatrixAt(i * PUFFS + j, puff.matrixWorld);
     }

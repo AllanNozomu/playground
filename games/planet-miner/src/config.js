@@ -36,7 +36,7 @@ export const PLANETS = {
       // Used further down: `shine` is a white gleam on ground, rocks and props. `plates` cuts the ground in `count` pieces with a
       // `seam` between them (a color; with `width` and `wobble`). Options: `glow` (seams are glowing cracks), `tones` (each piece
       // has one of the three colors), `facets` (each piece is flat to the light), `rivets` (on the pieces in the `high` color).
-      // [kind in props.js, latitude, longitude, size]. Keep them off the latitudes of HOMES in miners.js.
+      // [kind in props.js, latitude, longitude, size]. Keep them off the latitudes of HOMES and the places of HEAVY in miners.js.
       props: [
         ['pyramid', 57, 20, 0.23], ['cactus', 52, -35, 0.24], ['cactus', 52, 95, 0.22], ['cactus', 56, 165, 0.25], ['cactus', 51, -115, 0.22],
         ['cactus', -22, 35, 0.2], ['cactus', -22, -80, 0.23], ['cactus', -22, 155, 0.22], ['cactus', -60, 5, 0.2], ['cactus', -62, 120, 0.22], ['cactus', -61, -120, 0.23],
@@ -190,9 +190,10 @@ export const CRIT_FX = {
   shake: { size: 0.045, seconds: 0.26, speed: 65, rest: 1.5, least: 0.35 },
 };
 
-// Machines on the planet, one per Auto Miner level up to `max`. Only for show.
+// Machines on the planet, one per Auto Miner level up to `max`; the heavy ones (`HEAVY` in miners.js) all
+// come with the first Heavy Auto Miner level. Only for show, and few, so the planet stays easy to see.
 // An auto mining power-up of +50% makes them work 1 + 0.5 * `rush` times as fast, at most `topSpeed`.
-export const MINERS = { max: 10, rush: 2, topSpeed: 4 };
+export const MINERS = { max: 5, rush: 2, topSpeed: 4 };
 
 // Flights of the ships on their pads, by upgrade id. Only for show; times in seconds. After `parked` a ship waits until
 // its pad is in the `window`: degrees from the front, positive to the right (the planet turns that way, 7 a second).

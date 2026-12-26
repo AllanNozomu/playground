@@ -1,10 +1,11 @@
-// Dev only: type IWantMoney anywhere on the page to add money to the current planet.
+// Dev only: type $OKOKOK$ anywhere on the page to add money to the current planet.
 // Remove it by deleting this file, its import and its call in main.js, and the cheat.css link.
 import { CURRENCY } from './config.js';
 import { SUFFIXES } from './format.js';
 import { dialog } from './menu.js';
+import { ignored } from './keys.js';
 
-export const PHRASE = 'iwantmoney';
+export const PHRASE = '$okokok$';
 const PAUSE_MS = 2000; // the typed buffer is forgotten after this much idle time
 
 // "5000", "1,500", "1.5K", "2m", "3B", "1e6" -> the amount, or null when it is not a positive, finite amount.
@@ -59,9 +60,7 @@ export function installCheat(world, onAdd) {
   let typed = '';
   let timer = 0;
   addEventListener('keydown', (e) => {
-    if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-    const t = e.target;
-    if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (e.key.length !== 1 || ignored(e)) return; // Shift, dead keys and the like don't break the typing
     typed = (typed + e.key.toLowerCase()).slice(-PHRASE.length);
     clearTimeout(timer);
     timer = setTimeout(() => { typed = ''; }, PAUSE_MS);

@@ -5,6 +5,7 @@ import { PowerUpsUI } from './powerups-ui.js';
 import { createMenu } from './menu.js';
 import { SpaceMap } from './space-map.js';
 import { Catalogue } from './catalogue.js';
+import { Projects } from './projects.js';
 import { StatsUI } from './stats-ui.js';
 import { listenClicks } from './hold.js';
 import { installCheat } from './cheat.js';
@@ -26,17 +27,22 @@ const world = new World(load());
 const mine = document.getElementById('mine');
 document.documentElement.style.setProperty('--planet-fill', PLANET_FILL);
 const view = new PlanetView(document.getElementById('scene'), world.game.planet);
-const ui = new UI((u, max) => {
+// Buys an upgrade, or all levels there is money for, from the panel or the Projects dialog.
+function buy(u, max) {
   if (!(max ? world.game.buyMax(u) : world.game.buy(u))) return;
   view.setLevels(world.game.levels);
   ui.update();
+  powerupsUI.update();
+  projects.update();
   map.update();
   save();
-});
+}
+const ui = new UI(buy);
 const powerupsUI = new PowerUpsUI(() => { ui.update(); save(); });
 const map = new SpaceMap(world, () => { view.setPlanet(world.game.planet); show(); save(); });
 
 const catalogue = new Catalogue(world);
+const projects = new Projects(world, buy);
 const stats = new StatsUI(world, performance.now());
 installCheat(world, () => { ui.update(); map.update(); save(); }); // dev cheat: see cheat.js
 
@@ -47,9 +53,9 @@ function show() {
   powerupsUI.show(world.game);
 }
 
-listenClicks(mine, () => world.game.stat('holdRate'), (x, y) => {
+listenClicks(mine, () => world.game.stat('holdRate'), (x, y, held) => {
   const { game } = world;
-  const { earned, crit } = game.click();
+  const { earned, crit } = game.click(held);
   view.hit(x, y, Math.min(12, 4 + game.levels.strength), crit);
   ui.float(earned, crit, x, y);
   ui.hideHint();
@@ -70,6 +76,7 @@ setInterval(() => {
   powerupsUI.update();
   map.update();
   catalogue.update();
+  projects.update();
   stats.update(now);
 }, TICK_MS);
 

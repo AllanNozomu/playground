@@ -4,6 +4,7 @@ import { setText, setAttr, hex, stageButton } from './cards.js';
 import { dialog } from './menu.js';
 import { icon } from './icons.js';
 import { fmt } from './format.js';
+import { ignored } from './keys.js';
 
 const globe = ({ low, mid, high }) => `<svg class="globe" viewBox="0 0 64 64" aria-hidden="true">
   <circle cx="32" cy="32" r="29" fill="${hex(mid)}"/>
@@ -19,6 +20,13 @@ export class SpaceMap {
   constructor(world, onTravel) {
     this.world = world;
     this.button = stageButton('map-button', 'map', 'Space map');
+    this.button.setAttribute('aria-keyshortcuts', 'Q E');
+    const go = (id) => { if (world.travel(id)) onTravel(); };
+    // Q and E: the previous and next planet, without the dialog.
+    addEventListener('keydown', (e) => {
+      const step = { q: -1, e: 1 }[e.key.toLowerCase()];
+      if (step && !ignored(e)) go(world.neighbor(step));
+    });
 
     this.dialog = dialog('space-map', '<h2 id="map-title">Space map</h2><div class="places"></div>');
     this.dialog.setAttribute('aria-labelledby', 'map-title');
@@ -29,9 +37,8 @@ export class SpaceMap {
       el.innerHTML = '<span class="orbit"><span class="look"></span></span><span class="name"></span><span class="note"></span><span class="shared"></span><span class="here"></span>';
       el.addEventListener('click', () => {
         if (world.missing(id)) return;
-        const moved = world.travel(id);
         this.dialog.close();
-        if (moved) onTravel();
+        go(id);
       });
       this.dialog.querySelector('.places').append(el);
       const part = (c) => el.querySelector(c);

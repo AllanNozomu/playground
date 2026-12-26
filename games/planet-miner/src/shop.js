@@ -13,15 +13,15 @@ export class Shop {
   }
 
   value(u, level = this.levels[u.id]) {
-    const { start = 0, step = 1, first, cap = Infinity } = u;
+    const { start = 0, step = 1, first, times, cap = Infinity } = u;
     const value = first === undefined ? start + step * level
-      : level ? first + step * (level - 1) : start;
+      : !level ? start
+      : times ? first * times ** (level - 1) : first + step * (level - 1);
     return Math.min(cap, value);
   }
 
   cost(u, level = this.levels[u.id]) {
-    if (u.once) return this.game.planet.prices?.[u.id] ?? u.base;
-    return Math.ceil(u.base * u.growth ** level);
+    return this.game.price(u.once ? this.game.planet.prices?.[u.id] ?? u.base : Math.ceil(u.base * u.growth ** level));
   }
   unlocked(u) { return this.isOpen() && u.id in this.levels && (!u.needs || this.levels[u.needs] > 0); }
   maxed(u, level = this.levels[u.id]) {

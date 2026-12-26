@@ -58,7 +58,7 @@ export class PlanetView {
 
   // Shows what the levels (by upgrade id) put on the planet. New things pop in, except on the first call after setPlanet.
   setLevels(levels) {
-    this.miners.setLevel(levels.auto);
+    this.miners.setLevels(levels);
     this.landmarks.setLevels(levels);
   }
 

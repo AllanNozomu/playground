@@ -2,24 +2,43 @@
 //
 // An entry with levels: the next level costs base * growth^level, rounded up. Its
 // value is `start` + `step` * level (0 and 1 if left out), never past `cap`.
-// With `first`, that is the value at level 1.
+// With `first`, that is the value at level 1; with `times` too, each next level is that many times more.
 // The first word of `effect(value, game)` must be the number: cards show "now → next".
 // With `sentence`, the card shows the text as it is.
 // Earnings are shown in coins, with `game.steady`, so power-ups don't move them.
 import { PLANETS, currencyFor, discoveredBy } from './config.js';
-import { fmt } from './format.js';
+import { fmt, fmtSmall } from './format.js';
 
-const coins = (n) => `${fmt(n)} ${currencyFor(n)}`;
-// What Heavy Auto Miner makes of the income of the auto miners: 3 times with 200%.
-const withHeavy = (n, g) => (n * (100 + g.sum('boosts', 'auto'))) / 100;
+const coins = (n) => `${fmtSmall(n)} ${currencyFor(n)}`;
+// `n` with the upgrades that boost `stat`: 3 times with Heavy Auto Miner's 200% on 'auto'.
+const boosted = (n, g, stat) => (n * (100 + g.sum('boosts', stat))) / 100;
+
+// A project that makes everything on sale cheaper, on every planet (`Game.price`).
+const discount = (id, name, percent, base) => ({
+  id, name, base, once: true, planet: 'dirt', everywhere: true, step: percent, adds: 'discount',
+  effect: () => `All upgrades ${percent}% cheaper`,
+});
+
+// A project that raises what every click pays, on every planet.
+const clickProject = (id, name, percent, base) => ({
+  id, name, base, once: true, planet: 'dirt', everywhere: true, step: percent, boosts: 'click',
+  effect: () => `+${percent}% coins per click`,
+});
+
+// A project that raises everything mined, by clicks and by miners, on every planet.
+const incomeProject = (id, name, percent, base) => ({
+  id, name, base, once: true, planet: 'dirt', everywhere: true, step: percent, boosts: 'income',
+  effect: () => `+${percent}% of all income`,
+});
 
 // `adds` puts the value on top of a stat, `boosts` raises a stat by that percent.
 // `needs` keeps an upgrade locked until the named one has a level. `once` makes it a
-// single purchase, `planet` offers it on that planet only, `away` on all but BASE_PLANET.
+// single purchase, sold in the Projects dialog, `planet` offers it on that planet only, `away` on all but BASE_PLANET.
+// `everywhere` makes a level bought on BASE_PLANET count on every planet.
 export const UPGRADES = [
   {
     id: 'strength', name: 'Click Strength', base: 15, growth: 1.3, start: 1, adds: 'click',
-    effect: (v, g) => `${coins(v * g.steady('value'))} per click`,
+    effect: (v, g) => `${coins(boosted(v * g.steady('value', 'income'), g, 'click'))} per click`,
   },
   {
     id: 'hold', name: 'Hold to mine', base: 250, growth: 1.7, first: 0.5, step: 0.25, cap: 5, adds: 'holdRate',
@@ -27,16 +46,22 @@ export const UPGRADES = [
   },
   {
     id: 'auto', name: 'Auto Miner', base: 100, growth: 1.32, adds: 'auto',
-    effect: (v, g) => `${coins(withHeavy(v * g.steady('autoOre', 'value'), g))} per second`,
+    effect: (v, g) => `${coins(boosted(v * g.steady('autoOre', 'value', 'income'), g, 'auto'))} per second`,
   },
   {
     id: 'autoPower', name: 'Miner Power', base: 400, growth: 1.35, start: 1, adds: 'autoOre', needs: 'auto',
-    effect: (v, g) => `${coins(withHeavy(v * g.steady('value'), g))} per miner`,
+    effect: (v, g) => `${coins(boosted(v * g.steady('value', 'income'), g, 'auto'))} per miner`,
   },
   {
     // Mines this percent of what the auto miners do, on top of them.
     id: 'heavyMiner', name: 'Heavy Auto Miner', base: 50000, growth: 1.4, first: 200, step: 25, boosts: 'auto', needs: 'auto',
     effect: (v) => `${fmt(v)}% of auto miners`,
+  },
+  {
+    // Coins stolen per second, on top of what is mined (`Game.stolenPerSecond`): 1, 1K, 1M...
+    // The cap only keeps sums finite: level 81, out of reach.
+    id: 'piracy', name: 'Piracy', base: 1000, growth: 1000, first: 1, times: 1000, cap: 1e240, adds: 'stolen', planet: 'dirt',
+    effect: (v, g) => `${coins(v * g.steady('income'))} per second`,
   },
   {
     id: 'value', name: 'Ore value', base: 750, growth: 2.2, adds: 'value',
@@ -69,6 +94,21 @@ export const UPGRADES = [
     id: 'terminal', name: 'Spaceship terminal', base: 1e6, once: true, away: true, onMap: true,
     effect: (v, g) => `Shares coins with ${g.base.planet.name}`,
   },
+  discount('books', 'Books', 1, 1e4),
+  discount('school', 'School', 2, 2.5e5),
+  discount('highSchool', 'High school', 3, 5e6),
+  discount('university', 'University', 4, 1e8),
+  discount('laboratory', 'Laboratory', 5, 2.5e9),
+  clickProject('pickaxe', 'Pickaxe', 10, 5e3),
+  clickProject('digger', 'Digger', 20, 1e5),
+  clickProject('soilStudy', 'Soil study', 30, 2e6),
+  clickProject('robotics', 'Robotics', 40, 5e7),
+  clickProject('explosives', 'Explosives', 50, 1e9),
+  incomeProject('investment', 'Investment', 10, 2.5e4),
+  incomeProject('dayTrade', 'Day trade', 20, 5e5),
+  incomeProject('heavyIncome', 'Heavy income', 30, 1e7),
+  incomeProject('goldReserves', 'Gold reserves', 40, 2.5e8),
+  incomeProject('bank', 'Bank', 50, 5e9),
 ];
 
 // Unlocked once for `cost`, then used by hand. While active, raises the stat `boosts`

@@ -1,10 +1,7 @@
 // The DOM: counters, upgrade cards and floating numbers.
 import { CURRENCY, currencyFor } from './config.js';
 import { $, setText, upgradeCard } from './cards.js';
-import { fmt } from './format.js';
-
-// Crits and power-ups make small amounts fractional (1.5), so keep one decimal there.
-const fmtClick = (n) => (n < 100 ? String(Math.floor(n * 10) / 10) : fmt(n));
+import { fmt, fmtSmall } from './format.js';
 
 export class UI {
   constructor(onBuy) {
@@ -21,7 +18,8 @@ export class UI {
     $('hint').classList.remove('gone');
     $('floats').replaceChildren();
 
-    this.cards = game.shop.entries.map((u) => upgradeCard(game.shop, u,
+    // Single purchases are in the Projects dialog (projects.js).
+    this.cards = game.shop.entries.filter((u) => !u.once).map((u) => upgradeCard(game.shop, u,
       () => this.onBuy(u), () => this.onBuy(u, true)));
     $('upgrades').replaceChildren(...this.cards.map((c) => c.el));
     this.update();
@@ -30,7 +28,7 @@ export class UI {
   update() {
     const g = this.game;
     setText($('coins-value'), fmt(g.coins));
-    setText($('rates'), `${fmtClick(g.coinsPerClick)} ${currencyFor(g.coinsPerClick)} per click · ${fmtClick(g.coinsPerSecond)} per second`);
+    setText($('rates'), `${fmtSmall(g.coinsPerClick)} ${currencyFor(g.coinsPerClick)} per click · ${fmtSmall(g.coinsPerSecond)} per second`);
     for (const card of this.cards) card.update();
   }
 
@@ -40,7 +38,7 @@ export class UI {
   float(earned, crit, clientX, clientY) {
     const box = $('floats').getBoundingClientRect();
     const el = document.createElement('span');
-    const amount = fmtClick(earned);
+    const amount = fmtSmall(earned);
     el.textContent = crit ? `Crit! +${amount}` : `+${amount}`;
     if (crit) el.className = 'crit';
     el.style.left = `${clientX - box.left + (Math.random() - 0.5) * 24}px`;

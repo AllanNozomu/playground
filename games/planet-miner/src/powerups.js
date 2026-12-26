@@ -75,10 +75,12 @@ export class PowerUps {
     return true;
   }
 
-  canUnlock(p) { return !this.state[p.id].unlocked && !this.missing(p) && this.game.coins >= p.cost; }
+  // The price of unlocking it.
+  cost(p) { return this.game.price(p.cost); }
+  canUnlock(p) { return !this.state[p.id].unlocked && !this.missing(p) && this.game.coins >= this.cost(p); }
   unlock(p) {
     if (!this.canUnlock(p)) return false;
-    this.game.coins -= p.cost;
+    this.game.coins -= this.cost(p);
     this.state[p.id].unlocked = true;
     return true;
   }

@@ -1,4 +1,4 @@
-// What some upgrades put on or around the planet: launch pad, satellites, cargo ship. Only for show.
+// What some upgrades put on or around the planet: launch pad, satellites, cargo ship, pirates. Only for show.
 // The ships fly off and come back: flights.js says when, `fly` below draws it.
 import * as THREE from 'three';
 import { toon, outline } from './models.js';
@@ -13,8 +13,8 @@ const CARGO_PAD = { lat: 57, lons: [-75, 58, 130, 205] };
 
 // Which model shows for which upgrade, on the planet where it was bought.
 // On the ground: latitude, size and free longitudes; it takes the one that shows best at that
-// moment. Keep them clear of HOMES in miners.js and of the rocks and props of the planet.
-// In orbit: one satellite per level, each on the next of `orbits`.
+// moment. Keep them clear of HOMES and HEAVY in miners.js and of the rocks and props of the planet.
+// In orbit: one satellite or pirate ship per level, each on the next of `orbits`.
 const LANDMARKS = {
   launcher: { model: 'launchPad', lat: 57, size: 0.37, lons: [-55, 5, 80, 165, 245] },
   terminal: { model: 'cargoPad', size: 0.33, ...CARGO_PAD },
@@ -24,6 +24,12 @@ const LANDMARKS = {
     // At the start (0 = right end, 90 = front) all of them show, for reduced motion.
     orbits: [[1.27, 17, 14, 130], [1.29, -22, 6, 11], [1.25, 31, 15, 101], [1.3, 8, 4, 210], [1.26, -30, 28, -11], [1.31, -4, 28, 56], [1.28, -40, -20, -32]],
   },
+  // Pirates: one after the other on a wider orbit, the other way round. Exactly two turns of the satellites for one
+  // of theirs, and these starts, keep them from flying through a satellite. `ahead`: the nose points along the orbit.
+  piracy: {
+    model: 'battleship', size: 0.44, seconds: -48, ahead: true,
+    orbits: [[1.48, 15, 32, 125], [1.48, 15, 32, 210], [1.48, 15, 32, 30]],
+  },
 };
 
 const DEG = Math.PI / 180;
@@ -32,9 +38,10 @@ const POP = 0.5; // seconds
 const LINE = 0.0105; // ink line
 const FRONT = -35 * DEG; // where a new one on the ground shows best: the planet turns to the right
 const WHITE = 0xffffff, RED = 0xff5a4d, GOLD = 0xffc52e, BLUE = 0x58bdf2, SKY = 0x9be8ff;
-const SLATE = 0x9a8fc0, NAVY = 0x3f6fe0, GREEN = 0x6fdc5a, DARK = 0x5a4a6e;
+const SLATE = 0x9a8fc0, NAVY = 0x3f6fe0, GREEN = 0x6fdc5a, DARK = 0x5a4a6e, PURPLE = 0x6a4a9c;
 // Where a flight ends, left and right of the counter and above the satellites. Then the bend before it.
 const EXITS = { left: [[-0.92, 1.6, 0], [-0.98, 1.22, 0]], right: [[1.02, 1.5, 0], [0.72, 1.24, 0]] };
+const SHOT = { every: 7, seconds: 0.3 }; // a pirate cannon flashes, the ships in turn; never often, as flashes can harm
 const PUFFS = 48, SMOKE = 1.1; // most smoke puffs at once, and seconds that one lasts
 const INK = 0x2a1430; // the plate below a pad: its line on the ground
 
@@ -92,8 +99,35 @@ const MODELS = {
     ],
     light: [0, 0.3, 0],
   },
+  // Its nose points to +x. The same from both sides.
+  battleship: {
+    body: () => [
+      [turned([[0.001, -0.42], [0.17, -0.4], [0.23, -0.2], [0.22, 0.1], [0.13, 0.36], [0.001, 0.46]]).rotateZ(-Math.PI / 2), PURPLE],
+      [turned([[0.15, 0.31], [0.1, 0.42], [0.001, 0.52]]).rotateZ(-Math.PI / 2), RED],
+      [disc(0.17, 0.12).rotateZ(Math.PI / 2), SLATE, -0.43], // engine
+      [box(0.3, 0.1, 0.26, 0.04), RED, -0.12, 0.23], [box(0.07, 0.3, 0.07, 0.03), GOLD, -0.12, 0.4], // deck and mast
+      [box(0.36, 0.22, 0.05, 0.02).rotateZ(0.08), INK, -0.32, 0.43], // flag
+      ...[-1, 1].flatMap((z) => [
+        [box(0.26, 0.07, 0.24, 0.03).rotateY(z * 0.5), RED, -0.34, -0.1, z * 0.25], // wing
+        ...skull(0.14).map(([geo, color, x, y, d]) => [geo.translate(x, y, d + 0.21).rotateY(z < 0 ? Math.PI : 0), color, -0.02]),
+      ]),
+      ...[[0.26, 0.24], [0.2, -0.24]].flatMap(([x, y]) => [ // cannons
+        [rod(0.06, 0.26).rotateZ(Math.PI / 2), DARK, x, y], [disc(0.085, 0.07).rotateZ(Math.PI / 2), GOLD, x + 0.17, y],
+      ]),
+    ],
+    fire: () => [[flame([0, 0, 0.13])[0].rotateZ(-Math.PI / 2), WHITE, -0.47]],
+    muzzle: [0.55, 0.24, 0],
+    light: [-0.12, 0.57, 0],
+  },
 };
 
+// A skull that looks to +z.
+function skull(r) {
+  return [
+    [ball(r).scale(1, 0.9, 0.5), WHITE, 0, r * 0.2, 0], [box(r * 1.1, r * 0.8, r * 0.6, r * 0.2), WHITE, 0, -r * 0.7, 0],
+    ...[-1, 1].map((x) => [ball(r * 0.3).scale(1, 1.1, 0.5), INK, x * r * 0.4, r * 0.1, r * 0.42]),
+  ];
+}
 const flame = ([x, z, r]) => [turned([[0.001, -5 * r], [0.45 * r, -3.2 * r], [r, -1.3 * r], [0.7 * r, 0]]), WHITE, x, 0, z];
 
 // Two flat colors, with the bright one in the middle from every side.
@@ -129,6 +163,7 @@ export class Landmarks {
     this.at = new THREE.Vector3(); // scratch, for `fly`
     this.way = new THREE.CubicBezierCurve3();
     this.nose = new THREE.Vector3();
+    this.basis = new THREE.Matrix4(); // the same, for `sail`
   }
 
   // Moves to another planet, given as its mesh. Nothing shows until the next setLevels, which places things at once.
@@ -160,12 +195,18 @@ export class Landmarks {
     const model = MODELS[mark.model];
     const shape = (this.shapes[mark.model] ??= {
       body: join(model.body()), mover: model.mover && join(model.mover()), load: model.load && join(model.load()),
-      flame: model.engines && join(model.engines.map(flame)),
+      flame: model.engines && join(model.engines.map(flame)), fire: model.fire && join(model.fire()),
     });
     const inked = (geo, mat) => new THREE.Mesh(geo, mat).add(new THREE.Mesh(geo, this.ink));
     const node = inked(shape.body, this.paint), light = inked(this.bulb, this.lit);
     node.add(light.translateX(model.light[0]).translateY(model.light[1]).translateZ(model.light[2]));
     const item = { id, node, light, size: mark.size, phase: i * 0.37, age: this.ready ? 0 : POP };
+    if (shape.fire) node.add(item.glow = inked(shape.fire, this.fire));
+    if (model.muzzle) {
+      node.add(item.shot = inked(this.bulb, this.fire));
+      item.shot.position.fromArray(model.muzzle);
+      item.shot.visible = false;
+    }
     if (shape.mover) {
       const ink = outline(LINE); // its own: the line gets thinner with the ship
       const part = (geo, mat) => new THREE.Mesh(geo, mat).add(new THREE.Mesh(geo, ink));
@@ -180,12 +221,18 @@ export class Landmarks {
       }
     }
     if (mark.orbits) {
-      const [radius, below, raised, start] = mark.orbits[i], roll = new THREE.Vector3(0, 0, 1);
+      const speed = (Math.PI * 2) / mark.seconds;
+      if (!this.items.some((other) => other.orbit)) this.clock = 0; // the first one starts in view
+      // A new pirate takes the free place nearest to the front. All on one orbit, so only the starts differ.
+      const slots = mark.orbits.map((_, n) => n).filter((n) => !this.items.some((other) => other.id === id && other.slot === n));
+      const facing = (n) => Math.sin(mark.orbits[n][3] * DEG - this.clock * speed);
+      item.slot = mark.ahead && this.ready ? slots.reduce((best, n) => (facing(n) > facing(best) ? n : best)) : slots[0];
+      const [radius, below, raised, start] = mark.orbits[item.slot], roll = new THREE.Vector3(0, 0, 1);
       const right = new THREE.Vector3(radius, 0, 0).applyAxisAngle(roll, raised * DEG);
       const front = new THREE.Vector3(0, -Math.sin(below * DEG), Math.cos(below * DEG)).multiplyScalar(radius).applyAxisAngle(roll, raised * DEG);
-      item.orbit = { right, front, start: start * DEG, speed: (Math.PI * 2) / mark.seconds };
+      const up = mark.ahead && new THREE.Vector3().crossVectors(front, right).normalize();
+      item.orbit = { right, front, up, start: start * DEG, speed };
       this.scene.add(node);
-      if (i === 0) this.clock = 0; // the first one starts in view
     } else item.lon = this.stand(node, mark);
     this.items.push(item);
   }
@@ -258,6 +305,18 @@ export class Landmarks {
     }
   }
 
+  // A pirate at angle `a` of its orbit: nose ahead, rocking a little, engine flickering, now and then a shot.
+  sail({ node, orbit, glow, shot, slot, phase }, a, still) {
+    const { at, nose, basis, clock } = this;
+    nose.set(0, 0, 0).addScaledVector(orbit.right, Math.sin(a)).addScaledVector(orbit.front, -Math.cos(a)).multiplyScalar(Math.sign(orbit.speed)).normalize();
+    node.quaternion.setFromRotationMatrix(basis.makeBasis(nose, orbit.up, at.crossVectors(nose, orbit.up)));
+    if (!still) node.rotateX(Math.sin(clock * 0.8 + phase * 9) * 0.12);
+    glow.scale.x = still ? 1 : 1 + 0.1 * Math.sin(clock * 9 + phase * 9);
+    const k = (clock % SHOT.every) / SHOT.seconds;
+    shot.visible = !still && k < 1 && Math.floor(clock / SHOT.every) % LANDMARKS.piracy.orbits.length === slot;
+    if (shot.visible) shot.scale.setScalar(0.2 + 1.5 * Math.sin(Math.PI * k));
+  }
+
   // A puff that rolls away from the pad in direction `a`.
   dust({ node, size }, a, strength) {
     const x = Math.cos(a), z = Math.sin(a), { at, nose } = this;
@@ -279,7 +338,8 @@ export class Landmarks {
       if (orbit) {
         const a = orbit.start - t * orbit.speed; // the front moves to the right, as the planet does
         node.position.set(0, 0, 0).addScaledVector(orbit.right, Math.cos(a)).addScaledVector(orbit.front, Math.sin(a));
-        node.rotation.set(0.25, -0.35, 0.3 + (still ? 0 : Math.sin(t * 0.9 + phase * 9) * 0.12));
+        if (orbit.up) this.sail(item, a, still);
+        else node.rotation.set(0.25, -0.35, 0.3 + (still ? 0 : Math.sin(t * 0.9 + phase * 9) * 0.12));
       }
     }
     if (still) this.smoke.clear();

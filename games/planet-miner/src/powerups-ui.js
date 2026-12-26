@@ -3,10 +3,18 @@ import { POWERUPS } from './entries.js';
 import { $, setText, setAttr, card, upgradeCard } from './cards.js';
 import { icon } from './icons.js';
 import { fmt, clock } from './format.js';
+import { ignored } from './keys.js';
 
 export class PowerUpsUI {
   // `onChange` runs after anything was bought or activated.
-  constructor(onChange) { this.onChange = onChange; }
+  constructor(onChange) {
+    this.onChange = onChange;
+    // Keys 1 to 9 click the round button of the power-up with that place in POWERUPS.
+    // By `key`, so Shift+4 types $ (the cheat) and uses nothing.
+    addEventListener('keydown', (e) => {
+      if (/^[1-9]$/.test(e.key) && !ignored(e)) this.items?.[e.key - 1]?.use.click();
+    });
+  }
 
   // Shows a planet's power-ups, after loading and after travelling.
   show(game) {
@@ -15,7 +23,7 @@ export class PowerUpsUI {
     $('powerups').replaceChildren();
     $('powerup-buttons').replaceChildren();
 
-    this.items = POWERUPS.map((p) => {
+    this.items = POWERUPS.map((p, i) => {
       const unlock = card(p, () => {
         const focused = document.activeElement === unlock.el;
         did(this.powerups.unlock(p));
@@ -38,7 +46,10 @@ export class PowerUpsUI {
       const use = document.createElement('button');
       use.type = 'button';
       use.className = 'powerup-use';
-      use.innerHTML = `<span class="dial">${icon(p.id)}</span><span class="time"></span>`;
+      const key = i < 9 ? i + 1 : 0; // there are only nine digit keys
+      const badge = key ? `<span class="key" aria-hidden="true">${key}</span>` : '';
+      if (key) use.setAttribute('aria-keyshortcuts', key);
+      use.innerHTML = `<span class="dial">${icon(p.id)}${badge}</span><span class="time"></span>`;
       use.addEventListener('click', () => did(this.powerups.activate(p)));
       $('powerup-buttons').append(use);
       return { p, unlock, title, upgrade, use, time: use.querySelector('.time') };
@@ -60,7 +71,7 @@ export class PowerUpsUI {
       use.hidden = locked || (name === 'ready' && !!missing); // nothing to use it on yet
       if (locked) {
         setText(unlock.effect, need || p.effect(g.percent(p), g.duration(p)));
-        setText(unlock.cost, fmt(p.cost));
+        setText(unlock.cost, fmt(g.cost(p)));
         setAttr(unlock.el, 'aria-disabled', String(!g.canUnlock(p)));
       }
 

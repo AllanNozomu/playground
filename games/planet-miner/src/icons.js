@@ -23,6 +23,14 @@ const ICONS = {
     <rect fill="#ff8a3d" x="1.5" y="5.5" width="29" height="11" rx="4"/>
     <path fill="none" d="M13 13l2-4M18 13l2-4"/>
     ${shine('M5.5 9.3h4')}`),
+  piracy: drawn(`
+    <path fill="none" stroke-width="4.6" d="M4.500 4v25"/>
+    <path fill="none" stroke="#d9823b" stroke-width="1.600" d="M4.500 4v25"/>
+    <path fill="#4a3b63" d="M6 4.500c5-2.500 8.500 2 13 .8 3.500-1 6-1.800 10.500-.3v18c-4.500-1.500-7-.7-10.500.3-4.500 1.200-8-3.300-13-.8z"/>
+    <path fill="none" stroke="#fff" stroke-width="2.600" d="M11.500 19.500l13-5M11.500 14.500l13 5"/>
+    <path fill="#fff" stroke-width="1.600" d="M12.500 11.500a5.500 5.500 0 0 1 11 0c0 2-.8 3.200-2 3.800V18h-7v-2.700c-1.200-.6-2-1.800-2-3.800z"/>
+    <path fill="#ff5a4d" stroke-width="1.600" d="M12.500 10.500a5.500 5.200 0 0 1 11 0z"/>
+    <path fill="none" stroke-width="2.600" d="M16 13.300v.1M20 13.300v.1"/>`),
   value: drawn(`
     <circle fill="#ffc52e" cx="16" cy="16" r="13"/>
     <circle fill="#ffe27a" cx="16" cy="16" r="8" stroke-width="1.8"/>
@@ -64,6 +72,111 @@ const ICONS = {
     <path fill="#ff8a3d" d="M3.5 6.5q7-3 12.5 1 5.500-4 12.500-1v20q-7-2.500-12.500 1.500-5.500-4-12.500-1.500z"/>
     <path fill="#fff" d="M7 9q4-1 9 2v13q-5-2.500-9-2zM25 9q-4-1-9 2v13q5-2.500 9-2z" stroke-width="1.6"/>
     <path fill="none" d="M10 13.500l3 .8M10 17.500l3 .8M22 13.500l-3 .8M22 17.500l-3 .8" stroke-width="1.6"/>`),
+  books: drawn(`
+    <rect fill="#ff5a4d" x="3" y="21.500" width="25" height="7.500" rx="2.500"/>
+    <rect fill="#58bdf2" x="6" y="14" width="23" height="7.500" rx="2.500"/>
+    <path fill="#fff" stroke-width="1.8" d="M22 21.500h6v7.500h-6zM8 14h5.500v7.500H8z"/>
+    <path fill="#ffc52e" d="M4 5.500q6-2.500 12 1 6-3.500 12-1V14q-6-2.500-12 1-6-3.500-12-1z"/>
+    <path fill="none" stroke-width="1.8" d="M16 6.500V15"/>
+    ${shine('M7.500 8q2.500-.5 5 .4')}`),
+  school: drawn(`
+    <rect fill="#ffd93b" x="5" y="14" width="22" height="15" rx="2"/>
+    <path fill="#ff5a4d" d="M2.500 15.500L16 3.500l13.500 12z"/>
+    <path fill="#8b5a3c" stroke-width="1.8" d="M13 29v-6a3 3 0 0 1 6 0v6z"/>
+    <path fill="#8fd3f5" stroke-width="1.6" d="M7.500 19.500h3v4h-3zM21.500 19.500h3v4h-3z"/>
+    <circle fill="#ffc52e" stroke-width="1.8" cx="16" cy="11" r="2.300"/>`),
+  highSchool: drawn(`
+    <path fill="none" d="M16 9V2"/>
+    <path fill="#6fdc5a" stroke-width="1.8" d="M16 2h7.500l-2 2.250 2 2.250H16z"/>
+    <rect fill="#ff8a3d" x="1.500" y="17" width="29" height="12" rx="2"/>
+    <path fill="#ff5a4d" d="M9 29V14l7-6 7 6v15z"/>
+    <circle fill="#fff" stroke-width="1.8" cx="16" cy="15.500" r="3.400"/>
+    <path fill="none" stroke-width="1.5" d="M16 13.800v1.900h1.400"/>
+    <path fill="#8b5a3c" stroke-width="1.8" d="M13.300 29v-6h5.400v6z"/>
+    <path fill="#8fd3f5" stroke-width="1.6" d="M4 21h2.800v3.500H4zM25.200 21H28v3.500h-2.800z"/>`),
+  university: drawn(`
+    <path fill="#fff" d="M5 13h22v12H5z"/>
+    <path fill="#8fd3f5" stroke-width="1.8" d="M7 13h4v12H7zM14 13h4v12h-4zM21 13h4v12h-4z"/>
+    <path fill="#b06bf0" d="M2.500 13L16 3l13.500 10z"/>
+    <circle fill="#ffc52e" stroke-width="1.600" cx="16" cy="9.300" r="1.900"/>
+    <rect fill="#ffc52e" x="2" y="24.500" width="28" height="4.800" rx="1.800"/>`),
+  laboratory: drawn(`
+    <path fill="#fff" d="M12.500 4v8L4.500 25a3 3 0 0 0 2.600 4.500h17.800a3 3 0 0 0 2.600-4.500l-8-13V4z"/>
+    <path fill="#6fdc5a" stroke-width="1.8" d="M9.500 18.500q3.200-1.800 6.500 0t6.500 0l4 6.500a2.500 2.500 0 0 1-2.200 3.600H7.700A2.500 2.500 0 0 1 5.500 25z"/>
+    <rect fill="#ff5a4d" x="10" y="2" width="12" height="4" rx="1.800"/>
+    <g fill="#fff" stroke="none"><circle cx="12.500" cy="24" r="1.900"/><circle cx="18.500" cy="22.500" r="1.300"/><circle cx="19.500" cy="26" r="1.500"/></g>`),
+  pickaxe: drawn(`
+    <path fill="#a9b4c4" d="M2.500 29.500q0-6 5-7 3-3 6.500 0 4.500.5 5 7z"/>
+    <g transform="rotate(35 18 14)"><path fill="#8b5a3c" d="M16.200 7h3.600l.7 17.500a2.500 2.500 0 0 1-5 0z"/>
+    <path fill="#ffc52e" d="M5 13.500Q8.500 3 18 3t13 10.500Q26 9 18 9T5 13.500z"/>
+    ${shine('M10.500 7.700q3-2 6.500-2.100')}</g>`),
+  digger: drawn(`
+    <path fill="none" stroke-width="6" d="M14 17l5.500-10.500 7 7"/>
+    <path fill="none" stroke="#ffc52e" stroke-width="2.400" d="M14 17l5.500-10.500 7 7"/>
+    <path fill="#a9b4c4" d="M22.500 14.500h7.500v4q-1 5-7 5l1.500-4z"/>
+    <path fill="#ffc52e" d="M2.500 22.500V13a3 3 0 0 1 3-3H12l4.500 6.500v6z"/>
+    <path fill="#8fd3f5" stroke-width="1.8" d="M6 16.500v-3h4.500l2 3z"/>
+    <rect fill="#6b7a90" x="1.500" y="22" width="18" height="7.500" rx="3.700"/>
+    <path fill="none" stroke-width="3" d="M6 25.800h.01M10.500 25.800h.01M15 25.800h.01"/>`),
+  soilStudy: drawn(`
+    <rect fill="#8b5a3c" x="2.500" y="4" width="22" height="25" rx="4"/>
+    <path fill="#d9823b" stroke-width="1.800" d="M2.500 13q5.500-2.500 11 0t11 0v7q-5.500 2.500-11 0t-11 0z"/>
+    <path fill="#6fdc5a" d="M2.500 10.500V8a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v2.500q-5.500 2.500-11 0t-11 0z"/>
+    <path fill="none" stroke-width="5" d="M24 24l5 5"/>
+    <circle fill="#8fd3f5" cx="19.500" cy="19" r="6.800"/>
+    ${shine('M16 18.500q.6-2.300 2.700-3')}`),
+  robotics: drawn(`
+    <path fill="none" d="M16 9V5"/>
+    <circle fill="#ff5a4d" stroke-width="1.8" cx="16" cy="4" r="2.300"/>
+    <rect fill="#ffc52e" x="1.500" y="14" width="6" height="9" rx="2.500"/>
+    <rect fill="#ffc52e" x="24.500" y="14" width="6" height="9" rx="2.500"/>
+    <rect fill="#58bdf2" x="5" y="8.500" width="22" height="20.500" rx="6"/>
+    <g fill="#fff" stroke-width="1.8"><circle cx="11.500" cy="16" r="3"/><circle cx="20.500" cy="16" r="3"/></g>
+    <path fill="#fff" stroke-width="1.8" d="M10.500 22h11v3.500h-11zM14.200 22v3.500M17.800 22v3.500"/>`),
+  explosives: drawn(`
+    <path fill="none" d="M16 10q0-5 6-4.500"/>
+    <path fill="#ffe14d" stroke-width="1.600" d="M25.500 1l1.200 2.800 3-.3-1.800 2.500 1.800 2.500-3-.3-1.200 2.800-1.200-2.800-3 .3 1.800-2.500-1.800-2.500 3 .3z"/>
+    <rect fill="#ff5a4d" x="3" y="12" width="8.700" height="17.500" rx="2.500"/>
+    <rect fill="#ff5a4d" x="20.300" y="12" width="8.700" height="17.500" rx="2.500"/>
+    <rect fill="#ff5a4d" x="11.700" y="10" width="8.600" height="20" rx="2.500"/>
+    <path fill="#6b7a90" stroke-width="1.8" d="M2.500 18.500h27v4.500h-27z"/>
+    ${shine('M14.800 13.500v2')}`),
+  investment: drawn(`
+    <path fill="none" d="M16 17V9"/>
+    <path fill="#6fdc5a" d="M16 11Q15 4 5.500 3.500 6 12 16 11zM16 9q0-6.500 9.500-7Q26 10 16 9z"/>
+    <ellipse fill="#ffc52e" cx="16" cy="24.500" rx="12.500" ry="5.500"/>
+    <ellipse fill="#ffc52e" cx="16" cy="20.500" rx="12.500" ry="5.500"/>
+    <path fill="#8b5a3c" stroke-width="1.8" d="M10 20.500q2-4 6-4t6 4q-6 2.500-12 0z"/>`),
+  dayTrade: drawn(`
+    <rect fill="#fff" x="2" y="3" width="28" height="26" rx="5"/>
+    <path fill="none" d="M8 10v15M16 8v15M24 5.500v13"/>
+    <rect fill="#ff5a4d" stroke-width="1.8" x="5.500" y="13" width="5" height="9" rx="1.500"/>
+    <rect fill="#6fdc5a" stroke-width="1.8" x="13.500" y="11.500" width="5" height="8.500" rx="1.500"/>
+    <rect fill="#6fdc5a" stroke-width="1.8" x="21.500" y="8" width="5" height="8" rx="1.500"/>`),
+  heavyIncome: drawn(`
+    <path fill="#d9823b" d="M12 9.500Q9 5 10.500 2.500q2.500 1.500 5.500 0 3 1.500 5.500 0Q23 5 20 9.500z"/>
+    <path fill="#d9823b" d="M12 9.500h8q9 6.500 9 13.500 0 6.500-6 6.500H9q-6 0-6-6.500 0-7 9-13.500z"/>
+    <path fill="none" stroke="#ff5a4d" stroke-width="2.600" d="M11.500 10h9"/>
+    <circle fill="#ffc52e" stroke-width="1.8" cx="16" cy="20.500" r="5"/>
+    <path fill="none" d="M16 18.800v3.400"/>
+    ${shine('M6.500 20q.8-3 3-5')}`),
+  goldReserves: drawn(`
+    <path fill="#ffc52e" d="M10.500 5h11l3 10.500h-17z"/>
+    <path fill="#ffc52e" d="M4 17h9.500l3 11.500H1zM18.500 17H28l3 11.500H15.500z"/>
+    <path fill="#ffe27a" stroke-width="1.6" d="M10.500 5h11l1 3.500h-13zM4 17h9.500l1 3.500H3zM18.500 17H28l1 3.500H17.500z"/>`),
+  bank: drawn(`
+    <path fill="#6b7a90" d="M6 26h5v4H6zM21 26h5v4h-5z"/>
+    <rect fill="#3f6fe0" x="2.500" y="3" width="27" height="24.500" rx="4"/>
+    <rect fill="#8fd3f5" stroke-width="1.8" x="6.500" y="7" width="19" height="16.500" rx="2.500"/>
+    <path fill="none" d="M15 9.500v11.500M9.300 15.300h11.500"/>
+    <circle fill="#ffc52e" stroke-width="1.8" cx="15" cy="15.300" r="3.400"/>
+    <path fill="none" d="M25.500 11.500v2M25.500 17.500v2"/>`),
+  projects: drawn(`
+    <rect fill="#d9823b" x="4" y="5" width="24" height="25" rx="4"/>
+    <rect fill="#fff" stroke-width="1.8" x="7.500" y="9" width="17" height="17.500" rx="1.800"/>
+    <path fill="#ffc52e" d="M11 8V5.500q0-1 1-1h1.200a3 3 0 0 1 5.600 0H20q1 0 1 1V8z"/>
+    <path fill="none" stroke-width="4.600" d="M11.500 18l3.300 3.500 6-7.500"/>
+    <path fill="none" stroke="#6fdc5a" stroke-width="2.200" d="M11.500 18l3.300 3.500 6-7.500"/>`),
   lock: drawn(`
     <path fill="none" d="M10 15v-4a6 6 0 0 1 12 0v4" stroke-width="3.4"/>
     <rect fill="#ffc52e" x="6" y="14" width="20" height="15" rx="5"/>

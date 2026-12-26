@@ -3,7 +3,7 @@
 // is bought. An ore's price reaches every planet priced in it, directly or through others.
 import { PLANETS, BASE_PLANET, discoveredBy } from './config.js';
 import { UPGRADES } from './entries.js';
-import { Game } from './game.js';
+import { Game, savedPeak } from './game.js';
 
 export class World {
   constructor(saved = {}, random = Math.random, now = Date.now) {
@@ -14,6 +14,7 @@ export class World {
     for (const [id, { pricedIn }] of Object.entries(PLANETS)) {
       this.games[id] = id === BASE_PLANET ? base : new Game(old[id], random, now, id, base, this.games[pricedIn]);
     }
+    this.peak = savedPeak(saved); // of all planets together
     this.current = 'dirt';
     this.travel(saved?.planet);
   }
@@ -41,6 +42,14 @@ export class World {
     return Object.values(this.games).some((other) => other !== g && other.wallet === g.wallet);
   }
 
+  // The planet `step` places on (-1: back) among those the space map can travel to now, wrapping
+  // around; undefined without the space map.
+  neighbor(step) {
+    if (!this.owns('launcher')) return undefined;
+    const ids = Object.keys(this.games).filter((id) => !this.missing(id));
+    return ids[(ids.indexOf(this.current) + step + ids.length) % ids.length];
+  }
+
   // Returns false for unknown and undiscovered planets, and for the current one.
   travel(id) {
     if (!Object.hasOwn(this.games, id) || id === this.current || this.missing(id)) return false;
@@ -61,6 +70,6 @@ export class World {
   toSave() {
     const planets = {};
     for (const [id, g] of Object.entries(this.games)) planets[id] = g.toSave();
-    return { planet: this.current, planets };
+    return { planet: this.current, peak: this.peak, planets };
   }
 }

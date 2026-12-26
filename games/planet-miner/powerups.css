@@ -29,6 +29,7 @@ h3 { margin: 0; font-size: 1.1rem; font-weight: 600; -webkit-text-stroke: 4px va
 .powerup-use[data-phase="active"] { --ring: var(--gold); }
 .powerup-use[data-phase="cooldown"] { --ring: #9fd0f5; }
 .dial {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--dial);
@@ -41,7 +42,24 @@ h3 { margin: 0; font-size: 1.1rem; font-weight: 600; -webkit-text-stroke: 4px va
     conic-gradient(var(--ring) calc(var(--full) * 360deg), #4a3c58 0);
 }
 .dial svg { width: 56%; height: 56%; }
+/* The number key that uses it. */
+.key {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  min-width: 14px;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+/* Touch only: no keys to press. */
+@media (hover: none) and (pointer: coarse) { .key { display: none; } }
 .time {
+  position: relative; /* above the positioned dial */
   min-width: calc(var(--dial) + 4px);
   margin-top: -10px;
   padding: 0 4px;

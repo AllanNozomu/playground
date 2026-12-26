@@ -33,7 +33,7 @@ export class Hold {
   }
 }
 
-// Calls `onClick(x, y)` for every normal or held click on `el`, at the pointer.
+// Calls `onClick(x, y, held)` for every normal or held click on `el`, at the pointer.
 // Keyboard clicks have no position, so they get the middle of `el`.
 export function listenClicks(el, rate, onClick) {
   const hold = new Hold(rate);
@@ -52,7 +52,7 @@ export function listenClicks(el, rate, onClick) {
     // Touch is captured by default, which would hide the finger leaving `el`.
     if (el.hasPointerCapture(pointer)) el.releasePointerCapture(pointer);
     hold.press(performance.now());
-    timer = setInterval(() => { if (hold.step(performance.now())) onClick(x, y); }, STEP_MS);
+    timer = setInterval(() => { if (hold.step(performance.now())) onClick(x, y, true); }, STEP_MS);
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pointer) return;
