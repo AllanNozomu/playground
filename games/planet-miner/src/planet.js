@@ -76,15 +76,16 @@ export class PlanetView {
   }
 
   // A click at a position in the window: squash and throw chunks from there; a crit adds a bolt.
-  hit(clientX, clientY, amount, crit) {
+  // `held`: one of many a second.
+  hit(clientX, clientY, amount, crit, held) {
     const r = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2);
     this.ray.setFromCamera(ndc, this.camera);
     const point = this.ray.intersectObject(this.planet, false)[0]?.point;
-    this.squash = 1;
+    if (!held || this.squash < 0.2) this.squash = 1; // held clicks come faster than it swings back
     // The button is a circle but the planet is bumpy, so its rim can miss.
     this.burst(point || new THREE.Vector3(ndc.x * this.camera.right, ndc.y * this.camera.top, 0), amount);
-    if (crit) this.effects.strike(ndc.x * this.camera.right, ndc.y * this.camera.top);
+    if (crit) this.effects.strike(ndc.x * this.camera.right, ndc.y * this.camera.top, !held);
   }
 
   // An auto-click: chunks from a random spot on the visible side.

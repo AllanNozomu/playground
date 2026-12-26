@@ -1,6 +1,7 @@
 // Mining by holding the pointer down on the planet.
 
-const STEP_MS = 40; // must stay well below the shortest interval between clicks
+const STEP_MS = 10; // how often held clicks are counted; one step can give several
+const STALL_MS = 250; // a longer wait counts as this much, so a stall never ends in a big burst
 
 // The timing alone: no DOM or timers, so it runs in Node. `now` is in ms.
 export class Hold {
@@ -20,22 +21,21 @@ export class Hold {
 
   stop() { this.active = false; }
 
-  // Returns whether a held click is due. A step gives one click at most: after a
-  // stall the missed ones are dropped, so they never come in a burst.
+  // Returns how many held clicks are due: several when the browser is slow, as it is at one per frame.
   step(now) {
-    if (!this.active) return false;
-    this.progress += ((now - this.last) / 1000) * this.rate();
+    if (!this.active) return 0;
+    this.progress += (Math.min(STALL_MS, now - this.last) / 1000) * this.rate();
     this.last = now;
-    if (this.progress < 1) return false;
-    this.progress = this.progress < 2 ? this.progress - 1 : 0;
-    this.mined = true;
-    return true;
+    const clicks = Math.floor(this.progress + 1e-9);
+    this.progress = Math.max(0, this.progress - clicks);
+    if (clicks) this.mined = true;
+    return clicks;
   }
 }
 
-// Calls `onClick(x, y, held)` for every normal or held click on `el`, at the pointer.
+// Calls `onClick(x, y)` for every normal click on `el` and `onHold(x, y, clicks)` for held ones, at the pointer.
 // Keyboard clicks have no position, so they get the middle of `el`.
-export function listenClicks(el, rate, onClick) {
+export function listenClicks(el, rate, onClick, onHold) {
   const hold = new Hold(rate);
   let pointer = null, x = 0, y = 0, timer = 0;
 
@@ -52,7 +52,10 @@ export function listenClicks(el, rate, onClick) {
     // Touch is captured by default, which would hide the finger leaving `el`.
     if (el.hasPointerCapture(pointer)) el.releasePointerCapture(pointer);
     hold.press(performance.now());
-    timer = setInterval(() => { if (hold.step(performance.now())) onClick(x, y, true); }, STEP_MS);
+    timer = setInterval(() => {
+      const clicks = hold.step(performance.now());
+      if (clicks) onHold(x, y, clicks);
+    }, STEP_MS);
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pointer) return;

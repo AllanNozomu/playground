@@ -41,8 +41,8 @@ export function card({ id, name }, onClick) {
 
 // The card of an entry `u` of `shop`; `update()` shows its current level and price.
 // `el` holds the card (`main`, buys one level) and, for an entry with levels, the button
-// beside it that buys as many as the coins pay for.
-export function upgradeCard(shop, u, onClick, onMax) {
+// beside it that buys as many as the coins pay for. `inOre()` says whether to show ore instead of coins.
+export function upgradeCard(shop, u, onClick, onMax, inOre = () => false) {
   const { el: main, level, effect, cost } = card(u, onClick);
   const el = document.createElement('div');
   el.className = 'buy';
@@ -62,7 +62,8 @@ export function upgradeCard(shop, u, onClick, onMax) {
   }
   const update = () => {
     const n = shop.levels[u.id], max = shop.maxed(u);
-    const text = (l) => u.effect(shop.value(u, l), shop.game);
+    const show = inOre() && u.ore ? u.ore : u.effect;
+    const text = (l) => show.call(u, shop.value(u, l), shop.game);
     setText(level, u.once ? '' : `Lv ${n}`);
     setText(effect, !shop.unlocked(u) ? `Needs ${shop.entries.find((o) => o.id === u.needs).name}`
       : max || u.once || u.sentence ? text(n) : `${text(n)} → ${text(n + 1).split(' ')[0]}`);

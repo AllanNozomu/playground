@@ -120,12 +120,14 @@ export class CritEffects {
   }
 
   // A crit click. Too soon after the last bolt it does nothing: no flicker, no constant shaking.
-  strike(x, y) {
+  // Without `shake` while holding: with crit after crit, the shaking looks like the game stutters.
+  strike(x, y, shake = true) {
     if (this.sinceBolt < (this.still.matches ? CRIT_FX.calmGap : CRIT_FX.gap)) return;
     // Crits in quick succession shake less.
     const { size, rest, least } = CRIT_FX.shake;
     this.shakeSize = size * Math.max(least, Math.min(1, this.sinceBolt / rest));
-    this.shakeAge = this.sinceBolt = 0;
+    this.sinceBolt = 0;
+    this.shakeAge = shake ? 0 : Infinity;
     this.bolt.start(x, y, x < 0 ? -1 : 1);
   }
 

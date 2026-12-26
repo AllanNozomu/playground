@@ -37,7 +37,7 @@ function buy(u, max) {
   map.update();
   save();
 }
-const ui = new UI(buy);
+const ui = new UI(buy, world, save);
 const powerupsUI = new PowerUpsUI(() => { ui.update(); save(); });
 const map = new SpaceMap(world, () => { view.setPlanet(world.game.planet); show(); save(); });
 
@@ -53,13 +53,26 @@ function show() {
   powerupsUI.show(world.game);
 }
 
-listenClicks(mine, () => world.game.stat('holdRate'), (x, y, held) => {
-  const { game } = world;
-  const { earned, crit } = game.click(held);
-  view.hit(x, y, Math.min(12, 4 + game.levels.strength), crit);
+const chunks = () => Math.min(12, 4 + world.game.levels.strength);
+listenClicks(mine, () => world.game.stat('holdRate'), (x, y) => {
+  const { earned, crit } = world.game.click();
+  view.hit(x, y, chunks(), crit);
   ui.float(earned, crit, x, y);
   ui.hideHint();
   ui.update();
+}, (x, y, clicks) => {
+  // Every held click shows, up to 60 a second, so each one is light: few chunks, no shake, only the coins updated.
+  // In a slow browser several are due at once: they share a number.
+  let sum = 0, crits = 0;
+  for (let i = 0; i < clicks; i++) {
+    const { earned, crit } = world.game.click(true);
+    sum += earned;
+    crits += crit;
+  }
+  view.hit(x, y, Math.max(1, Math.round((chunks() * 5) / world.game.stat('holdRate'))), crits > 0, true);
+  ui.float(sum, crits > 0, x, y, true);
+  ui.hideHint();
+  ui.updateCoins();
 });
 // Holding Enter must not auto-click.
 mine.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });

@@ -87,6 +87,9 @@ h1 { font-size: 1rem; font-weight: 600; }
 #floats span { white-space: nowrap; }
 #floats span.crit { z-index: 1; font-size: 2.7rem; color: #ff5a4d; -webkit-text-stroke-width: 8px; animation-name: rise-crit; }
 @keyframes rise { to { transform: translate(-50%, -100%) translateY(-70px); opacity: 0; } }
+/* One of many a second: see `UI.float`. */
+#floats span.held { font-size: 1.3rem; -webkit-text-stroke-width: 4px; animation: rise .5s ease-out forwards; }
+#floats span.crit.held { font-size: 1.6rem; }
 /* Stays solid until the bolt behind it is gone. */
 @keyframes rise-crit {
   55% { transform: translate(-50%, -100%) translateY(-62px); opacity: 1; }
@@ -97,6 +100,14 @@ h1 { font-size: 1rem; font-weight: 600; }
 
 aside { background: var(--panel); border-left: 4px solid var(--ink); padding: 20px 16px; overflow-y: auto; }
 h2 { font-size: 1.4rem; margin-bottom: 12px; }
+#upgrades-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#upgrades-head h2 { margin: 0; }
+/* Coins or ore, on the cards below. */
+#units { display: flex; margin-left: auto; border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; }
+#units button { padding: 3px 12px; font: inherit; font-size: .9rem; font-weight: 700; color: var(--ink); background: var(--card); border: 0; cursor: pointer; }
+#units button + button { border-left: 3px solid var(--ink); }
+#units [aria-pressed="true"] { background: var(--gold); }
+#units button:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; border-radius: 999px; }
 #upgrades { display: grid; gap: 10px; }
 
 .card {
@@ -184,6 +195,7 @@ h2 { font-size: 1.4rem; margin-bottom: 12px; }
   body { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
   aside { max-height: 48dvh; padding: 12px; border-left: 0; border-top: 4px solid var(--ink); }
   h2 { display: none; }
+  #upgrades-head { margin-bottom: 8px; }
   #upgrades { gap: 8px; }
   .card { padding: 6px 9px; }
   header { top: 10px; }

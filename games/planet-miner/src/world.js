@@ -15,6 +15,7 @@ export class World {
       this.games[id] = id === BASE_PLANET ? base : new Game(old[id], random, now, id, base, this.games[pricedIn]);
     }
     this.peak = savedPeak(saved); // of all planets together
+    this.showOre = saved?.showOre === true; // the upgrades say what they dig up instead of what it pays
     this.current = 'dirt';
     this.travel(saved?.planet);
   }
@@ -70,6 +71,6 @@ export class World {
   toSave() {
     const planets = {};
     for (const [id, g] of Object.entries(this.games)) planets[id] = g.toSave();
-    return { planet: this.current, peak: this.peak, planets };
+    return { planet: this.current, peak: this.peak, showOre: this.showOre, planets };
   }
 }

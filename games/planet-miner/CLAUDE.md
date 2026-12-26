@@ -68,6 +68,8 @@ Rules, card, limits and saving follow from it.
   `once: true` (a single purchase for `base`: no levels, `growth` or limits; its card is in the Projects dialog, not in the panel),
   `planet: '<id>'` (offered on that planet only), `away: true` (on all but `BASE_PLANET`),
   `everywhere: true` (levels bought on `BASE_PLANET` count on every planet).
+- An earning also has `ore(value, game)`, its text in ore dug up (no price, no `income`), for the Coins/Ore switch
+  above the upgrades (`world.showOre`, saved).
 - `adds: '<stat>'` adds the value; `boosts: '<stat>'` raises the stat by value %.
 - Text: the number must be in the first word; the card shows "now → next" from it. With
   `sentence: true` the card shows the text alone.
@@ -110,10 +112,11 @@ drill: drawn(`<path fill="#8fd3f5" d="M9 16h14l-7 13z"/>${shine('M13 19h5')}`),
   `PLANET_FILL` sizes both the camera and the button, so change only that.
 - The power-up buttons are one centered row below the planet and the hint sits above it; `--dial` (powerups.css)
   sizes both. On a low, wide stage they are a block beside it. Five fit at 320 px wide, a sixth needs a new layout.
-- `Hold.step` drops clicks missed in a stall; don't move held clicks to the tick, which catches up.
+- `Hold.step` catches up at most 0.25 s of held clicks after a stall; don't move them to the tick, which catches up all.
+  Each one shows, up to 60 a second, so keep its effects light: small number, one chunk, no shake.
 - The tick uses elapsed time because browsers slow timers in background tabs.
   A long tick counts power-ups as they are at its end, not for their share of it.
-- Save: localStorage key `planet-miner`, `{ planet, peak, planets: { <planet id>: { coins, levels, powerups, peak } } }`.
+- Save: localStorage key `planet-miner`, `{ planet, peak, showOre, planets: { <planet id>: { coins, levels, powerups, peak } } }`.
   A planet with a `terminal` level is saved with 0 coins: the shared balance is dirt's.
   Older saves are one bare `{ coins, levels, powerups }`, loaded as dirt. Keep old saves loading:
   a new id starts at level 0, a renamed id loses its level or its planet.

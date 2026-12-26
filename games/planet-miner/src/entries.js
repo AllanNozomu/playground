@@ -5,13 +5,17 @@
 // With `first`, that is the value at level 1; with `times` too, each next level is that many times more.
 // The first word of `effect(value, game)` must be the number: cards show "now → next".
 // With `sentence`, the card shows the text as it is.
-// Earnings are shown in coins, with `game.steady`, so power-ups don't move them.
+// Earnings are shown in coins, with `game.steady`, so power-ups don't move them. `ore(value, game)` is the
+// same in ore dug up, before its price and `income`, for when the player switches the panel to ore.
 import { PLANETS, currencyFor, discoveredBy } from './config.js';
 import { fmt, fmtSmall } from './format.js';
 
 const coins = (n) => `${fmtSmall(n)} ${currencyFor(n)}`;
 // `n` with the upgrades that boost `stat`: 3 times with Heavy Auto Miner's 200% on 'auto'.
 const boosted = (n, g, stat) => (n * (100 + g.sum('boosts', stat))) / 100;
+
+// The same in ore: "3 sand".
+const dug = (n, g, stat) => `${fmtSmall(boosted(n, g, stat))} ${g.planet.ore}`;
 
 // A project that makes everything on sale cheaper, on every planet (`Game.price`).
 const discount = (id, name, percent, base) => ({
@@ -39,18 +43,21 @@ export const UPGRADES = [
   {
     id: 'strength', name: 'Click Strength', base: 15, growth: 1.3, start: 1, adds: 'click',
     effect: (v, g) => `${coins(boosted(v * g.steady('value', 'income'), g, 'click'))} per click`,
+    ore: (v, g) => `${dug(v, g, 'click')} per click`,
   },
   {
-    id: 'hold', name: 'Hold to mine', base: 250, growth: 1.7, first: 0.5, step: 0.25, cap: 5, adds: 'holdRate',
-    effect: (v) => `${v} clicks a second held`,
+    id: 'hold', name: 'Hold to mine', base: 250, growth: 1.8, cap: 60, adds: 'holdRate', // 60: one per frame of most screens
+    effect: (v) => `${v} ${v === 1 ? 'click' : 'clicks'} a second held`,
   },
   {
     id: 'auto', name: 'Auto Miner', base: 100, growth: 1.32, adds: 'auto',
     effect: (v, g) => `${coins(boosted(v * g.steady('autoOre', 'value', 'income'), g, 'auto'))} per second`,
+    ore: (v, g) => `${dug(v * g.steady('autoOre'), g, 'auto')} per second`,
   },
   {
     id: 'autoPower', name: 'Miner Power', base: 400, growth: 1.35, start: 1, adds: 'autoOre', needs: 'auto',
     effect: (v, g) => `${coins(boosted(v * g.steady('value', 'income'), g, 'auto'))} per miner`,
+    ore: (v, g) => `${dug(v, g, 'auto')} per miner`,
   },
   {
     // Mines this percent of what the auto miners do, on top of them.

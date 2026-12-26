@@ -7,6 +7,7 @@ import { UPGRADES, POWERUPS } from '../src/entries.js';
 import { icon } from '../src/icons.js';
 import { World } from '../src/world.js';
 import { Stats } from '../src/stats.js';
+import { Hold } from '../src/hold.js';
 
 const IDS = Object.keys(PLANETS);
 const NEVER = () => 0.999999, ALWAYS = () => 0;
@@ -160,9 +161,37 @@ test('statistics: sources add up to the last minute, crits included, and peaks n
   assert.ok(stats.minute('dirt', 'held') > 0 && stats.minute('dirt', 'heavy') > stats.minute('dirt', 'auto'));
 });
 
+test('holding clicks at the full rate, also in a slow browser, but not after a stall', () => {
+  const max = entry('hold').cap;
+  for (const rate of [1, 7, max]) for (const step of [10, 17, 33, 100]) {
+    const hold = new Hold(() => rate);
+    hold.press(0);
+    let clicks = 0, now = 0;
+    while (now < 10000) clicks += hold.step(now += step);
+    assert.ok(Math.abs(clicks - (rate * now) / 1000) <= 1, `${rate}/s in steps of ${step} ms: ${clicks}`);
+  }
+  const hold = new Hold(() => max);
+  hold.press(0);
+  assert.equal(hold.step(60000), max / 4);
+  hold.stop();
+  assert.equal(hold.step(61000), 0);
+});
+
+test('cards in ore: what is dug up, whatever it is worth', () => {
+  const { game } = make({ dirt: { strength: 2, auto: 4, autoPower: 1, heavyMiner: 1, value: 3, pickaxe: 1, bank: 1 }, on: 'dirt' });
+  const n = (id) => parseFloat(entry(id).ore(game.shop.value(entry(id)), game));
+  use(game, 'superTrade');
+  near(n('strength') * 4 * (1 + entry('bank').step / 100), game.steady('click', 'value', 'income'));
+  near(n('strength'), game.steady('click'));
+  assert.equal(n('auto'), 24);
+  assert.equal(n('autoPower'), 6);
+  assert.equal(entry('auto').ore(4, make({ rest: { auto: 4 }, on: 'grass' }).game), '4 grass per second');
+});
+
 test('saves: a round trip, old ones and broken ones', () => {
   const { world } = make({ dirt: { auto: 3, books: 1 }, coins: 50, on: 'ice' });
   use(world.game, 'superPower');
+  world.showOre = true;
   const again = new World(JSON.parse(JSON.stringify(world.toSave())), NEVER, () => 1e12);
   assert.equal(again.current, 'ice');
   assert.deepEqual(again.toSave(), world.toSave());
