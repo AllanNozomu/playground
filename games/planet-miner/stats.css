@@ -1,0 +1,46 @@
+/* ---- statistics: its dialog (the button is styled in space-map.css) ---- */
+
+#stats { width: min(520px, calc(100% - 24px)); max-width: none; max-height: none; padding: 0 0 5px; overflow: visible; color: var(--ink); background: none; border: 0; }
+#stats::backdrop { background: rgb(42 20 48 / .65); }
+#stats .box {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  padding: 14px 12px 18px;
+  text-align: center;
+  background: var(--card);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 5px 0 var(--ink);
+}
+#stats h2 { display: block; margin: 0 0 6px; color: var(--text); }
+/* Scrolls when the graph and the list don't fit. */
+.stats-body { min-height: 0; margin-bottom: 12px; padding: 3px; overflow-y: auto; }
+.stats-body .what { margin-bottom: 6px; font-weight: 600; }
+.stats-body .note { min-height: 1.3em; margin: 4px 0 6px; font-size: .85rem; font-weight: 500; color: #4a3c58; }
+.graph { display: block; width: 100%; height: clamp(140px, 28dvh, 250px); background: #fff; border: 3px solid var(--ink); border-radius: 16px; }
+.graph text { font-size: 12px; font-weight: 500; fill: #4a3c58; font-variant-numeric: tabular-nums; }
+.graph :is(.grid, .base, .halo, .line) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.graph .grid { stroke: #e6dfe8; }
+.graph .base { stroke: #a99bb0; stroke-width: 1.5; }
+.graph .halo { stroke: #fff; stroke-width: 6; }
+.graph .line { stroke-width: 3; }
+#stats .marker { stroke: var(--ink); stroke-width: 1.6; }
+#stats table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#stats :is(th, td) { padding: 3px 8px; text-align: right; font-weight: 600; white-space: nowrap; }
+#stats th:first-child { text-align: left; }
+#stats thead th { font-size: .85rem; color: #4a3c58; }
+#stats tbody tr { border-top: 2px solid rgb(42 20 48 / .14); }
+#stats tr[hidden] { display: none; }
+#stats tbody svg { width: 34px; height: 16px; margin-right: 8px; vertical-align: -2px; stroke-width: 3; stroke-linecap: round; }
+#stats tfoot tr { border-top: 3px solid var(--ink); }
+#stats tfoot :is(th, td) { font-weight: 700; }
+#stats form { display: flex; justify-content: center; }
+:is(.stats-body, #stats .pill):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 760px) {
+  #stats :is(th, td) { padding: 1px 6px; }
+}
+@media (max-width: 340px) {
+  #stats table { font-size: .92rem; }
+  #stats tbody svg { width: 28px; margin-right: 5px; }
+}

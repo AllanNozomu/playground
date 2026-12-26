@@ -1,0 +1,134 @@
+// The "Statistics" button on the stage and its dialog: what every planet earned in the last minute.
+import { PLANETS, CURRENCY } from './config.js';
+import { setText, setAttr, stageButton } from './cards.js';
+import { dialog } from './menu.js';
+import { fmt } from './format.js';
+import { Stats, axis, SECONDS, SMOOTH } from './stats.js';
+
+// The look of each planet's line, in the order of PLANETS. The planets' own colors are too much
+// alike, so these are picked to differ for color-blind players too, and each has a marker.
+const COLORS = ['#86361b', '#2c9031', '#05dca2', '#6434c2', '#f85091', '#48ace6', '#e3a93e', '#1a1a56'];
+const MARKERS = [
+  'M-5.500 0a5.500 5.500 0 1 0 11 0a5.500 5.500 0 1 0-11 0z', // circle
+  'M-4.800-4.800h9.600v9.600h-9.600z', // square
+  'M-6-3.500L0-6.500 6-3.500 4 5.500H-4z', // pentagon
+  'M0-6.200L6.200 5H-6.200z', // triangle
+  'M0-6.800L6.800 0 0 6.800-6.800 0z', // diamond
+  'M0 6.200L6.200-5H-6.200z', // triangle, point down
+  'M-2.200-6h4.400v3.800H6v4.400H2.200V6h-4.400V2.200H-6v-4.400h3.800z', // plus
+  'M-5.800-6h11.600L1.800 0 5.800 6h-11.600L-1.800 0z', // hourglass
+];
+const marker = (i, x = 0, y = 0) => `<path class="marker" fill="${COLORS[i % COLORS.length]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${MARKERS[i % MARKERS.length]}"/>`;
+
+// Small rates keep one decimal: a click every few seconds is not 0.
+const short = (n) => (n < 9.95 ? String(Math.round(n * 10) / 10) : fmt(Math.round(n * 100) / 100));
+
+export class StatsUI {
+  constructor(world, now) {
+    this.world = world;
+    this.stats = new Stats(world, now);
+    this.button = stageButton('stats-button', 'stats', 'Statistics');
+
+    this.dialog = dialog('stats', `<h2 id="stats-title">Statistics</h2>
+      <div class="stats-body" tabindex="0" role="group" aria-labelledby="stats-title">
+        <p class="what">${CURRENCY[0].toUpperCase()}${CURRENCY.slice(1)} mined per second</p>
+        <svg class="graph" role="img"></svg>
+        <p class="note"></p>
+        <table>
+          <thead><tr><th scope="col">Planet</th><th scope="col">Per second</th><th scope="col">Last minute</th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><th scope="row">Total</th><td></td><td></td></tr></tfoot>
+        </table>
+      </div>
+      <form method="dialog"><button class="pill" autofocus>Close</button></form>`);
+    this.dialog.setAttribute('aria-labelledby', 'stats-title');
+    const part = (c) => this.dialog.querySelector(c);
+    this.graph = part('.graph');
+    this.note = part('.note');
+    this.total = part('tfoot').querySelectorAll('td');
+    this.rows = Object.keys(PLANETS).map((id, i) => {
+      const el = document.createElement('tr');
+      el.innerHTML = `<th scope="row"><svg viewBox="0 0 34 16" aria-hidden="true"><path d="M2 8h30" stroke="${COLORS[i % COLORS.length]}"/>${marker(i, 17, 8)}</svg><span></span></th><td></td><td></td>`;
+      const name = PLANETS[id].name.replace(/ Planet$/, '');
+      el.querySelector('span').textContent = name;
+      part('tbody').append(el);
+      const [rate, minute] = el.querySelectorAll('td');
+      return { id, i, name, el, rate, minute };
+    });
+
+    this.button.addEventListener('click', () => {
+      this.dialog.showModal();
+      this.show();
+    });
+    this.dialog.addEventListener('close', () => this.button.focus());
+  }
+
+  // Call it on every tick, also while the dialog is closed.
+  update(now) {
+    if (this.stats.sample(now) && this.dialog.open) this.show();
+  }
+
+  show() {
+    const { world, stats } = this;
+    const lines = [];
+    let perSecond = 0, minutes = 0;
+    for (const row of this.rows) {
+      const known = !world.missing(row.id);
+      row.el.hidden = !known;
+      if (!known) continue;
+      const rates = [];
+      for (let age = 0; age < SECONDS; age++) rates.push(stats.rate(row.id, age));
+      const now = rates[0] || 0, minute = stats.minute(row.id);
+      perSecond += now;
+      minutes += minute;
+      setText(row.rate, short(now));
+      setText(row.minute, short(minute));
+      lines.push({ ...row, rates, now });
+    }
+    setText(this.total[0], short(perSecond));
+    setText(this.total[1], short(minutes));
+
+    const scale = axis(lines.map(({ rates }) => Math.max(0, ...rates.filter((r) => r >= 0))));
+    this.draw(lines, scale);
+    const { filled } = stats;
+    const notes = [];
+    if (scale.times) notes.push(`Each step on the scale is ${fmt(scale.times)} times more.`);
+    if (filled < SECONDS) notes.push(`Counting since the game opened: ${filled} of ${SECONDS} seconds.`);
+    setText(this.note, notes.join(' '));
+    // Read when a screen reader gets to the graph; a changed label is not announced.
+    setAttr(this.graph, 'aria-label', `Line graph of the ${CURRENCY} mined per second in the last ${filled} seconds, as averages of ${SMOOTH} seconds. ${lines.map(({ name, rates, now }) => {
+      const seen = rates.filter((r) => r >= 0);
+      return `${name}: now ${short(now)}, lowest ${short(Math.min(...seen, now))}, highest ${short(Math.max(...seen, now))}.`;
+    }).join(' ')}`);
+  }
+
+  draw(lines, { ticks, y }) {
+    const width = this.graph.clientWidth, height = this.graph.clientHeight;
+    if (!width) return;
+    const left = 42, right = width - 12, top = 12, bottom = height - 22;
+    const px = (age) => right - (age / SECONDS) * (right - left);
+    const py = (rate) => bottom - y(rate) * (bottom - top);
+    let grid = '', paths = '', markers = '';
+    for (const t of ticks) {
+      grid += `<path class="${t ? 'grid' : 'base'}" d="M${left} ${py(t).toFixed(1)}H${right}"/><text x="${left - 7}" y="${(py(t) + 4).toFixed(1)}" text-anchor="end">${fmt(t).replace(/\.0+(?=\D)/, '')}</text>`;
+    }
+    grid += `<text x="${left}" y="${height - 4}">1 min ago</text><text x="${px(30)}" y="${height - 4}" text-anchor="middle">30 s</text><text x="${right + 6}" y="${height - 4}" text-anchor="end">Now</text>`;
+    lines.forEach(({ i, rates }, n) => {
+      const points = [];
+      rates.forEach((r, age) => { if (r >= 0) points.push(`${px(age).toFixed(1)} ${py(r).toFixed(1)}`); });
+      if (!points.length) return;
+      const d = `M${points.join('L')}`;
+      paths += `<path class="halo" d="${d}"/><path class="line" stroke="${COLORS[i % COLORS.length]}" d="${d}"/>`;
+      markers += marker(i, px(0), py(rates[0]));
+      // More markers along the line, each planet's at other places, for lines that end together.
+      if (lines.length > 1) {
+        for (let age = 6 + (n * 24) / lines.length; age < SECONDS; age += 24) {
+          const r = rates[Math.round(age)];
+          if (r >= 0) markers += marker(i, px(Math.round(age)), py(r));
+        }
+      }
+    });
+    this.graph.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    this.graph.innerHTML = grid + paths + markers;
+  }
+}

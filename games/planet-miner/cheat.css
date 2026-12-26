@@ -1,0 +1,10 @@
+/* ---- dev cheat dialog (src/cheat.js): the look of the reset dialog in menu.css ---- */
+
+#cheat-dialog { width: min(340px, calc(100% - 32px)); padding: 0; overflow: visible; color: var(--ink); background: none; border: 0; }
+#cheat-dialog::backdrop { background: rgb(42 20 48 / .65); }
+#cheat-dialog .box { padding: 18px; text-align: center; background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#cheat-dialog h2 { display: block; margin: 0 0 12px; font-size: 1.4rem; -webkit-text-stroke: 0; }
+#cheat-dialog input { display: block; box-sizing: border-box; width: 100%; padding: 8px 12px; font: inherit; font-size: 1.2rem; font-weight: 700; color: var(--ink); text-align: center; background: #fff; border: 3px solid var(--ink); border-radius: 12px; }
+#cheat-dialog input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+#cheat-error { min-height: 1.4em; margin: 8px 0 0; font-size: .95rem; font-weight: 700; color: #c2302a; }
+#cheat-dialog .cheat-actions { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }

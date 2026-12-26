@@ -1,0 +1,40 @@
+/* ---- game menu button (top right of the stage) and its dialogs ---- */
+
+#menu-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--card);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+#menu-button svg { width: 26px; height: 26px; }
+
+:is(#menu, #reset-dialog) { padding: 0; overflow: visible; color: var(--ink); background: none; border: 0; }
+:is(#menu, #reset-dialog) .box { background: var(--card); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+
+#menu { position: fixed; inset: auto; margin: 0; }
+#menu::backdrop { background: transparent; }
+#menu .box { padding: 10px 10px 14px; }
+
+#reset-dialog { width: min(340px, calc(100% - 32px)); }
+#reset-dialog::backdrop { background: rgb(42 20 48 / .65); }
+#reset-dialog .box { padding: 18px 18px 22px; text-align: center; }
+#reset-dialog h2 { display: block; margin: 0 0 8px; font-size: 1.4rem; -webkit-text-stroke: 0; }
+#reset-dialog form { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px; }
+
+.pill { padding: 6px 18px; font-weight: 700; color: var(--ink); background: #6fdc5a; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); }
+.pill.danger { background: #ff7a6b; }
+.pill:hover, #menu-button:hover { filter: brightness(1.08); }
+.pill:active, #menu-button:active { transform: translateY(4px); box-shadow: none; }
+.pill:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#menu-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }

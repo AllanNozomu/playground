@@ -1,0 +1,78 @@
+// Mining by holding the pointer down on the planet.
+
+const STEP_MS = 40; // must stay well below the shortest interval between clicks
+
+// The timing alone: no DOM or timers, so it runs in Node. `now` is in ms.
+export class Hold {
+  // `rate` returns the clicks per second, read at every step.
+  constructor(rate) {
+    this.rate = rate;
+    this.active = false;
+    this.mined = false; // whether the latest press has mined
+  }
+
+  press(now) {
+    this.active = true;
+    this.mined = false;
+    this.last = now;
+    this.progress = 0; // share of the next click
+  }
+
+  stop() { this.active = false; }
+
+  // Returns whether a held click is due. A step gives one click at most: after a
+  // stall the missed ones are dropped, so they never come in a burst.
+  step(now) {
+    if (!this.active) return false;
+    this.progress += ((now - this.last) / 1000) * this.rate();
+    this.last = now;
+    if (this.progress < 1) return false;
+    this.progress = this.progress < 2 ? this.progress - 1 : 0;
+    this.mined = true;
+    return true;
+  }
+}
+
+// Calls `onClick(x, y)` for every normal or held click on `el`, at the pointer.
+// Keyboard clicks have no position, so they get the middle of `el`.
+export function listenClicks(el, rate, onClick) {
+  const hold = new Hold(rate);
+  let pointer = null, x = 0, y = 0, timer = 0;
+
+  const stop = () => {
+    hold.stop();
+    clearInterval(timer);
+    pointer = null;
+  };
+
+  el.addEventListener('pointerdown', (e) => {
+    if (pointer !== null || !e.isPrimary || e.button !== 0) return;
+    pointer = e.pointerId;
+    ({ clientX: x, clientY: y } = e);
+    // Touch is captured by default, which would hide the finger leaving `el`.
+    if (el.hasPointerCapture(pointer)) el.releasePointerCapture(pointer);
+    hold.press(performance.now());
+    timer = setInterval(() => { if (hold.step(performance.now())) onClick(x, y); }, STEP_MS);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointer) return;
+    // With another mouse button still down, a release comes as a move.
+    if (!(e.buttons & 1)) stop();
+    else ({ clientX: x, clientY: y } = e);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+    el.addEventListener(type, (e) => { if (e.pointerId === pointer) stop(); });
+  }
+  addEventListener('blur', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  // The menu of a long press.
+  el.addEventListener('contextmenu', (e) => { if (pointer !== null) e.preventDefault(); });
+
+  el.addEventListener('click', (e) => {
+    if (e.detail === 0) {
+      const r = el.getBoundingClientRect();
+      onClick(r.left + r.width / 2, r.top + r.height / 2);
+    } else if (hold.mined) hold.mined = false; // the release of a hold that mined
+    else onClick(e.clientX, e.clientY);
+  });
+}

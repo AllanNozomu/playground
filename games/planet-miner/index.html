@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planet Miner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="powerups.css">
+  <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="space-map.css">
+  <link rel="stylesheet" href="catalogue.css">
+  <link rel="stylesheet" href="stats.css">
+  <link rel="stylesheet" href="cheat.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <header>
+      <h1 id="planet-name"></h1>
+      <p id="coins"><span id="coins-value">0</span> <span id="currency" class="unit"></span></p>
+      <p id="rates"></p>
+    </header>
+    <button id="mine" type="button"></button>
+    <div id="powerup-buttons"></div>
+    <p id="hint"></p>
+    <div id="floats" aria-hidden="true"></div>
+  </main>
+  <aside>
+    <h2>Upgrades</h2>
+    <div id="upgrades"></div>
+    <h2 id="powerups-title">Power-ups</h2>
+    <div id="powerups"></div>
+  </aside>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
