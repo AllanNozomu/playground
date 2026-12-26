@@ -1,4 +1,4 @@
-# Planet Miner: later ideas
+# Planet Clicker: later ideas
 
 ## Upgrades
 - [ ] Miners and machines (drill, excavator, robot), each with its own rate

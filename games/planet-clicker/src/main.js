@@ -10,7 +10,7 @@ import { StatsUI } from './stats-ui.js';
 import { listenClicks } from './hold.js';
 import { installCheat } from './cheat.js';
 
-const SAVE_KEY = 'planet-miner';
+const SAVE_KEY = 'planet-miner'; // the game's old name, kept so existing saves still load
 const TICK_MS = 100;
 const SAVE_MS = 5000;
 

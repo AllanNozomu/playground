@@ -1,4 +1,4 @@
-# Planet Miner: notes for working on the code
+# Planet Clicker: notes for working on the code
 
 Idle clicker in the style of Cookie Clicker. You are on a planet; every click
 mines its ore, which is sold at once for coins (`CURRENCY` in config.js), and
@@ -116,7 +116,7 @@ drill: drawn(`<path fill="#8fd3f5" d="M9 16h14l-7 13z"/>${shine('M13 19h5')}`),
   Each one shows, up to 60 a second, so keep its effects light: small number, one chunk, no shake.
 - The tick uses elapsed time because browsers slow timers in background tabs.
   A long tick counts power-ups as they are at its end, not for their share of it.
-- Save: localStorage key `planet-miner`, `{ planet, peak, showOre, planets: { <planet id>: { coins, levels, powerups, peak } } }`.
+- Save: localStorage key `planet-miner` (the game's old name, kept so existing saves still load), `{ planet, peak, showOre, planets: { <planet id>: { coins, levels, powerups, peak } } }`.
   A planet with a `terminal` level is saved with 0 coins: the shared balance is dirt's.
   Older saves are one bare `{ coins, levels, powerups }`, loaded as dirt. Keep old saves loading:
   a new id starts at level 0, a renamed id loses its level or its planet.

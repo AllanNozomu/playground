@@ -1,4 +1,4 @@
-# Planet Miner
+# Planet Clicker
 
 Idle clicker: click a cartoon planet to mine its ore, then spend the coins on upgrades. Progress is saved in the browser.
 

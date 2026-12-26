@@ -18,7 +18,7 @@ import { PLANETS } from '../src/config.js';
 import { UPGRADES, POWERUPS } from '../src/entries.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), CHROME = join(ROOT, '../tinycity/tools/');
-const OUT = process.env.PLAY_OUT || join(tmpdir(), 'planet-miner'), LOCK = join(tmpdir(), 'planet-miner-chrome.lock');
+const OUT = process.env.PLAY_OUT || join(tmpdir(), 'planet-clicker'), LOCK = join(tmpdir(), 'planet-clicker-chrome.lock');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const BUTTONS = { projects: 'projects-button', catalogue: 'catalogue-button', map: 'map-button', stats: 'stats-button', menu: 'menu-button' };
 const options = Object.fromEntries(process.argv.slice(2).map((arg) => arg.match(/^--(\w+)=(.*)$/s)?.slice(1) ?? [arg.replace(/^--/, ''), 'true']));
