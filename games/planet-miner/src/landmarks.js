@@ -14,22 +14,16 @@ const CARGO_PAD = { lat: 57, lons: [-75, 58, 130, 205] };
 // Which model shows for which upgrade, on the planet where it was bought.
 // On the ground: latitude, size and free longitudes; it takes the one that shows best at that
 // moment. Keep them clear of HOMES and HEAVY in miners.js and of the rocks and props of the planet.
-// In orbit: one satellite or pirate ship per level, each on the next of `orbits`.
+// One of each at most, however many levels: the planet should stay easy to see.
 const LANDMARKS = {
   launcher: { model: 'launchPad', lat: 57, size: 0.37, lons: [-55, 5, 80, 165, 245] },
   terminal: { model: 'cargoPad', size: 0.33, ...CARGO_PAD },
-  satellite: {
-    model: 'satellite', size: 0.25, seconds: 24, // for one turn; the same for all, so they stay apart
-    // [radius, how far the front passes below the center, how far the right end is raised, start]: in degrees.
-    // At the start (0 = right end, 90 = front) all of them show, for reduced motion.
-    orbits: [[1.27, 17, 14, 130], [1.29, -22, 6, 11], [1.25, 31, 15, 101], [1.3, 8, 4, 210], [1.26, -30, 28, -11], [1.31, -4, 28, 56], [1.28, -40, -20, -32]],
-  },
-  // Pirates: one after the other on a wider orbit, the other way round. Exactly two turns of the satellites for one
-  // of theirs, and these starts, keep them from flying through a satellite. `ahead`: the nose points along the orbit.
-  piracy: {
-    model: 'battleship', size: 0.44, seconds: -48, ahead: true,
-    orbits: [[1.48, 15, 32, 125], [1.48, 15, 32, 210], [1.48, 15, 32, 30]],
-  },
+  // `seconds` is for one turn. `orbit`: [radius, how far the front passes below the center, how far the right
+  // end is raised, start (0 = right end, 90 = front)], in degrees.
+  satellite: { model: 'satellite', size: 0.25, seconds: 24, orbit: [1.27, 17, 14, 130] },
+  // A pirate: on a wider orbit, the other way round. Exactly two turns of the satellite for one of its own, and
+  // these starts, keep it from flying through the satellite. `ahead`: the nose points along the orbit.
+  piracy: { model: 'battleship', size: 0.44, seconds: -48, ahead: true, orbit: [1.48, 15, 32, 30] },
 };
 
 const DEG = Math.PI / 180;
@@ -41,7 +35,7 @@ const WHITE = 0xffffff, RED = 0xff5a4d, GOLD = 0xffc52e, BLUE = 0x58bdf2, SKY = 
 const SLATE = 0x9a8fc0, NAVY = 0x3f6fe0, GREEN = 0x6fdc5a, DARK = 0x5a4a6e, PURPLE = 0x6a4a9c;
 // Where a flight ends, left and right of the counter and above the satellites. Then the bend before it.
 const EXITS = { left: [[-0.92, 1.6, 0], [-0.98, 1.22, 0]], right: [[1.02, 1.5, 0], [0.72, 1.24, 0]] };
-const SHOT = { every: 7, seconds: 0.3 }; // a pirate cannon flashes, the ships in turn; never often, as flashes can harm
+const SHOT = { every: 7, seconds: 0.3 }; // a pirate cannon flashes; never often, as flashes can harm
 const PUFFS = 48, SMOKE = 1.1; // most smoke puffs at once, and seconds that one lasts
 const INK = 0x2a1430; // the plate below a pad: its line on the ground
 
@@ -185,13 +179,12 @@ export class Landmarks {
   // Levels by upgrade id. The first call on a planet places things at once; later ones pop in.
   setLevels(levels) {
     for (const [id, mark] of Object.entries(LANDMARKS)) {
-      const count = Math.min(levels[id] || 0, mark.orbits?.length ?? 1);
-      for (let i = this.items.filter((item) => item.id === id).length; i < count; i++) this.add(id, mark, i);
+      if (levels[id] > 0 && !this.items.some((item) => item.id === id)) this.add(id, mark);
     }
     this.ready = true;
   }
 
-  add(id, mark, i) {
+  add(id, mark) {
     const model = MODELS[mark.model];
     const shape = (this.shapes[mark.model] ??= {
       body: join(model.body()), mover: model.mover && join(model.mover()), load: model.load && join(model.load()),
@@ -200,7 +193,7 @@ export class Landmarks {
     const inked = (geo, mat) => new THREE.Mesh(geo, mat).add(new THREE.Mesh(geo, this.ink));
     const node = inked(shape.body, this.paint), light = inked(this.bulb, this.lit);
     node.add(light.translateX(model.light[0]).translateY(model.light[1]).translateZ(model.light[2]));
-    const item = { id, node, light, size: mark.size, phase: i * 0.37, age: this.ready ? 0 : POP };
+    const item = { id, node, light, size: mark.size, phase: 0, age: this.ready ? 0 : POP };
     if (shape.fire) node.add(item.glow = inked(shape.fire, this.fire));
     if (model.muzzle) {
       node.add(item.shot = inked(this.bulb, this.fire));
@@ -220,14 +213,10 @@ export class Landmarks {
         Object.assign(item, { flight: new Flight(FLIGHTS.ships[id]), pivot: model.pivot, ink, burn: 0, puffs: 0, exit: EXITS.left });
       }
     }
-    if (mark.orbits) {
+    if (mark.orbit) {
       const speed = (Math.PI * 2) / mark.seconds;
       if (!this.items.some((other) => other.orbit)) this.clock = 0; // the first one starts in view
-      // A new pirate takes the free place nearest to the front. All on one orbit, so only the starts differ.
-      const slots = mark.orbits.map((_, n) => n).filter((n) => !this.items.some((other) => other.id === id && other.slot === n));
-      const facing = (n) => Math.sin(mark.orbits[n][3] * DEG - this.clock * speed);
-      item.slot = mark.ahead && this.ready ? slots.reduce((best, n) => (facing(n) > facing(best) ? n : best)) : slots[0];
-      const [radius, below, raised, start] = mark.orbits[item.slot], roll = new THREE.Vector3(0, 0, 1);
+      const [radius, below, raised, start] = mark.orbit, roll = new THREE.Vector3(0, 0, 1);
       const right = new THREE.Vector3(radius, 0, 0).applyAxisAngle(roll, raised * DEG);
       const front = new THREE.Vector3(0, -Math.sin(below * DEG), Math.cos(below * DEG)).multiplyScalar(radius).applyAxisAngle(roll, raised * DEG);
       const up = mark.ahead && new THREE.Vector3().crossVectors(front, right).normalize();
@@ -306,14 +295,14 @@ export class Landmarks {
   }
 
   // A pirate at angle `a` of its orbit: nose ahead, rocking a little, engine flickering, now and then a shot.
-  sail({ node, orbit, glow, shot, slot, phase }, a, still) {
+  sail({ node, orbit, glow, shot, phase }, a, still) {
     const { at, nose, basis, clock } = this;
     nose.set(0, 0, 0).addScaledVector(orbit.right, Math.sin(a)).addScaledVector(orbit.front, -Math.cos(a)).multiplyScalar(Math.sign(orbit.speed)).normalize();
     node.quaternion.setFromRotationMatrix(basis.makeBasis(nose, orbit.up, at.crossVectors(nose, orbit.up)));
     if (!still) node.rotateX(Math.sin(clock * 0.8 + phase * 9) * 0.12);
     glow.scale.x = still ? 1 : 1 + 0.1 * Math.sin(clock * 9 + phase * 9);
     const k = (clock % SHOT.every) / SHOT.seconds;
-    shot.visible = !still && k < 1 && Math.floor(clock / SHOT.every) % LANDMARKS.piracy.orbits.length === slot;
+    shot.visible = !still && k < 1;
     if (shot.visible) shot.scale.setScalar(0.2 + 1.5 * Math.sin(Math.PI * k));
   }
 

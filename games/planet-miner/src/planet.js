@@ -7,6 +7,7 @@ import { CritEffects } from './effects.js';
 
 export const PLANET_FILL = 0.68; // planet diameter / shorter side of the stage
 const MAX_CHUNKS = 120;
+const AUTO_GAP = 300; // ms between chunks of auto mining, at least: more would clutter the planet
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class PlanetView {
@@ -88,6 +89,9 @@ export class PlanetView {
 
   // An auto-click: chunks from a random spot on the visible side.
   autoHit() {
+    const now = performance.now();
+    if (now - (this.autoAt ?? -Infinity) < AUTO_GAP) return;
+    this.autoAt = now;
     const dir = new THREE.Vector3().randomDirection();
     dir.z = Math.abs(dir.z);
     this.burst(dir, 2);
