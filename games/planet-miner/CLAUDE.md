@@ -2,8 +2,8 @@
 
 Idle clicker in the style of Cookie Clicker. You are on a planet; every click
 mines its ore, which is sold at once for coins (`CURRENCY` in config.js), and
-coins buy upgrades. Planets: dirt (1 coin each) and, once discovered, sand, ice,
-coal, iron, silver, gold and diamond, each ore worth 2 of the one before it. Look: cartoon, with round
+coins buy upgrades. Planets: dirt (1 coin each) and, once discovered, sand, grass,
+ice, coal, iron, silver, gold and diamond, each ore worth 2 of the one before it. Look: cartoon, with round
 shapes, bright flat colors, ink outlines and three flat light steps.
 
 Static site: ES modules, three.js r170 from a CDN, no build step.
@@ -46,7 +46,7 @@ coins are earned) and `docs/3d.md` (planets, machines, ships, effects: before ch
   (the highest rate ever on the graph; saved as `game.peak`, and `world.peak` for the total), and the graph's axis; runs in Node.
   It also samples `game.sources`, the same coins by source, for the Breakdown tab
 - `src/stats-ui.js`, `stats.css`: the statistics button and its dialog, with a line and a marker per planet
-  (`COLORS`, `MARKERS`, in the order of `PLANETS`: a ninth planet needs a new color there); its tabs are
+  (`COLORS`, `MARKERS`, in the order of `PLANETS`: a tenth planet needs a new color there); its tabs are
   Overview and Breakdown (one planet's last minute by `SOURCES` of game.js)
 - `src/main.js`: wires it together: input, 100 ms tick, saving
 

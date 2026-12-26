@@ -43,13 +43,33 @@ export const PLANETS = {
       ],
     },
   },
-  ice: {
-    name: 'Ice Planet',
-    ore: 'ice',
+  grass: {
+    name: 'Grass Planet',
+    ore: 'grass',
     value: 2,
     pricedIn: 'sand',
     needs: 'satellite',
     prices: { terminal: 1e9 },
+    colors: { low: 0x3f9f45, mid: 0x74cf4e, high: 0xb4ea68, rock: 0xc9c4b4 },
+    shape: {
+      craters: [],
+      rocks: [[0.5, -0.12, 0.85, 0.075], [0.61, -0.2, 0.78, 0.045], [-1, 0.25, 0.1, 0.08], [-0.2, 0.3, -1, 0.07], [0.95, 0.4, 0.2, 0.065]],
+      // Low hills.
+      dunes: [[-0.3, 0.22, 0.95, 0.3], [0.95, -0.15, -0.1, 0.3], [0.25, -0.68, 0.72, 0.28], [-0.95, -0.35, 0.25, 0.28], [0.35, 0.1, -0.95, 0.32]],
+      props: [
+        ['tree', 55, 20, 0.31], ['flower', 53, -35, 0.25], ['mushroom', 53, 95, 0.23], ['tree', 55, 165, 0.31], ['flower', 53, -115, 0.25],
+        ['flower', -22, 35, 0.18], ['mushroom', -22, -80, 0.17], ['flower', -22, 155, 0.18],
+        ['tree', -61, 0, 0.27], ['mushroom', -61, 60, 0.22], ['tree', -62, 120, 0.27], ['flower', -61, -120, 0.24], ['mushroom', -62, -60, 0.21],
+      ],
+    },
+  },
+  ice: {
+    name: 'Ice Planet',
+    ore: 'ice',
+    value: 2,
+    pricedIn: 'grass',
+    needs: 'satellite',
+    prices: { terminal: 1e12 },
     colors: { low: 0x5aa6ee, mid: 0xa9dcff, high: 0xffffff, rock: 0xf4fbff },
     shape: {
       craters: [[-0.7, -0.1, -0.75, 0.14], [0.2, -0.6, -0.8, 0.13]],
@@ -71,7 +91,7 @@ export const PLANETS = {
     value: 2,
     pricedIn: 'ice',
     needs: 'satellite',
-    prices: { terminal: 1e12 },
+    prices: { terminal: 1e15 },
     colors: { low: 0x3a3447, mid: 0x565066, high: 0x797289, rock: 0x3d374a },
     shape: {
       craters: [[0.8, 0.3, 0.55, 0.13], [-0.7, -0.1, -0.75, 0.16], [0.2, -0.6, -0.8, 0.14]],
@@ -93,7 +113,7 @@ export const PLANETS = {
     value: 2,
     pricedIn: 'coal',
     needs: 'satellite',
-    prices: { terminal: 1e15 },
+    prices: { terminal: 1e18 },
     colors: { low: 0x8c3a34, mid: 0xc0573f, high: 0xaab4c3, rock: 0x8d98ab },
     shape: {
       craters: [[0.75, 0.2, 0.6, 0.12], [-0.5, -0.1, -0.85, 0.15], [-0.75, -0.3, 0.6, 0.1]],
@@ -115,7 +135,7 @@ export const PLANETS = {
     value: 2,
     pricedIn: 'iron',
     needs: 'satellite',
-    prices: { terminal: 1e18 },
+    prices: { terminal: 1e21 },
     colors: { low: 0x92a9cd, mid: 0xbccde4, high: 0xe8f1fc, rock: 0xb4c3da },
     shape: {
       craters: [],
@@ -134,7 +154,7 @@ export const PLANETS = {
     value: 2,
     pricedIn: 'silver',
     needs: 'satellite',
-    prices: { terminal: 1e21 },
+    prices: { terminal: 1e24 },
     colors: { low: 0xe88b00, mid: 0xffc107, high: 0xffee7a, rock: 0xffcf33 },
     shape: {
       craters: [[0.1, 0.12, 1, 0.16], [0.85, -0.3, -0.4, 0.17], [-0.8, 0.2, -0.55, 0.15], [-0.75, -0.35, 0.6, 0.1]],
@@ -156,7 +176,7 @@ export const PLANETS = {
     value: 2,
     pricedIn: 'gold',
     needs: 'satellite',
-    prices: { terminal: 1e24 },
+    prices: { terminal: 1e27 },
     colors: { low: 0x00a5bd, mid: 0x2fdcdc, high: 0xc4fff4, rock: 0x7df0ea },
     shape: {
       craters: [],

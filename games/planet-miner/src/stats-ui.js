@@ -7,12 +7,13 @@ import { fmt } from './format.js';
 import { SOURCES } from './game.js';
 import { Stats, axis, percents, SECONDS, SMOOTH } from './stats.js';
 
-// The look of each planet's line, in the order of PLANETS: brown, yellow, blue, black, red, gray,
+// The look of each planet's line, in the order of PLANETS: brown, yellow, green, blue, black, red, gray,
 // golden, light pink. Some are close (sand and gold), so each has its own marker too.
-const COLORS = ['#8b4a1e', '#f7dc1b', '#2b8cf0', '#1b1920', '#dd3a2a', '#8f98a5', '#d99100', '#ffa3c0'];
+const COLORS = ['#8b4a1e', '#f7dc1b', '#35a83c', '#2b8cf0', '#1b1920', '#dd3a2a', '#8f98a5', '#d99100', '#ffa3c0'];
 const MARKERS = [
   'M-5.500 0a5.500 5.500 0 1 0 11 0a5.500 5.500 0 1 0-11 0z', // circle
   'M-4.800-4.800h9.600v9.600h-9.600z', // square
+  'M0.0 -7.2L2.0 -2.8L6.8 -2.2L3.2 1.1L4.2 5.8L0.0 3.4L-4.2 5.8L-3.2 1.1L-6.8 -2.2L-2.0 -2.8z', // star
   'M-6-3.500L0-6.500 6-3.500 4 5.500H-4z', // pentagon
   'M0-6.200L6.200 5H-6.200z', // triangle
   'M0-6.800L6.800 0 0 6.800-6.800 0z', // diamond

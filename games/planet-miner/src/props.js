@@ -69,6 +69,43 @@ export const PROPS = {
       return { body, hull: body };
     },
   },
+  tree: {
+    foot: 0.13,
+    build() {
+      const body = join([
+        [rod(0.12, 0.5), 0x9a5b34, 0, 0.22],
+        [ball(0.36), 0x2f9447, 0, 0.74], [ball(0.25), 0x2f9447, -0.27, 0.6, 0.04], [ball(0.25), 0x2f9447, 0.27, 0.6, 0.04], [ball(0.25), LIME, 0.04, 0.98, 0.06],
+        ...[[-0.2, 0.72, 0.29], [0.18, 0.62, 0.3], [0.1, 0.9, 0.3]].map((at) => [ball(0.075), 0xff5a4d, ...at]),
+      ]);
+      return { body, hull: body };
+    },
+  },
+  // Looks to the front and up a little.
+  flower: {
+    foot: 0.06,
+    build() {
+      const petals = Array.from({ length: 6 }, (_, i) => [ball(0.17).scale(1, 1, 0.55), PINK, Math.sin((i * Math.PI) / 3) * 0.25, Math.cos((i * Math.PI) / 3) * 0.25]);
+      const head = [...petals, [ball(0.17).scale(1, 1, 0.7), 0xffd640, 0, 0, 0.06]].map(([geo, color, x, y, z = 0]) => [geo.translate(x, y, z).rotateX(-0.45), color, 0, 0.82, 0.06]);
+      const body = join([
+        [rod(0.055, 0.66), GREEN, 0, 0.36],
+        ...[-1, 1].map((x) => [ball(0.16).scale(1.2, 0.45, 0.7).rotateZ(x * 0.5), GREEN, x * 0.18, 0.24]), ...head,
+      ]);
+      return { body, hull: body };
+    },
+  },
+  mushroom: {
+    foot: 0.19,
+    build() {
+      const cap = (lat, lon, r) => [ball(r).scale(1, 1, 0.5).rotateX(-lat).rotateY(lon), 0xffffff, Math.sin(lon) * Math.cos(lat) * 0.45, 0.5 + Math.sin(lat) * 0.42, Math.cos(lon) * Math.cos(lat) * 0.45];
+      const body = join([
+        [rod(0.18, 0.34), 0xfff0d8, 0, 0.26],
+        [new THREE.SphereGeometry(0.46, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.92, 1), 0xf0483e, 0, 0.5],
+        [new THREE.CylinderGeometry(0.46, 0.3, 0.1, 16), 0xffd9b8, 0, 0.45],
+        cap(0.5, 0, 0.12), cap(0.35, 1.2, 0.09), cap(0.35, -1.1, 0.1), cap(0.45, 2.5, 0.11), cap(0.4, -2.4, 0.1), cap(1.35, 0.4, 0.09),
+      ]);
+      return { body, hull: body };
+    },
+  },
   pyramid: {
     build() {
       const shape = () => new THREE.CylinderGeometry(0.04, 0.95, 1.05, 4).translate(0, 0.36, 0);

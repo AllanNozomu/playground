@@ -11,8 +11,8 @@ In `src/game.js`, `src/world.js`, `src/powerups.js` and `src/shop.js`, with the 
 - Ore price: the base ore's (`BASE_PLANET`, dirt) is `value` + its Ore value level,
   in coins. Any other ore is worth its `value` + its own level in the ore of its
   planet's `pricedIn` (`game.oreWorth`), times that ore's price without power-ups: sand in dirt,
-  ice in sand, coal in ice, iron in coal, silver in iron, gold in silver, diamond in gold
-  (1, 2, 4, 8, 16, 32, 64, 128 coins before upgrades). So Ore value bought on a planet raises every planet after it.
+  grass in sand, ice in grass, coal in ice, iron in coal, silver in iron, gold in silver, diamond in gold
+  (1, 2, 4, 8, 16, 32, 64, 128, 256 coins before upgrades). So Ore value bought on a planet raises every planet after it.
   `stat('value')` is the price in coins, which each `Game` takes from its `ref`, the
   game of `pricedIn`; `World` wires them.
 - Super Trade raises the ore price only on the planet where it is used: `stat('value')` reads
